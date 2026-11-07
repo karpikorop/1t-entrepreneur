@@ -1,8 +1,6 @@
 # 1T Entrepreneur
 
-A web replacement for the 1C 7.7 "Trade+Warehouse" (Торговля+Склад) accounting database. It tracks goods with FIFO batches, warehouses, the cash desk, and customer and supplier debts. Amounts are in USD.
-
-> **Status:** early development. Sign-in, the admin area and the client cabinet work. Business features (goods, documents, stock, reports) are not built yet.
+A web replacement for the 1C 7.7 "Trade+Warehouse" (Торговля+Склад) accounting database. It tracks goods with FIFO batches, warehouses, the cash desk, and customer and supplier debts.
 
 The user interface and printed forms are in Ukrainian only. All UI text lives in `messages/uk.json`.
 
@@ -65,6 +63,6 @@ Emails (password reset, email change) are not sent yet. Their text and links are
 
 ## License
 
-Copyright (C) 2026 Yurii Karpinets
+Copyright (c) 2026 Yurii Karpinets. All rights reserved.
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+The source code is public for viewing only. You may not use, copy, modify, distribute or host it without written permission. See [LICENSE](LICENSE).
