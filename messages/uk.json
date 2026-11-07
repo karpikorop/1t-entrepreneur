@@ -1,0 +1,112 @@
+{
+  "app": {
+    "name": "1Т Підприємець",
+    "description": "Облік торгівлі, складу і взаєморозрахунків"
+  },
+  "public": {
+    "title": "1Т Підприємець",
+    "subtitle": "Облік товару, складів, каси і боргів для оптової торгівлі. Залишки і прибуток рахуються за FIFO.",
+    "signIn": "Увійти"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Пароль",
+    "newPassword": "Новий пароль",
+    "signIn": "Увійти",
+    "signInTitle": "Вхід",
+    "signOut": "Вийти",
+    "forgotPassword": "Забули пароль?",
+    "forgotPasswordTitle": "Відновлення пароля",
+    "forgotPasswordHint": "Вкажіть email, і ми надішлемо посилання для зміни пароля.",
+    "sendLink": "Надіслати посилання",
+    "linkSent": "Якщо такий email є в системі, на нього надіслано посилання.",
+    "resetPasswordTitle": "Новий пароль",
+    "savePassword": "Зберегти пароль",
+    "passwordChanged": "Пароль змінено. Тепер увійдіть з новим паролем.",
+    "invalidToken": "Посилання недійсне або застаріле. Запросіть нове.",
+    "backToSignIn": "Повернутися до входу",
+    "invalidCredentials": "Неправильний email або пароль.",
+    "accountInactive": "Акаунт вимкнено. Зверніться до адміністратора.",
+    "unknownError": "Щось пішло не так. Спробуйте ще раз."
+  },
+  "validation": {
+    "required": "Обов'язкове поле",
+    "invalidEmail": "Неправильний email",
+    "passwordTooShort": "Пароль має містити щонайменше 8 символів"
+  },
+  "admin": {
+    "title": "Адмінка",
+    "nav": {
+      "organizations": "Фірми",
+      "users": "Користувачі"
+    },
+    "organizations": {
+      "title": "Фірми",
+      "create": "Створити фірму",
+      "name": "Назва фірми",
+      "owner": "Власник",
+      "ownerEmail": "Email власника",
+      "createdAt": "Створено",
+      "empty": "Фірм ще немає",
+      "ownerSection": "Власник фірми",
+      "ownerName": "Ім'я",
+      "created": "Фірму створено",
+      "emailTaken": "Користувач з таким email уже існує"
+    },
+    "users": {
+      "title": "Користувачі",
+      "name": "Ім'я",
+      "email": "Email",
+      "role": "Роль",
+      "organization": "Фірма",
+      "active": "Активний",
+      "actions": "Дії",
+      "roleAdmin": "Адміністратор",
+      "roleUser": "Клієнт",
+      "setPassword": "Змінити пароль",
+      "passwordSaved": "Пароль змінено",
+      "impersonate": "Увійти як",
+      "empty": "Користувачів ще немає"
+    },
+    "save": "Зберегти",
+    "cancel": "Скасувати"
+  },
+  "cabinet": {
+    "nav": {
+      "home": "Головна",
+      "settings": "Налаштування"
+    },
+    "home": {
+      "title": "Кабінет"
+    },
+    "impersonating": "Ви в кабінеті користувача {name}",
+    "stopImpersonating": "Повернутися в адмінку",
+    "settings": {
+      "title": "Налаштування",
+      "passwordSection": "Змінити пароль",
+      "currentPassword": "Поточний пароль",
+      "newPassword": "Новий пароль",
+      "passwordSaved": "Пароль змінено",
+      "wrongPassword": "Поточний пароль неправильний",
+      "emailSection": "Змінити email",
+      "currentEmail": "Поточний email: {email}",
+      "newEmail": "Новий email",
+      "emailRequested": "Ми надіслали лист на поточну адресу. Підтвердіть зміну за посиланням з листа.",
+      "save": "Зберегти"
+    }
+  },
+  "email": {
+    "resetPassword": {
+      "subject": "Відновлення пароля",
+      "text": "Щоб задати новий пароль, відкрийте посилання: {url}\n\nЯкщо ви не просили змінити пароль, просто проігноруйте цей лист."
+    },
+    "confirmEmailChange": {
+      "subject": "Підтвердіть зміну email",
+      "text": "Ви хочете змінити email на {newEmail}. Щоб підтвердити, відкрийте посилання: {url}"
+    },
+    "verifyEmail": {
+      "subject": "Підтвердіть email",
+      "text": "Щоб підтвердити цей email, відкрийте посилання: {url}"
+    }
+  }
+}
