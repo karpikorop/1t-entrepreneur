@@ -1,7 +1,7 @@
 "use client";
 
-import { DataTable } from "mantine-datatable";
 import { useFormatter, useTranslations } from "next-intl";
+import { DataTable } from "@/components/DataTable";
 import type { OrganizationRow } from "../queries";
 
 interface OrganizationsTableProps {
@@ -14,8 +14,6 @@ export function OrganizationsTable({ rows }: OrganizationsTableProps) {
 
   return (
     <DataTable
-      withTableBorder
-      striped
       minHeight={rows.length ? undefined : 160}
       noRecordsText={t("empty")}
       records={rows}

@@ -2,10 +2,10 @@
 
 import { Badge, Button, Group, Switch } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { DataTable } from "mantine-datatable";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { DataTable } from "@/components/DataTable";
 import { authClient } from "@/lib/auth-client";
 import type { UserRow } from "../queries";
 import { SetPasswordModal } from "./SetPasswordModal";
@@ -41,8 +41,6 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
   return (
     <>
       <DataTable
-        withTableBorder
-        striped
         minHeight={rows.length ? undefined : 160}
         noRecordsText={t("empty")}
         records={rows}

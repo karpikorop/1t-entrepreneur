@@ -13,6 +13,7 @@ export function CreateOrganizationButton() {
   const t = useTranslations("admin");
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const [opened, { open, close }] = useDisclosure();
   const form = useForm<CreateOrganizationInput>({
     initialValues: { organizationName: "", ownerName: "", email: "", password: "" },
@@ -44,11 +45,24 @@ export function CreateOrganizationButton() {
       <Modal opened={opened} onClose={closeModal} title={t("organizations.create")}>
         <form onSubmit={submit}>
           <Stack>
-            <TextInput label={t("organizations.name")} {...form.getInputProps("organizationName")} />
+            <TextInput
+              label={t("organizations.name")}
+              placeholder={tp("organizationName")}
+              {...form.getInputProps("organizationName")}
+            />
             <Divider label={t("organizations.ownerSection")} labelPosition="left" />
-            <TextInput label={t("organizations.ownerName")} {...form.getInputProps("ownerName")} />
-            <TextInput label={ta("email")} type="email" {...form.getInputProps("email")} />
-            <PasswordInput label={ta("password")} autoComplete="new-password" {...form.getInputProps("password")} />
+            <TextInput
+              label={t("organizations.ownerName")}
+              placeholder={tp("personName")}
+              {...form.getInputProps("ownerName")}
+            />
+            <TextInput label={ta("email")} placeholder={tp("email")} type="email" {...form.getInputProps("email")} />
+            <PasswordInput
+              label={ta("password")}
+              placeholder={tp("newPassword")}
+              autoComplete="new-password"
+              {...form.getInputProps("password")}
+            />
             <Group justify="flex-end">
               <Button variant="default" onClick={closeModal}>
                 {t("cancel")}

@@ -1,0 +1,45 @@
+.section + .section {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.sectionLabel {
+  padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.sectionDivider {
+  display: none;
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+/** The icon-only mode applies only on wide screens, where the navbar is not full width. */
+@media (min-width: $mantine-breakpoint-sm) {
+  /** AppShell writes its sizes to :root, so the collapsed width is set on this shell only. */
+  .shell[data-navbar-collapsed] {
+    --app-shell-navbar-width: var(--app-navbar-collapsed-width);
+    --app-shell-navbar-offset: var(--app-navbar-collapsed-width);
+  }
+
+  .item[data-collapsed] {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .item[data-collapsed] > :not(:first-child),
+  .sectionLabel[data-collapsed] {
+    display: none;
+  }
+
+  .item[data-collapsed] > :first-child {
+    margin-inline-end: 0;
+  }
+
+  .sectionDivider[data-collapsed] {
+    display: block;
+  }
+}

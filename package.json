@@ -30,6 +30,7 @@
     "dayjs": "^1.11.23",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.70.0",
     "mantine-datatable": "^9.4.0",
     "next": "16.4.5",
     "next-intl": "^4.14.9",

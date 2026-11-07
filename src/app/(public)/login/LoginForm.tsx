@@ -18,6 +18,7 @@ type LoginValues = z.infer<typeof loginSchema>;
 export function LoginForm() {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LoginValues>({
@@ -40,8 +41,19 @@ export function LoginForm() {
     <form onSubmit={submit}>
       <Stack>
         {error && <Alert color="red">{error}</Alert>}
-        <TextInput label={t("email")} type="email" autoComplete="email" {...form.getInputProps("email")} />
-        <PasswordInput label={t("password")} autoComplete="current-password" {...form.getInputProps("password")} />
+        <TextInput
+          label={t("email")}
+          placeholder={tp("email")}
+          type="email"
+          autoComplete="email"
+          {...form.getInputProps("email")}
+        />
+        <PasswordInput
+          label={t("password")}
+          placeholder={tp("password")}
+          autoComplete="current-password"
+          {...form.getInputProps("password")}
+        />
         <Button type="submit" loading={form.submitting}>
           {t("signIn")}
         </Button>

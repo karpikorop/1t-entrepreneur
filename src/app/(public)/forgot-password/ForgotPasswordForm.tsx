@@ -16,6 +16,7 @@ type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 export function ForgotPasswordForm() {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const [sent, setSent] = useState(false);
   const form = useForm<ForgotPasswordValues>({
     initialValues: { email: "" },
@@ -37,7 +38,13 @@ export function ForgotPasswordForm() {
             <Text size="sm" c="dimmed">
               {t("forgotPasswordHint")}
             </Text>
-            <TextInput label={t("email")} type="email" autoComplete="email" {...form.getInputProps("email")} />
+            <TextInput
+              label={t("email")}
+              placeholder={tp("email")}
+              type="email"
+              autoComplete="email"
+              {...form.getInputProps("email")}
+            />
             <Button type="submit" loading={form.submitting}>
               {t("sendLink")}
             </Button>

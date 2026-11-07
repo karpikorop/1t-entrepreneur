@@ -16,6 +16,7 @@ export function ChangePasswordForm() {
   const t = useTranslations("cabinet.settings");
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const form = useForm<ChangePasswordValues>({
     initialValues: { currentPassword: "", newPassword: "" },
     validate: translatedResolver(changePasswordSchema, tv),
@@ -38,10 +39,16 @@ export function ChangePasswordForm() {
         <Stack>
           <PasswordInput
             label={t("currentPassword")}
+            placeholder={tp("currentPassword")}
             autoComplete="current-password"
             {...form.getInputProps("currentPassword")}
           />
-          <PasswordInput label={t("newPassword")} autoComplete="new-password" {...form.getInputProps("newPassword")} />
+          <PasswordInput
+            label={t("newPassword")}
+            placeholder={tp("newPassword")}
+            autoComplete="new-password"
+            {...form.getInputProps("newPassword")}
+          />
           <Button type="submit" loading={form.submitting} w="fit-content">
             {t("save")}
           </Button>

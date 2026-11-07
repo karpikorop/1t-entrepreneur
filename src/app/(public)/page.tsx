@@ -1,6 +1,7 @@
-import { Container, Stack, Text, Title } from "@mantine/core";
+import { Container, Stack, Text } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
 import { LinkButton } from "@/components/LinkButton";
+import { Logo } from "@/components/Logo";
 
 export default async function HomePage() {
   const t = await getTranslations("public");
@@ -8,7 +9,7 @@ export default async function HomePage() {
   return (
     <Container size="sm" py={120}>
       <Stack align="flex-start">
-        <Title order={1}>{t("title")}</Title>
+        <Logo height={32} />
         <Text size="lg" c="dimmed">
           {t("subtitle")}
         </Text>

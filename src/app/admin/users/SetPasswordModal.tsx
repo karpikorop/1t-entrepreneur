@@ -18,6 +18,7 @@ export function SetPasswordModal({ user, onClose }: SetPasswordModalProps) {
   const t = useTranslations("admin");
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const form = useForm<SetPasswordInput>({
     initialValues: { newPassword: "" },
     validate: translatedResolver(setPasswordSchema, tv),
@@ -43,7 +44,12 @@ export function SetPasswordModal({ user, onClose }: SetPasswordModalProps) {
     <Modal opened={user !== null} onClose={close} title={`${t("users.setPassword")}: ${user?.name ?? ""}`}>
       <form onSubmit={submit}>
         <Stack>
-          <PasswordInput label={ta("newPassword")} autoComplete="new-password" {...form.getInputProps("newPassword")} />
+          <PasswordInput
+            label={ta("newPassword")}
+            placeholder={tp("newPassword")}
+            autoComplete="new-password"
+            {...form.getInputProps("newPassword")}
+          />
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
               {t("cancel")}

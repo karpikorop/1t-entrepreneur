@@ -20,6 +20,7 @@ export function ChangeEmailForm({ currentEmail }: ChangeEmailFormProps) {
   const t = useTranslations("cabinet.settings");
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const form = useForm<ChangeEmailValues>({
     initialValues: { newEmail: "" },
     validate: translatedResolver(changeEmailSchema, tv),
@@ -42,7 +43,7 @@ export function ChangeEmailForm({ currentEmail }: ChangeEmailFormProps) {
           <Text size="sm" c="dimmed">
             {t("currentEmail", { email: currentEmail })}
           </Text>
-          <TextInput label={t("newEmail")} type="email" {...form.getInputProps("newEmail")} />
+          <TextInput label={t("newEmail")} placeholder={tp("email")} type="email" {...form.getInputProps("newEmail")} />
           <Button type="submit" loading={form.submitting} w="fit-content">
             {t("save")}
           </Button>

@@ -17,6 +17,7 @@ type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
+  const tp = useTranslations("placeholder");
   const token = useSearchParams().get("token");
   const [status, setStatus] = useState<"idle" | "done" | "invalid">(token ? "idle" : "invalid");
   const form = useForm<ResetPasswordValues>({
@@ -39,6 +40,7 @@ export function ResetPasswordForm() {
           <Stack>
             <PasswordInput
               label={t("newPassword")}
+              placeholder={tp("newPassword")}
               autoComplete="new-password"
               {...form.getInputProps("newPassword")}
             />

@@ -1,0 +1,49 @@
+.appShellHeader,
+.appShellNavbar {
+  background-color: var(--mantine-color-body);
+}
+
+.appShellNavbar {
+  transition-property: transform, top, height, width;
+}
+
+.appShellMain {
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+}
+
+.navLink {
+  font-size: var(--mantine-font-size-sm);
+  min-height: rem(36px);
+  border-radius: var(--mantine-radius-sm);
+  padding-block: 0;
+  padding-inline: var(--mantine-spacing-sm);
+  margin-bottom: calc(var(--mantine-spacing-xs) / 5);
+}
+
+.navLink:not([data-active]) {
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+}
+
+.navLinkSection[data-position="left"] {
+  margin-inline-end: var(--mantine-spacing-sm);
+}
+
+.navLinkLabel {
+  font-size: inherit;
+  font-weight: var(--mantine-font-weight-regular);
+  white-space: nowrap;
+}
+
+.navLink[data-active] .navLinkLabel {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.inputLabel {
+  font-weight: var(--mantine-font-weight-regular);
+  margin-bottom: calc(var(--mantine-spacing-xs) / 2);
+}
+
+.badge {
+  text-transform: none;
+  font-weight: var(--mantine-font-weight-medium);
+}

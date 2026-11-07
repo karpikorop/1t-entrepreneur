@@ -4,9 +4,13 @@
     "description": "Облік торгівлі, складу і взаєморозрахунків"
   },
   "public": {
-    "title": "1Т Підприємець",
     "subtitle": "Облік товару, складів, каси і боргів для оптової торгівлі. Залишки і прибуток рахуються за FIFO.",
     "signIn": "Увійти"
+  },
+  "frame": {
+    "collapse": "Згорнути меню",
+    "expand": "Розгорнути меню",
+    "toggleTheme": "Змінити тему"
   },
   "auth": {
     "email": "Email",
@@ -25,9 +29,18 @@
     "passwordChanged": "Пароль змінено. Тепер увійдіть з новим паролем.",
     "invalidToken": "Посилання недійсне або застаріле. Запросіть нове.",
     "backToSignIn": "Повернутися до входу",
+    "backToHome": "На головну",
     "invalidCredentials": "Неправильний email або пароль.",
     "accountInactive": "Акаунт вимкнено. Зверніться до адміністратора.",
     "unknownError": "Щось пішло не так. Спробуйте ще раз."
+  },
+  "placeholder": {
+    "email": "name@example.com",
+    "password": "Ваш пароль",
+    "currentPassword": "Ваш поточний пароль",
+    "newPassword": "Щонайменше 8 символів",
+    "organizationName": "Наприклад, ФОП Петренко",
+    "personName": "Ім'я та прізвище"
   },
   "validation": {
     "required": "Обов'язкове поле",
@@ -92,7 +105,9 @@
       "currentEmail": "Поточний email: {email}",
       "newEmail": "Новий email",
       "emailRequested": "Ми надіслали лист на поточну адресу. Підтвердіть зміну за посиланням з листа.",
-      "save": "Зберегти"
+      "save": "Зберегти",
+      "appearanceSection": "Вигляд",
+      "darkTheme": "Темна тема"
     }
   },
   "email": {

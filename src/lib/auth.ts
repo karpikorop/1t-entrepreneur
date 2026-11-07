@@ -10,7 +10,7 @@ import { env } from "@/env";
 import { sendConfirmEmailChangeEmail, sendResetPasswordEmail, sendVerifyEmail } from "@/lib/auth-emails";
 
 export const auth = betterAuth({
-  appName: "1Т Підприємець",
+  appName: "1T Entrepreneur",
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg", schema }),
