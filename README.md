@@ -1,53 +1,70 @@
-# 1Т Підприємець
+# 1T Entrepreneur
 
-Заміна 1С 7.7 «Торговля+Склад»: облік товару за FIFO, склади, каса і взаєморозрахунки.
+A web replacement for the 1C 7.7 "Trade+Warehouse" (Торговля+Склад) accounting database. It tracks goods with FIFO batches, warehouses, the cash desk, and customer and supplier debts. Amounts are in USD.
 
-## Стек
+> **Status:** early development. Sign-in, the admin area and the client cabinet work. Business features (goods, documents, stock, reports) are not built yet.
 
-- Next.js (App Router), React, TypeScript
-- PostgreSQL + Drizzle ORM (драйвер `postgres`)
-- Better Auth + plugin organizations (тенант = організація)
-- Mantine, mantine-datatable
+The user interface and printed forms are in Ukrainian only. All UI text lives in `messages/uk.json`.
+
+## Stack
+
+- Next.js (App Router, Cache Components), React, TypeScript
+- PostgreSQL + Drizzle ORM (`postgres` driver)
+- Better Auth with the admin and organization plugins (one organization = one tenant)
+- Mantine, mantine-datatable, Lucide icons
 - Zod, next-intl, decimal.js
-- Vitest, Prettier
+- Vitest, ESLint, Prettier
 - Node.js 24, pnpm, Docker (Cloud Run)
 
-## Локальний запуск
+## Getting started
+
+Requirements: Node.js 24 (see `.nvmrc`), pnpm, Docker.
 
 ```bash
 pnpm install
-cp .env.example .env.local   # заповнити BETTER_AUTH_SECRET: pnpm exec auth secret
-pnpm db:up                   # Postgres у Docker на порту 5433
+cp .env.example .env.local   # set BETTER_AUTH_SECRET, e.g. from: pnpm exec auth secret
+pnpm db:up                   # Postgres in Docker on port 5433
 pnpm db:migrate
-pnpm admin:create --email you@example.com --password <пароль> --name "Ім'я"
+pnpm admin:create --email you@example.com --password <password> --name "Your Name"
 pnpm dev
 ```
 
-Листи (відновлення пароля, зміна email) поки не відправляються: їх текст і посилання видно в консолі `pnpm dev`.
+Open http://localhost:3000 and sign in with the admin account. Sign-up is closed: the admin creates organizations and their users in the admin area.
 
-## Команди
+Emails (password reset, email change) are not sent yet. Their text and links are printed in the `pnpm dev` console.
 
-| Команда                             | Що робить                                                        |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `pnpm dev`                          | Dev-сервер на http://localhost:3000                              |
-| `pnpm build`                        | Production-збірка (`output: standalone`)                         |
-| `pnpm lint` / `pnpm typecheck`      | ESLint / перевірка типів                                         |
-| `pnpm format` / `pnpm format:check` | Відформатувати код Prettier / перевірити формат                  |
-| `pnpm test`                         | Vitest                                                           |
-| `pnpm db:generate`                  | Створити SQL-міграцію зі змін у `src/db/schema`                  |
-| `pnpm db:migrate`                   | Застосувати міграції до `DATABASE_URL`                           |
-| `pnpm db:studio`                    | Drizzle Studio                                                   |
-| `pnpm admin:create`                 | Створити адміністратора (`--email`, `--password`, `--name`)      |
-| `pnpm auth:generate`                | Оновити `src/db/schema/auth.ts` після зміни плагінів Better Auth |
+## Scripts
 
-## Структура
+| Command                             | What it does                                                          |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`                          | Dev server on http://localhost:3000                                   |
+| `pnpm build`                        | Production build (`output: standalone`)                               |
+| `pnpm lint` / `pnpm typecheck`      | ESLint / type check                                                   |
+| `pnpm format` / `pnpm format:check` | Format the code with Prettier / check formatting                      |
+| `pnpm test`                         | Vitest                                                                |
+| `pnpm db:up`                        | Start the local Postgres in Docker                                    |
+| `pnpm db:generate`                  | Create an SQL migration from changes in `src/db/schema`               |
+| `pnpm db:migrate`                   | Apply migrations to `DATABASE_URL`                                    |
+| `pnpm db:studio`                    | Drizzle Studio                                                        |
+| `pnpm admin:create`                 | Create an admin user (`--email`, `--password`, `--name`)              |
+| `pnpm auth:generate`                | Regenerate `src/db/schema/auth.ts` after changing Better Auth plugins |
 
-- `src/app/(public)` — `/`, `/login`, `/forgot-password`, `/reset-password`
-- `src/app/admin` — адмінка: фірми і користувачі (тільки роль `admin`)
-- `src/app/app` — кабінет клієнта його фірми
-- `src/lib/session.ts` — перевірка доступу: `requireAdmin()`, `requireTenant()`
-- `src/proxy.ts` — без cookie сесії перенаправляє `/admin` і `/app` на `/login`
-- `src/db` — клієнт Drizzle і схема таблиць
-- `src/lib/auth.ts`, `src/lib/auth-client.ts` — Better Auth на сервері і в браузері
-- `src/i18n/request.ts`, `messages/uk.json` — переклади
-- `drizzle/` — SQL-міграції
+## Project structure
+
+- `src/app/(public)` — landing page, sign-in, password reset
+- `src/app/admin` — admin area (role `admin`): organizations and users
+- `src/app/app` — client cabinet for the user's organization
+- `src/components` — shared UI: app frame with the sidebar, logo, tables, status pages
+- `src/lib/session.ts` — access checks: `requireAdmin()`, `requireTenant()`
+- `src/lib/auth.ts`, `src/lib/auth-client.ts` — Better Auth on the server and in the browser
+- `src/proxy.ts` — redirects `/admin` and `/app` to `/login` when there is no session cookie
+- `src/db` — Drizzle client and table schema
+- `src/theme.ts` — Mantine theme
+- `src/i18n`, `messages/uk.json` — translations
+- `drizzle/` — SQL migrations
+
+## License
+
+Copyright (C) 2026 Yurii Karpinets
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
