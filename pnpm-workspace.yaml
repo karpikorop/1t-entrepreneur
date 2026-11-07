@@ -3,8 +3,5 @@ onlyBuiltDependencies:
 ignoredBuiltDependencies:
   - "@parcel/watcher"
   - "@swc/core"
-  - cpu-features
-  - protobufjs
   - sharp
-  - ssh2
   - unrs-resolver

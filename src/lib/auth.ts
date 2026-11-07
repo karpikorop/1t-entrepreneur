@@ -14,6 +14,7 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  rateLimit: { storage: "database" },
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
@@ -26,8 +27,7 @@ export const auth = betterAuth({
   user: {
     changeEmail: {
       enabled: true,
-      sendChangeEmailConfirmation: ({ user, newEmail, url }) =>
-        sendConfirmEmailChangeEmail(user.email, newEmail, url),
+      sendChangeEmailConfirmation: ({ user, newEmail, url }) => sendConfirmEmailChangeEmail(user.email, newEmail, url),
     },
   },
   databaseHooks: {

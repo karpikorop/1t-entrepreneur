@@ -4,9 +4,7 @@ import { cache } from "react";
 import { auth, type Session } from "@/lib/auth";
 import { homePathFor } from "@/lib/routes";
 
-export const getSession = cache(async (): Promise<Session | null> =>
-  auth.api.getSession({ headers: await headers() }),
-);
+export const getSession = cache(async (): Promise<Session | null> => auth.api.getSession({ headers: await headers() }));
 
 export async function requireUser(): Promise<Session> {
   const session = await getSession();

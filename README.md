@@ -7,10 +7,10 @@
 - Next.js (App Router), React, TypeScript
 - PostgreSQL + Drizzle ORM (драйвер `postgres`)
 - Better Auth + plugin organizations (тенант = організація)
-- Mantine, mantine-datatable, TanStack Table, AG Grid Community
-- Zod + drizzle-zod, next-intl, @react-pdf/renderer, decimal.js
-- Vitest + Testcontainers
-- pnpm, Docker (Cloud Run)
+- Mantine, mantine-datatable
+- Zod, next-intl, decimal.js
+- Vitest, Prettier
+- Node.js 24, pnpm, Docker (Cloud Run)
 
 ## Локальний запуск
 
@@ -27,17 +27,18 @@ pnpm dev
 
 ## Команди
 
-| Команда | Що робить |
-| --- | --- |
-| `pnpm dev` | Dev-сервер на http://localhost:3000 |
-| `pnpm build` | Production-збірка (`output: standalone`) |
-| `pnpm lint` / `pnpm typecheck` | ESLint / перевірка типів |
-| `pnpm test` | Vitest |
-| `pnpm db:generate` | Створити SQL-міграцію зі змін у `src/db/schema` |
-| `pnpm db:migrate` | Застосувати міграції до `DATABASE_URL` |
-| `pnpm db:studio` | Drizzle Studio |
-| `pnpm admin:create` | Створити адміністратора (`--email`, `--password`, `--name`) |
-| `pnpm auth:generate` | Оновити `src/db/schema/auth.ts` після зміни плагінів Better Auth |
+| Команда                             | Що робить                                                        |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                          | Dev-сервер на http://localhost:3000                              |
+| `pnpm build`                        | Production-збірка (`output: standalone`)                         |
+| `pnpm lint` / `pnpm typecheck`      | ESLint / перевірка типів                                         |
+| `pnpm format` / `pnpm format:check` | Відформатувати код Prettier / перевірити формат                  |
+| `pnpm test`                         | Vitest                                                           |
+| `pnpm db:generate`                  | Створити SQL-міграцію зі змін у `src/db/schema`                  |
+| `pnpm db:migrate`                   | Застосувати міграції до `DATABASE_URL`                           |
+| `pnpm db:studio`                    | Drizzle Studio                                                   |
+| `pnpm admin:create`                 | Створити адміністратора (`--email`, `--password`, `--name`)      |
+| `pnpm auth:generate`                | Оновити `src/db/schema/auth.ts` після зміни плагінів Better Auth |
 
 ## Структура
 
