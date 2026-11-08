@@ -15,6 +15,20 @@
       "when": 1794073305278,
       "tag": "0001_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794154922197,
+      "tag": "0002_business_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794154935025,
+      "tag": "0003_app_role_and_force_rls",
+      "breakpoints": true
     }
   ]
 }

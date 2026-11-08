@@ -29,6 +29,10 @@ pnpm dev
 
 Open http://localhost:3000 and sign in with the admin account. Sign-up is closed: the admin creates organizations and their users in the admin area.
 
+To get test data, create an organization in the admin area, then run `pnpm db:seed --org "<its name>"`. The data is made up.
+
+The app connects to Postgres as `app_user`, a role without owner rights, so Row Level Security keeps organizations apart. Migrations run as the owner from `MIGRATION_DATABASE_URL`. Docker creates `app_user` only on a new volume; for an older volume run `docker compose exec -T postgres psql -U postgres -d entrepreneur < docker/postgres/app-role.sql` once.
+
 Emails (password reset, email change) are not sent yet. Their text and links are printed in the `pnpm dev` console.
 
 ## Scripts
@@ -42,7 +46,9 @@ Emails (password reset, email change) are not sent yet. Their text and links are
 | `pnpm test`                         | Vitest                                                                |
 | `pnpm db:up`                        | Start the local Postgres in Docker                                    |
 | `pnpm db:generate`                  | Create an SQL migration from changes in `src/db/schema`               |
-| `pnpm db:migrate`                   | Apply migrations to `DATABASE_URL`                                    |
+| `pnpm db:migrate`                   | Apply migrations to `MIGRATION_DATABASE_URL`                          |
+| `pnpm db:seed --org <name>`         | Fill an organization with fake test data (`--reset` deletes it first) |
+| `pnpm db:check --org <name>`        | Check that stock, batches, debts and cash add up                      |
 | `pnpm db:studio`                    | Drizzle Studio                                                        |
 | `pnpm admin:create`                 | Create an admin user (`--email`, `--password`, `--name`)              |
 | `pnpm auth:generate`                | Regenerate `src/db/schema/auth.ts` after changing Better Auth plugins |
