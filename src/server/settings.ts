@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/db";
 import { costMethod, documents, organizationSettings } from "@/db/schema";
+import { isTimeZone } from "@/lib/dates";
 import { optionalText } from "@/lib/validation";
 import { PostingError } from "./posting/errors";
 
@@ -21,11 +22,21 @@ export const settingsInput = z.object({
   defaultCashAccountId: optionalId,
   defaultSalePriceCategoryId: optionalId,
   defaultReleasedById: optionalId,
+  timeZone: z.string().refine(isTimeZone),
 });
 
 export async function getSettings(tx: Tx) {
   const [settings] = await tx.select().from(organizationSettings);
   return settings ?? null;
+}
+
+/** Used only while a new organization has no settings yet. */
+const FALLBACK_TIME_ZONE = "Europe/Kyiv";
+
+/** The organization's time zone: day borders and shown times follow it. */
+export async function getTimeZone(tx: Tx): Promise<string> {
+  const [settings] = await tx.select({ timeZone: organizationSettings.timeZone }).from(organizationSettings);
+  return settings?.timeZone ?? FALLBACK_TIME_ZONE;
 }
 
 /**

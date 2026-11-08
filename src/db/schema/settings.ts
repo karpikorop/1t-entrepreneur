@@ -22,6 +22,7 @@ export const organizationSettings = pgTable(
     defaultCashAccountId: uuid(),
     defaultSalePriceCategoryId: uuid(),
     defaultReleasedById: uuid(),
+    timeZone: text().notNull(),
     createdAt: createdAtColumn(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()

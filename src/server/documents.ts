@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/db";
 import { counterparties, debtMovements, documentLines, documents, documentTypes, type DocumentType } from "@/db/schema";
-import { addDays, kyivDate } from "@/lib/dates";
+import { addDays, localDate } from "@/lib/dates";
 import { Decimal, lineAmount, sum, toDecimal, toMoney, toPrice, toQuantity } from "@/lib/money";
 import { decimalText, optionalText } from "@/lib/validation";
 import { PostingError } from "./posting/errors";
@@ -22,6 +22,7 @@ import {
   nextNumber,
   postDocument,
 } from "./posting/service";
+import { getTimeZone } from "./settings";
 
 const id = z.uuid();
 const optionalId = z.uuid().nullish();
@@ -35,7 +36,8 @@ export const documentLineInput = z.object({
 
 export const documentInput = z.object({
   type: z.enum(documentTypes),
-  date: z.coerce.date(),
+  /** Only a draft may have no date. */
+  date: z.coerce.date().nullable(),
   /** Set only when a number must be kept, for example from 1C. Otherwise the next number is used. */
   number: optionalText,
   counterpartyId: optionalId,
@@ -139,16 +141,22 @@ async function buildHeader(tx: Tx, input: z.output<typeof documentInput>, lines:
   };
 }
 
-/** A sale is due after the counterparty's credit days. Without credit days it has no due date. */
-async function defaultDueDate(tx: Tx, type: DocumentType, counterpartyId: string | null | undefined, date: Date) {
-  if (type !== "sale" || !counterpartyId) return null;
+/** A sale is due after the counterparty's credit days. Without credit days or a date it has no due date. */
+async function defaultDueDate(
+  tx: Tx,
+  type: DocumentType,
+  counterpartyId: string | null | undefined,
+  date: Date | null,
+) {
+  if (type !== "sale" || !counterpartyId || !date) return null;
 
   const [counterparty] = await tx
     .select({ creditDays: counterparties.creditDays })
     .from(counterparties)
     .where(eq(counterparties.id, counterpartyId));
 
-  return counterparty?.creditDays ? addDays(kyivDate(date), counterparty.creditDays) : null;
+  if (!counterparty?.creditDays) return null;
+  return addDays(localDate(date, await getTimeZone(tx)), counterparty.creditDays);
 }
 
 async function createDocument(

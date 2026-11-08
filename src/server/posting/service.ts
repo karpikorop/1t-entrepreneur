@@ -22,7 +22,7 @@ import {
   type PostingLine,
 } from "./movements";
 import { nextDocumentNumber } from "./numbers";
-import { documentsFrom, earliest, isBefore, type Point } from "./points";
+import { documentsFrom, earliest, isBefore, pointOf, postingDate, type Point } from "./points";
 import { replayBatches } from "./replay";
 import { assertStockNotNegative, type StockPlace } from "./stock-check";
 
@@ -75,8 +75,10 @@ export async function loadDocument(
   return { document, lines };
 }
 
-/** Checks what the database constraints cannot: lines, hand-entered cost and the base document. */
+/** Checks what the database constraints cannot: date, lines, hand-entered cost and the base document. */
 export async function assertPostable(tx: Tx, document: PostingDocument, lines: PostingLine[]): Promise<void> {
+  postingDate(document);
+
   if (lineDocumentTypes.includes(document.type) && lines.length === 0) {
     throw new PostingError("INVALID_DOCUMENT", { documentId: document.id, field: "lines" });
   }
@@ -93,7 +95,7 @@ export async function assertPostable(tx: Tx, document: PostingDocument, lines: P
     base.status === "posted" &&
     base.type === baseDocumentType[document.type] &&
     base.counterpartyId === document.counterpartyId &&
-    isBefore(base, document);
+    isBefore(pointOf(base), pointOf(document));
 
   if (!isValidBase) throw new PostingError("INVALID_BASE", { documentId: document.id });
 }
@@ -140,7 +142,7 @@ function futureFootprint(document: PostingDocument, lines: PostingLine[], drafts
   const changesBatches = batchDocumentTypes.includes(document.type);
 
   return {
-    start: { date: document.date, seq: document.seq },
+    start: pointOf(document),
     productIds: new Set(changesBatches ? lines.map((line) => line.productId) : []),
     places: new Map(drafts.stock.map((row) => [placeKey(row), row])),
   };
@@ -216,7 +218,7 @@ async function deleteMovements(tx: Tx, documentId: string, productIds: string[],
 }
 
 async function insertDrafts(tx: Tx, document: PostingDocument, drafts: LedgerDrafts): Promise<void> {
-  const common = { documentId: document.id, date: document.date };
+  const common = { documentId: document.id, date: postingDate(document) };
 
   if (drafts.stock.length > 0) {
     await tx.insert(stockMovements).values(drafts.stock.map((row) => ({ ...common, ...row })));

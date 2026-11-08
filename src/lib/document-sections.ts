@@ -1,0 +1,96 @@
+import type { DocumentType } from "@/db/schema";
+
+export const DOCUMENTS_PAGE_SIZE = 50;
+export const CATALOG_PAGE_SIZE = 50;
+
+export type TypeGroup = "sales" | "purchases" | "cash" | "stock" | "opening";
+
+/** The group of each document type. It sets the badge color and groups the types filter. */
+export const typeGroup: Record<DocumentType, TypeGroup> = {
+  sale: "sales",
+  customer_return: "sales",
+  purchase: "purchases",
+  supplier_return: "purchases",
+  customer_payment: "cash",
+  supplier_payment: "cash",
+  cash_adjustment: "cash",
+  transfer: "stock",
+  write_off: "stock",
+  surplus: "stock",
+  opening_stock: "opening",
+  opening_debt: "opening",
+};
+
+export const allDocumentTypes = Object.keys(typeGroup) as DocumentType[];
+
+export const typeGroups: TypeGroup[] = ["sales", "purchases", "cash", "stock", "opening"];
+
+export const groupColor: Record<TypeGroup, string> = {
+  sales: "blue",
+  purchases: "green",
+  cash: "yellow",
+  stock: "gray",
+  opening: "gray",
+};
+
+export type SectionKey = "all" | "sales" | "purchases" | "cash" | "stock";
+
+export interface DocumentSection {
+  key: SectionKey;
+  href: string;
+  types: readonly DocumentType[];
+  /** Which counterparties the counterparty filter offers; `null` hides the filter. */
+  counterpartyRole: "customer" | "supplier" | "any" | null;
+  hasWarehouse: boolean;
+}
+
+export const documentSections: Record<SectionKey, DocumentSection> = {
+  all: { key: "all", href: "/app/documents", types: allDocumentTypes, counterpartyRole: "any", hasWarehouse: true },
+  sales: {
+    key: "sales",
+    href: "/app/documents/sales",
+    types: ["sale", "customer_return"],
+    counterpartyRole: "customer",
+    hasWarehouse: true,
+  },
+  purchases: {
+    key: "purchases",
+    href: "/app/documents/purchases",
+    types: ["purchase", "supplier_return"],
+    counterpartyRole: "supplier",
+    hasWarehouse: true,
+  },
+  cash: {
+    key: "cash",
+    href: "/app/documents/cash",
+    types: ["customer_payment", "supplier_payment", "cash_adjustment"],
+    counterpartyRole: "any",
+    hasWarehouse: false,
+  },
+  stock: {
+    key: "stock",
+    href: "/app/documents/stock",
+    types: ["transfer", "write_off", "surplus", "opening_stock"],
+    counterpartyRole: null,
+    hasWarehouse: true,
+  },
+};
+
+export const sectionKeys = Object.keys(documentSections) as SectionKey[];
+
+/** A list URL that is safe to go back to: only document lists of this app, never another site. */
+export function safeBackHref(back: string | undefined): string | null {
+  return back?.startsWith(documentSections.all.href) ? back : null;
+}
+
+/** The section of a list URL, to name the back link. */
+export function sectionOfHref(href: string): DocumentSection {
+  const path = href.split("?")[0];
+  return Object.values(documentSections).find((section) => section.href === path) ?? documentSections.all;
+}
+
+/** Link to a document that remembers the list it was opened from. */
+export function documentHref(documentId: string, back: string | null): string {
+  const href = `${documentSections.all.href}/${documentId}`;
+  return back ? `${href}?back=${encodeURIComponent(back)}` : href;
+}

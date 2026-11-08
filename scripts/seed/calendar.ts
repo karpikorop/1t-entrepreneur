@@ -1,3 +1,6 @@
+/** Seed data is fake, but its prices and days follow one real time zone. */
+export const SEED_TIME_ZONE = "Europe/Kyiv";
+
 /** The seed covers about three months of business days, from Monday 2026-08-03. */
 const START = Date.UTC(2026, 7, 3);
 const DAY = 86_400_000;

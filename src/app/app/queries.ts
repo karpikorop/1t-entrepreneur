@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { cache } from "react";
+import { db, withOrganization } from "@/db";
 import { organization } from "@/db/schema";
+import { getTimeZone } from "@/server/settings";
 
 export async function getOrganizationName(organizationId: string): Promise<string | null> {
   const row = await db.query.organization.findFirst({
@@ -9,3 +11,6 @@ export async function getOrganizationName(organizationId: string): Promise<strin
   });
   return row?.name ?? null;
 }
+
+/** Read once per request: the layout and the page both need it. */
+export const getOrganizationTimeZone = cache((organizationId: string) => withOrganization(organizationId, getTimeZone));

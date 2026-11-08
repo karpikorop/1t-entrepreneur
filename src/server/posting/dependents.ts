@@ -3,7 +3,7 @@ import type { Tx } from "@/db";
 import { documents } from "@/db/schema";
 import { PostingError } from "./errors";
 import type { PostingDocument } from "./movements";
-import { isBefore } from "./points";
+import { isBefore, pointOf } from "./points";
 
 export type DependentDocument = Pick<PostingDocument, "id" | "date" | "seq" | "counterpartyId">;
 
@@ -12,13 +12,16 @@ export type DependentDocument = Pick<PostingDocument, "id" | "date" | "seq" | "c
  * the base stops being posted, moves to their moment or later, or gets another counterparty.
  */
 export function brokenDependents(
-  document: Pick<PostingDocument, "date" | "seq" | "counterpartyId">,
+  document: Pick<PostingDocument, "id" | "date" | "seq" | "counterpartyId">,
   posted: boolean,
   dependents: DependentDocument[],
 ): string[] {
   return dependents
     .filter(
-      (dependent) => !posted || !isBefore(document, dependent) || dependent.counterpartyId !== document.counterpartyId,
+      (dependent) =>
+        !posted ||
+        !isBefore(pointOf(document), pointOf(dependent)) ||
+        dependent.counterpartyId !== document.counterpartyId,
     )
     .map((dependent) => dependent.id);
 }

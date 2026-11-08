@@ -137,7 +137,7 @@ describe("batches", () => {
 
 describe("brokenDependents", () => {
   it("blocks unposting, moving past a dependent, or changing the counterparty", () => {
-    const base = { date: new Date("2026-08-03T10:00:00Z"), seq: 5, counterpartyId: "client" };
+    const base = { id: "sale", date: new Date("2026-08-03T10:00:00Z"), seq: 5, counterpartyId: "client" };
     const payment = { id: "payment", date: new Date("2026-08-04T10:00:00Z"), seq: 9, counterpartyId: "client" };
     const sameMomentReturn = { id: "return", date: base.date, seq: 6, counterpartyId: "client" };
 

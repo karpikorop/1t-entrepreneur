@@ -1,0 +1,261 @@
+import { asc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import type { Tx } from "@/db";
+import {
+  batchMovements,
+  cashAccounts,
+  cashMovements,
+  counterparties,
+  debtMovements,
+  documentLines,
+  documents,
+  employees,
+  priceCategories,
+  products,
+  stockMovements,
+  units,
+  warehouses,
+  type DocumentStatus,
+  type DocumentType,
+} from "@/db/schema";
+import { lineAmount, toDecimal, toMoney } from "@/lib/money";
+import { unpaidAmount } from "./documents";
+import { manualCostTypes } from "./posting/movements";
+
+export interface DocumentRef {
+  id: string;
+  type: DocumentType;
+  number: string;
+  date: Date | null;
+  status: DocumentStatus;
+  total: string;
+}
+
+export interface DocumentViewLine {
+  id: string;
+  lineNo: number;
+  productName: string;
+  unitName: string;
+  quantity: string;
+  price: string;
+  amount: string;
+  /** Taken from batches, or entered by hand; `null` when the document type has no cost of its own. */
+  cost: string | null;
+}
+
+export interface DocumentView {
+  document: DocumentRef & {
+    counterpartyId: string | null;
+    counterpartyName: string | null;
+    warehouseName: string | null;
+    targetWarehouseName: string | null;
+    cashAccountName: string | null;
+    priceCategoryName: string | null;
+    releasedByName: string | null;
+    externalNumber: string | null;
+    paymentDueDate: string | null;
+    comment: string | null;
+    createdAt: Date;
+    postedAt: Date | null;
+  };
+  lines: DocumentViewLine[];
+  base: DocumentRef | null;
+  dependents: DocumentRef[];
+  /** Only for a posted invoice. */
+  payment: { paid: string; unpaid: string } | null;
+  /** Only for a posted sale. */
+  profit: { cost: string; profit: string } | null;
+  movements: {
+    stock: { id: string; warehouseName: string; productName: string; quantity: string }[];
+    batches: {
+      id: string;
+      productName: string;
+      batch: DocumentRef;
+      quantity: string;
+      cost: string;
+      revenue: string;
+    }[];
+    debts: { id: string; counterpartyName: string; debtDocument: DocumentRef | null; amount: string }[];
+    cash: { id: string; cashAccountName: string; amount: string }[];
+  };
+}
+
+const targetWarehouses = alias(warehouses, "target_warehouses");
+
+const refColumns = {
+  id: documents.id,
+  type: documents.type,
+  number: documents.number,
+  date: documents.date,
+  status: documents.status,
+  total: documents.total,
+};
+
+/** Types whose line cost comes from the batches they take. */
+const batchCostTypes: readonly DocumentType[] = ["sale", "write_off"];
+
+/** Everything the document page shows. `null` when there is no such document in this organization. */
+export async function getDocumentView(tx: Tx, documentId: string): Promise<DocumentView | null> {
+  const [document] = await tx
+    .select({
+      ...refColumns,
+      counterpartyId: documents.counterpartyId,
+      counterpartyName: counterparties.name,
+      warehouseName: warehouses.name,
+      targetWarehouseName: targetWarehouses.name,
+      cashAccountName: cashAccounts.name,
+      priceCategoryName: priceCategories.name,
+      releasedByName: employees.name,
+      baseDocumentId: documents.baseDocumentId,
+      externalNumber: documents.externalNumber,
+      paymentDueDate: documents.paymentDueDate,
+      comment: documents.comment,
+      createdAt: documents.createdAt,
+      postedAt: documents.postedAt,
+    })
+    .from(documents)
+    .leftJoin(counterparties, eq(counterparties.id, documents.counterpartyId))
+    .leftJoin(warehouses, eq(warehouses.id, documents.warehouseId))
+    .leftJoin(targetWarehouses, eq(targetWarehouses.id, documents.targetWarehouseId))
+    .leftJoin(cashAccounts, eq(cashAccounts.id, documents.cashAccountId))
+    .leftJoin(priceCategories, eq(priceCategories.id, documents.priceCategoryId))
+    .leftJoin(employees, eq(employees.id, documents.releasedById))
+    .where(eq(documents.id, documentId));
+  if (!document) return null;
+
+  const { baseDocumentId, ...header } = document;
+  const posted = document.status === "posted";
+  const movements = await loadMovements(tx, documentId);
+
+  return {
+    document: header,
+    lines: await loadLines(tx, document.id, document.type),
+    base: baseDocumentId ? await loadRef(tx, baseDocumentId) : null,
+    dependents: await tx
+      .select(refColumns)
+      .from(documents)
+      .where(eq(documents.baseDocumentId, document.id))
+      .orderBy(asc(documents.date), asc(documents.seq)),
+    payment: posted && (document.type === "sale" || document.type === "purchase") ? await payment(tx, document) : null,
+    profit: posted && document.type === "sale" ? saleProfit(movements.batches) : null,
+    movements,
+  };
+}
+
+async function loadRef(tx: Tx, documentId: string): Promise<DocumentRef | null> {
+  const [ref] = await tx.select(refColumns).from(documents).where(eq(documents.id, documentId));
+  return ref ?? null;
+}
+
+async function loadLines(tx: Tx, documentId: string, type: DocumentType): Promise<DocumentViewLine[]> {
+  const batchCost = sql<string | null>`(
+    select sum(-${batchMovements.cost})::text from ${batchMovements}
+    where ${batchMovements.documentLineId} = ${documentLines.id})`;
+
+  const rows = await tx
+    .select({
+      id: documentLines.id,
+      lineNo: documentLines.lineNo,
+      productName: products.name,
+      unitName: units.name,
+      quantity: documentLines.quantity,
+      price: documentLines.price,
+      amount: documentLines.amount,
+      unitCost: documentLines.unitCost,
+      batchCost,
+    })
+    .from(documentLines)
+    .innerJoin(products, eq(products.id, documentLines.productId))
+    .innerJoin(units, eq(units.id, products.unitId))
+    .where(eq(documentLines.documentId, documentId))
+    .orderBy(asc(documentLines.lineNo));
+
+  return rows.map(({ unitCost, batchCost: taken, ...line }) => {
+    let cost: string | null = null;
+    if (manualCostTypes.includes(type) && unitCost) cost = toMoney(lineAmount(line.quantity, unitCost));
+    if (batchCostTypes.includes(type) && taken) cost = toMoney(taken);
+    return { ...line, cost };
+  });
+}
+
+async function payment(tx: Tx, document: DocumentRef) {
+  const unpaid = toDecimal(await unpaidAmount(tx, document.id)).abs();
+  return { paid: toMoney(toDecimal(document.total).minus(unpaid)), unpaid: toMoney(unpaid) };
+}
+
+function saleProfit(batches: DocumentView["movements"]["batches"]) {
+  const cost = batches.reduce((total, row) => total.minus(row.cost), toDecimal("0"));
+  const revenue = batches.reduce((total, row) => total.plus(row.revenue), toDecimal("0"));
+  return { cost: toMoney(cost), profit: toMoney(revenue.minus(cost)) };
+}
+
+const batchLines = alias(documentLines, "batch_lines");
+const batchDocuments = alias(documents, "batch_documents");
+const debtDocuments = alias(documents, "debt_documents");
+
+async function loadMovements(tx: Tx, documentId: string): Promise<DocumentView["movements"]> {
+  const stock = await tx
+    .select({
+      id: stockMovements.id,
+      warehouseName: warehouses.name,
+      productName: products.name,
+      quantity: stockMovements.quantity,
+    })
+    .from(stockMovements)
+    .innerJoin(warehouses, eq(warehouses.id, stockMovements.warehouseId))
+    .innerJoin(products, eq(products.id, stockMovements.productId))
+    .innerJoin(documentLines, eq(documentLines.id, stockMovements.documentLineId))
+    .where(eq(stockMovements.documentId, documentId))
+    .orderBy(asc(documentLines.lineNo), asc(stockMovements.quantity));
+
+  const batches = await tx
+    .select({
+      id: batchMovements.id,
+      productName: products.name,
+      batch: {
+        id: batchDocuments.id,
+        type: batchDocuments.type,
+        number: batchDocuments.number,
+        date: batchDocuments.date,
+        status: batchDocuments.status,
+        total: batchDocuments.total,
+      },
+      quantity: batchMovements.quantity,
+      cost: batchMovements.cost,
+      revenue: batchMovements.revenue,
+    })
+    .from(batchMovements)
+    .innerJoin(products, eq(products.id, batchMovements.productId))
+    .innerJoin(documentLines, eq(documentLines.id, batchMovements.documentLineId))
+    .innerJoin(batchLines, eq(batchLines.id, batchMovements.batchLineId))
+    .innerJoin(batchDocuments, eq(batchDocuments.id, batchLines.documentId))
+    .where(eq(batchMovements.documentId, documentId))
+    .orderBy(asc(documentLines.lineNo), asc(batchDocuments.date), asc(batchDocuments.seq));
+
+  const debts = await tx
+    .select({
+      id: debtMovements.id,
+      counterpartyName: counterparties.name,
+      debtDocument: {
+        id: debtDocuments.id,
+        type: debtDocuments.type,
+        number: debtDocuments.number,
+        date: debtDocuments.date,
+        status: debtDocuments.status,
+        total: debtDocuments.total,
+      },
+      amount: debtMovements.amount,
+    })
+    .from(debtMovements)
+    .innerJoin(counterparties, eq(counterparties.id, debtMovements.counterpartyId))
+    .leftJoin(debtDocuments, eq(debtDocuments.id, debtMovements.debtDocumentId))
+    .where(eq(debtMovements.documentId, documentId));
+
+  const cash = await tx
+    .select({ id: cashMovements.id, cashAccountName: cashAccounts.name, amount: cashMovements.amount })
+    .from(cashMovements)
+    .innerJoin(cashAccounts, eq(cashAccounts.id, cashMovements.cashAccountId))
+    .where(eq(cashMovements.documentId, documentId));
+
+  return { stock, batches, debts, cash };
+}

@@ -1,7 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { DataTable } from "@/components/DataTable";
+import { useBrowserTimeZone } from "@/components/TimeZoneProvider";
+import { formatDate } from "@/lib/dates";
 import type { OrganizationRow } from "../queries";
 
 interface OrganizationsTableProps {
@@ -10,10 +12,11 @@ interface OrganizationsTableProps {
 
 export function OrganizationsTable({ rows }: OrganizationsTableProps) {
   const t = useTranslations("admin.organizations");
-  const format = useFormatter();
+  const timeZone = useBrowserTimeZone();
 
   return (
     <DataTable
+      storeColumnsKey="admin-organizations"
       minHeight={rows.length ? undefined : 160}
       noRecordsText={t("empty")}
       records={rows}
@@ -24,7 +27,7 @@ export function OrganizationsTable({ rows }: OrganizationsTableProps) {
         {
           accessor: "createdAt",
           title: t("createdAt"),
-          render: ({ createdAt }) => format.dateTime(createdAt, { dateStyle: "medium" }),
+          render: ({ createdAt }) => timeZone && formatDate(createdAt, timeZone),
         },
       ]}
     />

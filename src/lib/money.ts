@@ -47,3 +47,20 @@ export function allocateAmount(amount: NumericValue, weights: NumericValue[]): D
     return share;
   });
 }
+
+/** Rounds to `decimals` and groups thousands with a no-break space: "1250.5" → "1 250.50". */
+export function formatNumber(value: NumericValue, decimals: number): string {
+  const [whole, fraction] = toDecimal(value).toFixed(decimals, Decimal.ROUND_HALF_UP).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return fraction ? `${grouped}.${fraction}` : grouped;
+}
+
+export const formatMoney = (value: NumericValue): string => formatNumber(value, 2);
+
+export const formatPrice = (value: NumericValue): string => formatNumber(value, 4);
+
+/** A quantity without trailing zeros: "5.000" → "5", "2.500" → "2.5". */
+export function formatQuantity(value: NumericValue): string {
+  const quantity = toDecimal(value);
+  return formatNumber(quantity, quantity.decimalPlaces());
+}
