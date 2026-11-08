@@ -1,16 +1,12 @@
 "use client";
 
-import { Checkbox, Group, MultiSelect, SegmentedControl, Select, Stack, TextInput } from "@mantine/core";
-import { useDebouncedCallback } from "@mantine/hooks";
-import { Search } from "lucide-react";
+import { Checkbox, Group, MultiSelect, SegmentedControl, Select, Stack } from "@mantine/core";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { PeriodPicker, QuickPeriods } from "@/components/PeriodFilter";
+import { SearchInput } from "@/components/SearchInput";
 import type { DocumentType } from "@/db/schema";
 import { type DocumentSection, typeGroup, typeGroups } from "@/lib/document-sections";
 import type { DocumentFilter, FilterOption } from "@/server/document-list";
-
-const SEARCH_DELAY = 300;
 
 interface DocumentFiltersProps {
   section: DocumentSection;
@@ -33,8 +29,6 @@ export function DocumentFilters({
 }: DocumentFiltersProps) {
   const t = useTranslations("documentList");
   const tt = useTranslations("documents");
-  const [query, setQuery] = useState(filter.query ?? "");
-  const search = useDebouncedCallback((value: string) => onChange({ query: value.trim() || null }), SEARCH_DELAY);
 
   const toOptions = (items: FilterOption[]) => items.map((item) => ({ value: item.id, label: item.name }));
   const typeOptions = typeGroups.map((group) => ({
@@ -89,17 +83,11 @@ export function DocumentFilters({
             w={{ base: "100%", xs: "auto" }}
           />
         )}
-        <TextInput
+        <SearchInput
           label={t("search")}
           placeholder={t("searchPlaceholder")}
-          leftSection={<Search size={16} />}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-            search(event.currentTarget.value);
-          }}
-          miw={200}
-          w={{ base: "100%", xs: "auto" }}
+          query={filter.query}
+          onSearch={(query) => onChange({ query })}
         />
       </Group>
       <Group gap="md">

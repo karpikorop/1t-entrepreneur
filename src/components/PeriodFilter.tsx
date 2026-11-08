@@ -1,8 +1,9 @@
 "use client";
 
 import { Button, Group, Text } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
+import { DatePickerInput, type DatesRangeValue } from "@mantine/dates";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { monthOf, yearOf } from "@/lib/dates";
 
 export interface Period {
@@ -20,6 +21,15 @@ interface PeriodFilterProps {
 
 export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today">) {
   const t = useTranslations("documentList");
+  const chosen: DatesRangeValue<string> = value ? [value.from, value.to] : [null, null];
+  /** Holds the first picked day until the second one is picked. */
+  const [range, setRange] = useState(chosen);
+  const [shownPeriod, setShownPeriod] = useState(value);
+
+  if (value?.from !== shownPeriod?.from || value?.to !== shownPeriod?.to) {
+    setShownPeriod(value);
+    setRange(chosen);
+  }
 
   return (
     <DatePickerInput
@@ -27,10 +37,13 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
       label={t("period")}
       placeholder={t("allTime")}
       valueFormat="DD.MM.YYYY"
-      value={value ? [value.from, value.to] : [null, null]}
-      onChange={([from, to]) => {
+      value={range}
+      onChange={(next) => {
+        setRange(next);
+        const [from, to] = next;
         if (from && to) onChange({ from, to });
       }}
+      onDropdownClose={() => setRange((current) => (current[1] ? current : chosen))}
       allowSingleDateInRange
       miw={220}
       w={{ base: "100%", xs: "auto" }}

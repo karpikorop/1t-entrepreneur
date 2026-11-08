@@ -1,14 +1,20 @@
-import { Stack, Title } from "@mantine/core";
+import { Alert, Stack, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
 import { requireTenant } from "@/lib/session";
+import { getOrganizationSettings } from "./queries";
 
 export default async function CabinetHomePage() {
-  await requireTenant();
-  const t = await getTranslations("cabinet.home");
+  const { organizationId } = await requireTenant();
+  const [t, settings] = await Promise.all([getTranslations("cabinet.home"), getOrganizationSettings(organizationId)]);
 
   return (
     <Stack>
       <Title order={2}>{t("title")}</Title>
+      {!settings && (
+        <Alert color="yellow" title={t("setupTitle")}>
+          {t("setupText")}
+        </Alert>
+      )}
     </Stack>
   );
 }

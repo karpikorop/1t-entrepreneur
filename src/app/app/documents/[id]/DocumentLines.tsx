@@ -9,6 +9,7 @@ import type { DocumentViewLine } from "@/server/document-view";
 export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
   const t = useTranslations("document.lines");
   const hasCost = lines.some((line) => line.cost !== null);
+  const hasOneUnit = new Set(lines.map((line) => line.unitName)).size === 1;
   const total = (values: string[]) => sum(values).toString();
 
   return (
@@ -25,7 +26,7 @@ export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
           title: t("quantity"),
           textAlign: "right",
           render: (line) => <Amount value={line.quantity} kind="quantity" />,
-          footer: <Amount value={total(lines.map((line) => line.quantity))} kind="quantity" />,
+          footer: hasOneUnit && <Amount value={total(lines.map((line) => line.quantity))} kind="quantity" />,
         },
         {
           accessor: "price",

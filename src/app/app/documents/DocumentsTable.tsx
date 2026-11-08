@@ -10,7 +10,9 @@ import { DocumentStatusBadge } from "@/components/DocumentStatusBadge";
 import { DocumentTypeBadge } from "@/components/DocumentTypeBadge";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { formatDateTime } from "@/lib/dates";
-import { DOCUMENTS_PAGE_SIZE, type DocumentSection, documentHref } from "@/lib/document-sections";
+import { toDecimal } from "@/lib/money";
+import { type DocumentSection, documentHref } from "@/lib/document-sections";
+import { PAGE_SIZE } from "@/lib/list-params";
 import type { DocumentListRow } from "@/server/document-list";
 import classes from "./DocumentsTable.module.css";
 
@@ -27,12 +29,12 @@ interface DocumentsTableProps {
   onShowAllTime?: () => void;
 }
 
-/** Cash adjustments show their cash account, transfers show both warehouses. */
-function counterpartyText(row: DocumentListRow): string | null {
-  if (row.type === "cash_adjustment") return row.cashAccountName;
-  if (row.type === "transfer") return `${row.warehouseName} → ${row.targetWarehouseName}`;
-  return row.counterpartyName;
-}
+/** Cash adjustments have no counterparty, so they show their cash account. */
+const counterpartyText = (row: DocumentListRow): string | null =>
+  row.type === "cash_adjustment" ? row.cashAccountName : row.counterpartyName;
+
+const warehouseText = (row: DocumentListRow): string | null =>
+  row.type === "transfer" ? `${row.warehouseName} → ${row.targetWarehouseName}` : row.warehouseName;
 
 export function DocumentsTable({ section, rows, total, page, fetching, listHref, ...handlers }: DocumentsTableProps) {
   const t = useTranslations("documentList");
@@ -63,7 +65,7 @@ export function DocumentsTable({ section, rows, total, page, fetching, listHref,
       }
       page={page}
       totalRecords={total}
-      recordsPerPage={DOCUMENTS_PAGE_SIZE}
+      recordsPerPage={PAGE_SIZE}
       onPageChange={handlers.onPageChange}
       paginationText={({ from, to, totalRecords }) => t("pagination", { from, to, total: totalRecords })}
       columns={[
@@ -95,14 +97,25 @@ export function DocumentsTable({ section, rows, total, page, fetching, listHref,
           noWrap: true,
           render: (row) => <DocumentTypeBadge type={row.type} />,
         },
-        { accessor: "counterpartyName", title: t("columns.counterparty"), render: counterpartyText },
-        { accessor: "warehouseName", title: t("columns.warehouse"), noWrap: true, hidden: !section.hasWarehouse },
+        {
+          accessor: "counterpartyName",
+          title: t("columns.counterparty"),
+          hidden: !section.counterpartyRole,
+          render: counterpartyText,
+        },
+        {
+          accessor: "warehouseName",
+          title: t("columns.warehouse"),
+          noWrap: true,
+          hidden: !section.hasWarehouse,
+          render: warehouseText,
+        },
         {
           accessor: "total",
           title: t("columns.total"),
           textAlign: "right",
           noWrap: true,
-          render: (row) => <Amount value={row.total} />,
+          render: (row) => !toDecimal(row.total).isZero() && <Amount value={row.total} />,
         },
         {
           accessor: "status",

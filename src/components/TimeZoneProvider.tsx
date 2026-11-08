@@ -4,14 +4,17 @@ import { createContext, type ReactNode, useContext, useSyncExternalStore } from 
 
 const TimeZoneContext = createContext<string | null>(null);
 
-export function TimeZoneProvider({ timeZone, children }: { timeZone: string; children: ReactNode }) {
+/** `timeZone` is `null` until the organization is set up. */
+export function TimeZoneProvider({ timeZone, children }: { timeZone: string | null; children: ReactNode }) {
   return <TimeZoneContext value={timeZone}>{children}</TimeZoneContext>;
 }
 
 /** The organization's time zone, for dates shown in the browser. */
 export function useTimeZone(): string {
   const timeZone = useContext(TimeZoneContext);
-  if (!timeZone) throw new Error("useTimeZone() needs a TimeZoneProvider above it");
+  if (!timeZone) {
+    throw new Error("useTimeZone() needs a TimeZoneProvider with the organization's time zone");
+  }
   return timeZone;
 }
 

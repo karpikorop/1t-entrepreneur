@@ -10,7 +10,7 @@ import {
   type DocumentType,
 } from "@/db/schema";
 import { dayRange } from "@/lib/dates";
-import { DOCUMENTS_PAGE_SIZE } from "@/lib/document-sections";
+import { PAGE_SIZE } from "@/lib/list-params";
 import { containing } from "./search";
 
 export interface DocumentFilter {
@@ -100,8 +100,8 @@ export async function searchDocuments(
     .leftJoin(cashAccounts, eq(cashAccounts.id, documents.cashAccountId))
     .where(where)
     .orderBy(desc(documents.date), desc(documents.seq))
-    .limit(DOCUMENTS_PAGE_SIZE)
-    .offset((filter.page - 1) * DOCUMENTS_PAGE_SIZE);
+    .limit(PAGE_SIZE)
+    .offset((filter.page - 1) * PAGE_SIZE);
 
   const [{ total }] = await tx.select({ total: count() }).from(documents).where(where);
   return { rows, total };

@@ -2,14 +2,12 @@ import { z } from "zod";
 import type { DocumentType } from "@/db/schema";
 import { isCalendarDate, monthOf } from "@/lib/dates";
 import type { DocumentSection } from "@/lib/document-sections";
+import { pageParam, paramValue, type SearchParams } from "@/lib/list-params";
 import type { DocumentFilter } from "@/server/document-list";
-
-export type SearchParams = Record<string, string | string[] | undefined>;
 
 const ALL_TIME = "all";
 
 const statusValue = z.enum(["posted", "draft"]);
-const pageValue = z.coerce.number().int().min(1);
 
 function parsed<T>(schema: z.ZodType<T>, value: string | undefined): T | null {
   const result = schema.safeParse(value);
@@ -34,10 +32,7 @@ function parsePeriod(params: { period?: string; from?: string; to?: string }, to
  * does not have is ignored. `today` is "YYYY-MM-DD" in the organization's time zone.
  */
 export function parseDocumentFilter(params: SearchParams, section: DocumentSection, today: string): DocumentFilter {
-  const value = (key: string) => {
-    const raw = params[key];
-    return (Array.isArray(raw) ? raw[0] : raw)?.trim() || undefined;
-  };
+  const value = (key: string) => paramValue(params, key);
 
   return {
     types: section.key === "all" ? parseTypes(value("types"), section) : [...section.types],
@@ -47,7 +42,7 @@ export function parseDocumentFilter(params: SearchParams, section: DocumentSecti
     status: parsed(statusValue, value("status")),
     showDeleted: value("deleted") === "1",
     query: value("q") ?? null,
-    page: parsed(pageValue, value("page")) ?? 1,
+    page: pageParam(params),
   };
 }
 

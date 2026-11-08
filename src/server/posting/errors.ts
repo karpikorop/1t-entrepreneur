@@ -7,7 +7,8 @@ export type PostingErrorCode =
   | "NEGATIVE_STOCK"
   | "BATCH_SHORTAGE"
   | "RETURN_EXCEEDS_BASE"
-  | "SETTINGS_LOCKED";
+  | "SETTINGS_LOCKED"
+  | "SETTINGS_MISSING";
 
 export interface StockShortage {
   productId: string;

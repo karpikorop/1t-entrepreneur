@@ -3,11 +3,12 @@ import { getTranslations } from "next-intl/server";
 import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
 import { documentSections, type SectionKey } from "@/lib/document-sections";
+import type { SearchParams } from "@/lib/list-params";
 import { requireTenant } from "@/lib/session";
 import { documentFilterOptions, searchDocuments } from "@/server/document-list";
-import { getOrganizationTimeZone } from "../queries";
+import { requireTimeZone } from "../queries";
 import { DocumentListView } from "./DocumentListView";
-import { parseDocumentFilter, type SearchParams } from "./filters";
+import { parseDocumentFilter } from "./filters";
 
 interface DocumentListProps {
   sectionKey: SectionKey;
@@ -20,7 +21,7 @@ export async function DocumentList({ sectionKey, searchParams }: DocumentListPro
   const section = documentSections[sectionKey];
   const [params, timeZone, t, tl] = await Promise.all([
     searchParams,
-    getOrganizationTimeZone(organizationId),
+    requireTimeZone(organizationId),
     getTranslations("documents"),
     getTranslations("documentList"),
   ]);

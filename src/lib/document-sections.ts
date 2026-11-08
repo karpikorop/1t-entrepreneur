@@ -1,8 +1,5 @@
 import type { DocumentType } from "@/db/schema";
 
-export const DOCUMENTS_PAGE_SIZE = 50;
-export const CATALOG_PAGE_SIZE = 50;
-
 export type TypeGroup = "sales" | "purchases" | "cash" | "stock" | "opening";
 
 /** The group of each document type. It sets the badge color and groups the types filter. */
@@ -78,16 +75,18 @@ export const documentSections: Record<SectionKey, DocumentSection> = {
 
 export const sectionKeys = Object.keys(documentSections) as SectionKey[];
 
-/** A list URL that is safe to go back to: only document lists of this app, never another site. */
+function sectionOfPath(href: string): DocumentSection | undefined {
+  const path = href.split("?")[0];
+  return Object.values(documentSections).find((section) => section.href === path);
+}
+
+/** A list URL that is safe to go back to: only the document lists of this app, never another site. */
 export function safeBackHref(back: string | undefined): string | null {
-  return back?.startsWith(documentSections.all.href) ? back : null;
+  return back && sectionOfPath(back) ? back : null;
 }
 
 /** The section of a list URL, to name the back link. */
-export function sectionOfHref(href: string): DocumentSection {
-  const path = href.split("?")[0];
-  return Object.values(documentSections).find((section) => section.href === path) ?? documentSections.all;
-}
+export const sectionOfHref = (href: string): DocumentSection => sectionOfPath(href) ?? documentSections.all;
 
 /** Link to a document that remembers the list it was opened from. */
 export function documentHref(documentId: string, back: string | null): string {

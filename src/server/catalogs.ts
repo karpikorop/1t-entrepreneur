@@ -13,7 +13,7 @@ import {
   units,
   warehouses,
 } from "@/db/schema";
-import { CATALOG_PAGE_SIZE } from "@/lib/document-sections";
+import { PAGE_SIZE } from "@/lib/list-params";
 import { toPrice } from "@/lib/money";
 import { decimalText, optionalText, requiredText } from "@/lib/validation";
 import { containing } from "./search";
@@ -228,8 +228,8 @@ export async function listProducts(
     .innerJoin(units, eq(units.id, products.unitId))
     .where(where)
     .orderBy(asc(products.name), asc(products.id))
-    .limit(CATALOG_PAGE_SIZE)
-    .offset((filter.page - 1) * CATALOG_PAGE_SIZE);
+    .limit(PAGE_SIZE)
+    .offset((filter.page - 1) * PAGE_SIZE);
   const [{ total }] = await tx.select({ total: count() }).from(products).where(where);
 
   const prices = new Map<string, Record<string, string>>();
@@ -331,6 +331,7 @@ export function listPriceCategories(tx: Tx, withArchived = false) {
     .select({
       id: priceCategories.id,
       name: priceCategories.name,
+      currencyId: priceCategories.currencyId,
       currency: currencies.shortName,
       sortOrder: priceCategories.sortOrder,
       archivedAt: priceCategories.archivedAt,

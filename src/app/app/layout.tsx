@@ -20,7 +20,7 @@ import { documentSections } from "@/lib/document-sections";
 import { requireTenant } from "@/lib/session";
 import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { ImpersonationBanner } from "./ImpersonationBanner";
-import { getOrganizationName, getOrganizationTimeZone } from "./queries";
+import { getOrganizationName, getOrganizationSettings } from "./queries";
 
 export default function CabinetLayout({ children }: LayoutProps<"/app">) {
   return (
@@ -32,12 +32,12 @@ export default function CabinetLayout({ children }: LayoutProps<"/app">) {
 
 async function CabinetFrame({ children }: { children: ReactNode }) {
   const { user, session, organizationId } = await requireTenant();
-  const [t, td, tc, organizationName, timeZone, cookieStore] = await Promise.all([
+  const [t, td, tc, organizationName, settings, cookieStore] = await Promise.all([
     getTranslations("cabinet"),
     getTranslations("documents.sections"),
     getTranslations("catalogs.nav"),
     getOrganizationName(organizationId),
-    getOrganizationTimeZone(organizationId),
+    getOrganizationSettings(organizationId),
     cookies(),
   ]);
   const { all, sales, purchases, cash, stock } = documentSections;
@@ -71,7 +71,7 @@ async function CabinetFrame({ children }: { children: ReactNode }) {
       defaultCollapsed={isSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value)}
       banner={session.impersonatedBy ? <ImpersonationBanner userName={user.name} /> : null}
     >
-      <TimeZoneProvider timeZone={timeZone}>{children}</TimeZoneProvider>
+      <TimeZoneProvider timeZone={settings?.timeZone ?? null}>{children}</TimeZoneProvider>
     </AppFrame>
   );
 }

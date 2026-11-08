@@ -18,7 +18,7 @@ import {
   type DocumentStatus,
   type DocumentType,
 } from "@/db/schema";
-import { lineAmount, toDecimal, toMoney } from "@/lib/money";
+import { Decimal, lineAmount, toDecimal, toMoney } from "@/lib/money";
 import { unpaidAmount } from "./documents";
 import { manualCostTypes } from "./posting/movements";
 
@@ -43,6 +43,21 @@ export interface DocumentViewLine {
   cost: string | null;
 }
 
+/** What a posted document wrote to each ledger. */
+export interface DocumentMovementRows {
+  stock: { id: string; warehouseName: string; productName: string; quantity: string }[];
+  batches: {
+    id: string;
+    productName: string;
+    batch: DocumentRef;
+    quantity: string;
+    cost: string;
+    revenue: string;
+  }[];
+  debts: { id: string; counterpartyName: string; debtDocument: DocumentRef | null; amount: string }[];
+  cash: { id: string; cashAccountName: string; amount: string }[];
+}
+
 export interface DocumentView {
   document: DocumentRef & {
     counterpartyId: string | null;
@@ -65,19 +80,8 @@ export interface DocumentView {
   payment: { paid: string; unpaid: string } | null;
   /** Only for a posted sale. */
   profit: { cost: string; profit: string } | null;
-  movements: {
-    stock: { id: string; warehouseName: string; productName: string; quantity: string }[];
-    batches: {
-      id: string;
-      productName: string;
-      batch: DocumentRef;
-      quantity: string;
-      cost: string;
-      revenue: string;
-    }[];
-    debts: { id: string; counterpartyName: string; debtDocument: DocumentRef | null; amount: string }[];
-    cash: { id: string; cashAccountName: string; amount: string }[];
-  };
+  /** Only for a posted document. */
+  movements: DocumentMovementRows | null;
 }
 
 const targetWarehouses = alias(warehouses, "target_warehouses");
@@ -125,7 +129,7 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
 
   const { baseDocumentId, ...header } = document;
   const posted = document.status === "posted";
-  const movements = await loadMovements(tx, documentId);
+  const movements = posted ? await loadMovements(tx, documentId) : null;
 
   return {
     document: header,
@@ -137,7 +141,7 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
       .where(eq(documents.baseDocumentId, document.id))
       .orderBy(asc(documents.date), asc(documents.seq)),
     payment: posted && (document.type === "sale" || document.type === "purchase") ? await payment(tx, document) : null,
-    profit: posted && document.type === "sale" ? saleProfit(movements.batches) : null,
+    profit: movements && document.type === "sale" ? saleProfit(movements.batches) : null,
     movements,
   };
 }
@@ -178,12 +182,14 @@ async function loadLines(tx: Tx, documentId: string, type: DocumentType): Promis
   });
 }
 
+/** `paid` is more than the total when the invoice is overpaid. */
 async function payment(tx: Tx, document: DocumentRef) {
-  const unpaid = toDecimal(await unpaidAmount(tx, document.id)).abs();
-  return { paid: toMoney(toDecimal(document.total).minus(unpaid)), unpaid: toMoney(unpaid) };
+  const debt = toDecimal(await unpaidAmount(tx, document.id));
+  const unpaid = document.type === "purchase" ? debt.neg() : debt;
+  return { paid: toMoney(toDecimal(document.total).minus(unpaid)), unpaid: toMoney(Decimal.max(unpaid, 0)) };
 }
 
-function saleProfit(batches: DocumentView["movements"]["batches"]) {
+function saleProfit(batches: DocumentMovementRows["batches"]) {
   const cost = batches.reduce((total, row) => total.minus(row.cost), toDecimal("0"));
   const revenue = batches.reduce((total, row) => total.plus(row.revenue), toDecimal("0"));
   return { cost: toMoney(cost), profit: toMoney(revenue.minus(cost)) };
@@ -193,7 +199,7 @@ const batchLines = alias(documentLines, "batch_lines");
 const batchDocuments = alias(documents, "batch_documents");
 const debtDocuments = alias(documents, "debt_documents");
 
-async function loadMovements(tx: Tx, documentId: string): Promise<DocumentView["movements"]> {
+async function loadMovements(tx: Tx, documentId: string): Promise<DocumentMovementRows> {
   const stock = await tx
     .select({
       id: stockMovements.id,

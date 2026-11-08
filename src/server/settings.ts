@@ -30,13 +30,13 @@ export async function getSettings(tx: Tx) {
   return settings ?? null;
 }
 
-/** Used only while a new organization has no settings yet. */
-const FALLBACK_TIME_ZONE = "Europe/Kyiv";
-
 /** The organization's time zone: day borders and shown times follow it. */
 export async function getTimeZone(tx: Tx): Promise<string> {
   const [settings] = await tx.select({ timeZone: organizationSettings.timeZone }).from(organizationSettings);
-  return settings?.timeZone ?? FALLBACK_TIME_ZONE;
+  if (!settings) {
+    throw new PostingError("SETTINGS_MISSING", { field: "timeZone" });
+  }
+  return settings.timeZone;
 }
 
 /**

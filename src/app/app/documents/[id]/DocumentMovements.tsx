@@ -9,10 +9,10 @@ import { DataTable } from "@/components/DataTable";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { formatDate } from "@/lib/dates";
 import { documentHref } from "@/lib/document-sections";
-import type { DocumentRef, DocumentView } from "@/server/document-view";
+import type { DocumentMovementRows, DocumentRef } from "@/server/document-view";
 
 interface DocumentMovementsProps {
-  movements: DocumentView["movements"];
+  movements: DocumentMovementRows;
   back: string | null;
 }
 
