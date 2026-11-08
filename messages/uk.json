@@ -51,7 +51,8 @@
   "validation": {
     "required": "Обов'язкове поле",
     "invalidEmail": "Неправильний email",
-    "passwordTooShort": "Пароль має містити щонайменше 8 символів"
+    "passwordTooShort": "Пароль має містити щонайменше 8 символів",
+    "invalidNumber": "Неправильне число"
   },
   "admin": {
     "title": "Адмінка",

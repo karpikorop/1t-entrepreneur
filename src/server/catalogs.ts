@@ -1,0 +1,195 @@
+import { and, desc, eq, inArray, lte } from "drizzle-orm";
+import { z } from "zod";
+import type { Tx } from "@/db";
+import {
+  cashAccounts,
+  counterparties,
+  counterpartyKind,
+  currencies,
+  employees,
+  priceCategories,
+  productPrices,
+  products,
+  units,
+  warehouses,
+} from "@/db/schema";
+import { toPrice } from "@/lib/money";
+import { decimalText, optionalText, requiredText } from "@/lib/validation";
+
+const id = z.uuid();
+const optionalId = z.uuid().nullish();
+
+/** `true` archives the record, `false` brings it back, `undefined` keeps it as is. */
+const archived = z.boolean().optional();
+
+function withArchivedAt<T extends { archived?: boolean }>({ archived: isArchived, ...values }: T) {
+  if (isArchived === undefined) return values;
+  return { ...values, archivedAt: isArchived ? new Date() : null };
+}
+
+/** The id from an insert or update. An update that found nothing fails. */
+async function savedId(query: Promise<{ id: string }[]>): Promise<string> {
+  const [row] = await query;
+  if (!row) throw new Error("Record not found");
+  return row.id;
+}
+
+export const currencyInput = z.object({ code: requiredText, name: requiredText, shortName: requiredText });
+
+/** Creates a currency, or changes the one with `currencyId`. The other catalogs below work the same way. */
+export function saveCurrency(tx: Tx, input: z.input<typeof currencyInput>, currencyId?: string) {
+  const values = currencyInput.parse(input);
+  const returning = { id: currencies.id };
+
+  if (!currencyId) return savedId(tx.insert(currencies).values(values).returning(returning));
+  return savedId(tx.update(currencies).set(values).where(eq(currencies.id, currencyId)).returning(returning));
+}
+
+export const unitInput = z.object({ name: requiredText });
+
+export function saveUnit(tx: Tx, input: z.input<typeof unitInput>, unitId?: string) {
+  const values = unitInput.parse(input);
+  const returning = { id: units.id };
+
+  if (!unitId) return savedId(tx.insert(units).values(values).returning(returning));
+  return savedId(tx.update(units).set(values).where(eq(units.id, unitId)).returning(returning));
+}
+
+export const warehouseInput = z.object({ name: requiredText, comment: optionalText, archived });
+
+export function saveWarehouse(tx: Tx, input: z.input<typeof warehouseInput>, warehouseId?: string) {
+  const values = withArchivedAt(warehouseInput.parse(input));
+  const returning = { id: warehouses.id };
+
+  if (!warehouseId) return savedId(tx.insert(warehouses).values(values).returning(returning));
+  return savedId(tx.update(warehouses).set(values).where(eq(warehouses.id, warehouseId)).returning(returning));
+}
+
+export const cashAccountInput = z.object({
+  name: requiredText,
+  currencyId: id,
+  isCashless: z.boolean().default(false),
+  archived,
+});
+
+export function saveCashAccount(tx: Tx, input: z.input<typeof cashAccountInput>, cashAccountId?: string) {
+  const values = withArchivedAt(cashAccountInput.parse(input));
+  const returning = { id: cashAccounts.id };
+
+  if (!cashAccountId) return savedId(tx.insert(cashAccounts).values(values).returning(returning));
+  return savedId(tx.update(cashAccounts).set(values).where(eq(cashAccounts.id, cashAccountId)).returning(returning));
+}
+
+export const employeeInput = z.object({ name: requiredText, archived });
+
+export function saveEmployee(tx: Tx, input: z.input<typeof employeeInput>, employeeId?: string) {
+  const values = withArchivedAt(employeeInput.parse(input));
+  const returning = { id: employees.id };
+
+  if (!employeeId) return savedId(tx.insert(employees).values(values).returning(returning));
+  return savedId(tx.update(employees).set(values).where(eq(employees.id, employeeId)).returning(returning));
+}
+
+export const priceCategoryInput = z.object({
+  name: requiredText,
+  currencyId: id,
+  sortOrder: z.number().int().default(0),
+  archived,
+});
+
+export function savePriceCategory(tx: Tx, input: z.input<typeof priceCategoryInput>, priceCategoryId?: string) {
+  const values = withArchivedAt(priceCategoryInput.parse(input));
+  const returning = { id: priceCategories.id };
+
+  if (!priceCategoryId) return savedId(tx.insert(priceCategories).values(values).returning(returning));
+  return savedId(
+    tx.update(priceCategories).set(values).where(eq(priceCategories.id, priceCategoryId)).returning(returning),
+  );
+}
+
+export const productInput = z.object({
+  name: requiredText,
+  fullName: optionalText,
+  unitId: id,
+  comment: optionalText,
+  archived,
+});
+
+export function saveProduct(tx: Tx, input: z.input<typeof productInput>, productId?: string) {
+  const values = withArchivedAt(productInput.parse(input));
+  const returning = { id: products.id };
+
+  if (!productId) return savedId(tx.insert(products).values(values).returning(returning));
+  return savedId(tx.update(products).set(values).where(eq(products.id, productId)).returning(returning));
+}
+
+export const productPriceInput = z.object({
+  productId: id,
+  priceCategoryId: id,
+  validFrom: z.iso.date(),
+  price: decimalText,
+});
+
+/** Sets the price from a date on. A second change on the same date replaces the first. */
+export async function setProductPrice(tx: Tx, input: z.input<typeof productPriceInput>): Promise<void> {
+  const values = productPriceInput.parse(input);
+  const price = toPrice(values.price);
+
+  await tx
+    .insert(productPrices)
+    .values({ ...values, price })
+    .onConflictDoUpdate({
+      target: [
+        productPrices.organizationId,
+        productPrices.productId,
+        productPrices.priceCategoryId,
+        productPrices.validFrom,
+      ],
+      set: { price },
+    });
+}
+
+/** Prices of one category on a date, by product: the latest change on or before that date. */
+export async function pricesOnDate(
+  tx: Tx,
+  filter: { priceCategoryId: string; date: string; productIds?: string[] },
+): Promise<Map<string, string>> {
+  const rows = await tx
+    .selectDistinctOn([productPrices.productId], { productId: productPrices.productId, price: productPrices.price })
+    .from(productPrices)
+    .where(
+      and(
+        eq(productPrices.priceCategoryId, filter.priceCategoryId),
+        lte(productPrices.validFrom, filter.date),
+        filter.productIds ? inArray(productPrices.productId, filter.productIds) : undefined,
+      ),
+    )
+    .orderBy(productPrices.productId, desc(productPrices.validFrom));
+
+  return new Map(rows.map((row) => [row.productId, row.price]));
+}
+
+export const counterpartyInput = z.object({
+  name: requiredText,
+  fullName: optionalText,
+  isCustomer: z.boolean().default(true),
+  isSupplier: z.boolean().default(true),
+  kind: z.enum(counterpartyKind.enumValues).default("organization"),
+  phone: optionalText,
+  address: optionalText,
+  customerPriceCategoryId: optionalId,
+  supplierPriceCategoryId: optionalId,
+  creditDays: z.number().int().min(0).nullish(),
+  comment: optionalText,
+  archived,
+});
+
+export function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput>, counterpartyId?: string) {
+  const values = withArchivedAt(counterpartyInput.parse(input));
+  const returning = { id: counterparties.id };
+
+  if (!counterpartyId) return savedId(tx.insert(counterparties).values(values).returning(returning));
+  return savedId(
+    tx.update(counterparties).set(values).where(eq(counterparties.id, counterpartyId)).returning(returning),
+  );
+}

@@ -10,6 +10,7 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/app-role.sql:/docker-entrypoint-initdb.d/app-role.sql:ro
 
 volumes:
   pgdata:

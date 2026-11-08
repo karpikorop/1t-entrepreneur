@@ -1,0 +1,52 @@
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import type { Tx } from "@/db";
+import { costMethod, documents, organizationSettings } from "@/db/schema";
+import { optionalText } from "@/lib/validation";
+import { PostingError } from "./posting/errors";
+
+const optionalId = z.uuid().nullish();
+
+export const settingsInput = z.object({
+  legalName: optionalText,
+  edrpou: optionalText,
+  ipn: optionalText,
+  address: optionalText,
+  phone: optionalText,
+  bankDetails: optionalText,
+  baseCurrencyId: z.uuid(),
+  costMethod: z.enum(costMethod.enumValues).default("fifo"),
+  defaultCustomerId: optionalId,
+  defaultWarehouseId: optionalId,
+  defaultCashAccountId: optionalId,
+  defaultSalePriceCategoryId: optionalId,
+  defaultReleasedById: optionalId,
+});
+
+export async function getSettings(tx: Tx) {
+  const [settings] = await tx.select().from(organizationSettings);
+  return settings ?? null;
+}
+
+/**
+ * Creates or changes the organization's settings.
+ * The cost method can change only before the first posted document, because it decides the profit of all history.
+ */
+export async function saveSettings(tx: Tx, input: z.input<typeof settingsInput>): Promise<void> {
+  const values = settingsInput.parse(input);
+
+  const current = await getSettings(tx);
+  if (current && current.costMethod !== values.costMethod && (await hasPostedDocuments(tx))) {
+    throw new PostingError("COST_METHOD_LOCKED");
+  }
+
+  await tx
+    .insert(organizationSettings)
+    .values(values)
+    .onConflictDoUpdate({ target: organizationSettings.organizationId, set: values });
+}
+
+async function hasPostedDocuments(tx: Tx): Promise<boolean> {
+  const rows = await tx.select({ id: documents.id }).from(documents).where(eq(documents.status, "posted")).limit(1);
+  return rows.length > 0;
+}

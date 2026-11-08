@@ -3,9 +3,10 @@ import { defineConfig } from "drizzle-kit";
 
 config({ path: ".env.local", quiet: true });
 
-const databaseUrl = process.env.DATABASE_URL;
+/** Migrations run as the table owner; the app itself connects with `DATABASE_URL` as a role without owner rights. */
+const databaseUrl = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
 if (!databaseUrl) {
-  throw new Error("DATABASE_URL is not set");
+  throw new Error("MIGRATION_DATABASE_URL is not set");
 }
 
 export default defineConfig({
