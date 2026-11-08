@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DocumentType } from "@/db/schema";
 import { Decimal, allocateAmount } from "@/lib/money";
 import { BatchPool, customerReturnPortions, splitByPortions, type BatchPortion } from "./batches";
+import { brokenDependents } from "./dependents";
 import { buildLedgerDrafts, type PostingDocument, type PostingLine } from "./movements";
 import { nextDocumentNumber } from "./numbers";
 
@@ -131,5 +132,19 @@ describe("batches", () => {
     ]);
     expect(plain(customerReturnPortions(taken, first ?? [], d(1)))).toEqual([["b", "1.000", "4.00"]]);
     expect(customerReturnPortions(taken, first ?? [], d(2))).toBeNull();
+  });
+});
+
+describe("brokenDependents", () => {
+  it("blocks unposting, moving past a dependent, or changing the counterparty", () => {
+    const base = { date: new Date("2026-08-03T10:00:00Z"), seq: 5, counterpartyId: "client" };
+    const payment = { id: "payment", date: new Date("2026-08-04T10:00:00Z"), seq: 9, counterpartyId: "client" };
+    const sameMomentReturn = { id: "return", date: base.date, seq: 6, counterpartyId: "client" };
+
+    expect(brokenDependents(base, true, [payment, sameMomentReturn])).toEqual([]);
+    expect(brokenDependents(base, false, [payment])).toEqual(["payment"]);
+    expect(brokenDependents({ ...base, date: payment.date }, true, [payment, sameMomentReturn])).toEqual(["return"]);
+    expect(brokenDependents({ ...base, date: new Date("2026-08-05T10:00:00Z") }, true, [payment])).toEqual(["payment"]);
+    expect(brokenDependents({ ...base, counterpartyId: "other" }, true, [payment])).toEqual(["payment"]);
   });
 });

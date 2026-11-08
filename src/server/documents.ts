@@ -7,7 +7,13 @@ import { addDays, kyivDate } from "@/lib/dates";
 import { Decimal, lineAmount, sum, toDecimal, toMoney, toPrice, toQuantity } from "@/lib/money";
 import { decimalText, optionalText } from "@/lib/validation";
 import { PostingError } from "./posting/errors";
-import { lineDocumentTypes, manualCostTypes, type PostingDocument, type PostingLine } from "./posting/movements";
+import {
+  baseDocumentType,
+  lineDocumentTypes,
+  manualCostTypes,
+  type PostingDocument,
+  type PostingLine,
+} from "./posting/movements";
 import {
   assertPostable,
   changeLedgers,
@@ -198,6 +204,7 @@ async function insertLines(tx: Tx, documentId: string, lines: PostingLine[]): Pr
 
 /** Marks a document as deleted. A posted document loses its movements first. */
 export async function deleteDocument(tx: Tx, documentId: string): Promise<void> {
+  await lockOrganization(tx);
   const { document, lines } = await loadDocument(tx, documentId);
 
   const apply = async () => {
@@ -221,23 +228,19 @@ export async function unpaidAmount(tx: Tx, invoiceId: string): Promise<string> {
   return toMoney(row?.amount ?? "0");
 }
 
-const basedOnTypes: Partial<Record<DocumentType, DocumentType[]>> = {
-  sale: ["customer_payment", "customer_return"],
-  purchase: ["supplier_payment", "supplier_return"],
-};
-
-/** Fills a new document from a posted invoice: a payment of the unpaid part, or a return of its goods. */
+/** Fills a new document from a posted invoice: a payment of what is left to pay, or a return of its goods. */
 export async function prepareBasedOn(tx: Tx, baseId: string, type: DocumentType): Promise<DocumentInput> {
   const { document: base, lines } = await loadDocument(tx, baseId);
-  if (base.status !== "posted" || !basedOnTypes[base.type]?.includes(type)) {
+  if (base.status !== "posted" || baseDocumentType[type] !== base.type) {
     throw new PostingError("INVALID_BASE", { documentId: baseId });
   }
 
   const common = { type, date: new Date(), counterpartyId: base.counterpartyId, baseDocumentId: base.id };
 
   if (type === "customer_payment" || type === "supplier_payment") {
-    const unpaid = toDecimal(await unpaidAmount(tx, base.id)).abs();
-    return { ...common, total: toMoney(unpaid) };
+    const unpaid = toDecimal(await unpaidAmount(tx, base.id));
+    const toPay = type === "customer_payment" ? unpaid : unpaid.neg();
+    return { ...common, total: toMoney(Decimal.max(toPay, 0)) };
   }
 
   const returned = await returnedQuantities(tx, base.id, type);

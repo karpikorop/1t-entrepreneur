@@ -29,15 +29,19 @@ export async function getSettings(tx: Tx) {
 }
 
 /**
- * Creates or changes the organization's settings.
- * The cost method can change only before the first posted document, because it decides the profit of all history.
+ * Settings that change the meaning of all posted history: amounts are in the base currency,
+ * and the cost method decides the profit. They can change only before the first posted document.
  */
+const lockedAfterPosting = ["baseCurrencyId", "costMethod"] as const;
+
+/** Creates or changes the organization's settings. */
 export async function saveSettings(tx: Tx, input: z.input<typeof settingsInput>): Promise<void> {
   const values = settingsInput.parse(input);
 
   const current = await getSettings(tx);
-  if (current && current.costMethod !== values.costMethod && (await hasPostedDocuments(tx))) {
-    throw new PostingError("COST_METHOD_LOCKED");
+  const changedLocked = current ? lockedAfterPosting.find((field) => current[field] !== values[field]) : undefined;
+  if (changedLocked && (await hasPostedDocuments(tx))) {
+    throw new PostingError("SETTINGS_LOCKED", { field: changedLocked });
   }
 
   await tx

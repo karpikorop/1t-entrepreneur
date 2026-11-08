@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Tx } from "@/db";
 import { batchMovements, documentLines, documents, type DocumentType } from "@/db/schema";
 import { Decimal, lineAmount, toDecimal, toMoney, toQuantity } from "@/lib/money";
@@ -205,9 +206,14 @@ function basesOf(events: BatchEvent[], type: DocumentType): string[] {
   return [...new Set(bases)];
 }
 
+/** Line and document of the batch, to read batches in FIFO order. */
+const batchLine = alias(documentLines, "batch_line");
+const batchDocument = alias(documents, "batch_document");
+
 /**
  * What the base sales of the replayed customer returns took, and what earlier returns put back.
  * Only movements left before the replay start are read; the replay adds the rest.
+ * Rows come oldest batch first, the order FIFO took them in, so a return always lands in the same batches.
  */
 async function loadSaleHistory(tx: Tx, productIds: string[], events: BatchEvent[]): Promise<SaleHistory> {
   const history = new SaleHistory();
@@ -226,13 +232,16 @@ async function loadSaleHistory(tx: Tx, productIds: string[], events: BatchEvent[
     })
     .from(batchMovements)
     .innerJoin(documents, eq(documents.id, batchMovements.documentId))
+    .innerJoin(batchLine, eq(batchLine.id, batchMovements.batchLineId))
+    .innerJoin(batchDocument, eq(batchDocument.id, batchLine.documentId))
     .where(
       and(
         inArray(batchMovements.productId, productIds),
         sql`(${documents.id} in ${saleIds}
           or (${documents.type} = 'customer_return' and ${documents.baseDocumentId} in ${saleIds}))`,
       ),
-    );
+    )
+    .orderBy(asc(batchDocument.date), asc(batchDocument.seq), asc(batchLine.lineNo));
 
   for (const row of rows) {
     const portion: BatchPortion = {

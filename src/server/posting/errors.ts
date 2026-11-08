@@ -3,10 +3,11 @@ export type PostingErrorCode =
   | "INVALID_STATUS"
   | "INVALID_DOCUMENT"
   | "INVALID_BASE"
+  | "HAS_DEPENDENT_DOCUMENTS"
   | "NEGATIVE_STOCK"
   | "BATCH_SHORTAGE"
   | "RETURN_EXCEEDS_BASE"
-  | "COST_METHOD_LOCKED";
+  | "SETTINGS_LOCKED";
 
 export interface StockShortage {
   productId: string;
@@ -14,11 +15,20 @@ export interface StockShortage {
   quantity: string;
 }
 
-/** A document cannot be saved or posted. `code` is shown to the user as translated text. */
+export interface PostingErrorDetails {
+  documentId?: string;
+  productId?: string;
+  shortages?: StockShortage[];
+  /** Posted documents based on this one that the change would break. */
+  dependentIds?: string[];
+  field?: string;
+}
+
+/** A document or setting cannot be saved or posted. `code` is shown to the user as translated text. */
 export class PostingError extends Error {
   constructor(
     readonly code: PostingErrorCode,
-    readonly details: { documentId?: string; productId?: string; shortages?: StockShortage[]; field?: string } = {},
+    readonly details: PostingErrorDetails = {},
   ) {
     super(code);
     this.name = "PostingError";

@@ -44,7 +44,12 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [admin(), organization({ allowUserToCreateOrganization: false }), nextCookies()],
+  plugins: [
+    admin(),
+    /** Deleting an organization would erase all its business data, so the API does not allow it. */
+    organization({ allowUserToCreateOrganization: false, disableOrganizationDeletion: true }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

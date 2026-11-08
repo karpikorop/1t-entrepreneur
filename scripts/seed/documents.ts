@@ -1,7 +1,7 @@
 import type { Tx } from "@/db";
-import type { DocumentType } from "@/db/schema";
 import { kyivDate } from "@/lib/dates";
 import { Decimal, roundMoney, toDecimal, toMoney, toPrice } from "@/lib/money";
+import { stockBalances } from "@/server/balances";
 import { pricesOnDate } from "@/server/catalogs";
 import { prepareBasedOn, saveDocument, unpaidAmount, type DocumentInput } from "@/server/documents";
 import { SEED_DAYS, at, isLastDayOfMonth } from "./calendar";
@@ -9,58 +9,6 @@ import type { Catalog } from "./catalog";
 import { random } from "./random";
 
 type SeedLine = NonNullable<DocumentInput["lines"]>[number];
-
-const stockSign: Partial<Record<DocumentType, 1 | -1>> = {
-  purchase: 1,
-  customer_return: 1,
-  surplus: 1,
-  opening_stock: 1,
-  sale: -1,
-  supplier_return: -1,
-  write_off: -1,
-};
-
-/** Stock the seed expects, so it never sells more than there is. */
-class StockTracker {
-  private readonly stock = new Map<string, Decimal>();
-
-  get(productId: string, warehouseId: string): Decimal {
-    return this.stock.get(this.key(productId, warehouseId)) ?? new Decimal(0);
-  }
-
-  change(productId: string, warehouseId: string, quantity: Decimal.Value): void {
-    this.stock.set(this.key(productId, warehouseId), this.get(productId, warehouseId).plus(quantity));
-  }
-
-  /** Products with at least one unit on the warehouse. */
-  available(productIds: string[], warehouseId: string): string[] {
-    return productIds.filter((productId) => this.get(productId, warehouseId).gte(1));
-  }
-
-  /** Follows a posted document, the same way posting changes stock. */
-  apply(input: DocumentInput): void {
-    const lines = input.lines ?? [];
-
-    if (input.type === "transfer" && input.warehouseId && input.targetWarehouseId) {
-      for (const line of lines) {
-        this.change(line.productId, input.warehouseId, toDecimal(line.quantity).neg());
-        this.change(line.productId, input.targetWarehouseId, line.quantity);
-      }
-      return;
-    }
-
-    const sign = stockSign[input.type];
-    if (!sign || !input.warehouseId) return;
-
-    for (const line of lines) {
-      this.change(line.productId, input.warehouseId, toDecimal(line.quantity).times(sign));
-    }
-  }
-
-  private key(productId: string, warehouseId: string): string {
-    return `${productId}:${warehouseId}`;
-  }
-}
 
 /**
  * Creates three months of documents, day by day, and posts them with the real posting code.
@@ -70,7 +18,6 @@ export class DocumentSeeder {
   /** Number of created documents by type. */
   readonly created: Record<string, number> = {};
 
-  private readonly stock = new StockTracker();
   private readonly mainWarehouse: string;
   private readonly secondWarehouse: string;
   private readonly shop: string;
@@ -114,8 +61,18 @@ export class DocumentSeeder {
     const key = post ? input.type : `${input.type} (draft)`;
     this.created[key] = (this.created[key] ?? 0) + 1;
 
-    if (post) this.stock.apply(input);
     return document.id;
+  }
+
+  /** Stock on the main warehouse by product, read from the ledger. */
+  private async mainStock(): Promise<Map<string, Decimal>> {
+    const rows = await stockBalances(this.tx, { warehouseId: this.mainWarehouse });
+    return new Map(rows.map((row) => [row.productId, toDecimal(row.quantity)]));
+  }
+
+  /** Products with at least one unit in the stock, in catalog order. */
+  private available(stock: Map<string, Decimal>): string[] {
+    return this.catalog.products.filter((productId) => stock.get(productId)?.gte(1));
   }
 
   /** Lines with prices of the category on the date. */
@@ -216,12 +173,13 @@ export class DocumentSeeder {
     const counterpartyId = customer?.id ?? defaultCustomer;
     const priceCategoryId = toDefaultCustomer ? categories.retail : categories.wholesale;
 
-    const products = random.sample(this.stock.available(this.catalog.products, this.mainWarehouse), random.int(1, 4));
+    const stock = await this.mainStock();
+    const products = random.sample(this.available(stock), random.int(1, 4));
     if (products.length === 0) return;
 
     const date = at(day, 9 + index * 3, random.int(0, 50));
     const lines = await this.lines(products, priceCategoryId, date, (productId) =>
-      Math.min(random.int(1, 5), this.stock.get(productId, this.mainWarehouse).floor().toNumber()),
+      Math.min(random.int(1, 5), (stock.get(productId) ?? new Decimal(0)).floor().toNumber()),
     );
     const saleId = await this.save({
       type: "sale",
@@ -281,7 +239,7 @@ export class DocumentSeeder {
   }
 
   private async transfer(day: number): Promise<void> {
-    const products = random.sample(this.stock.available(this.catalog.products, this.mainWarehouse), 3);
+    const products = random.sample(this.available(await this.mainStock()), 3);
 
     await this.save({
       type: "transfer",
@@ -310,14 +268,15 @@ export class DocumentSeeder {
     if (!purchase) return;
 
     const input = await prepareBasedOn(this.tx, purchase.id, "supplier_return");
-    const line = (input.lines ?? []).find((item) => this.stock.get(item.productId, this.mainWarehouse).gte(1));
+    const stock = await this.mainStock();
+    const line = (input.lines ?? []).find((item) => stock.get(item.productId)?.gte(1));
     if (!line) return;
 
     await this.save({ ...input, date: at(day, 12), lines: [{ ...line, quantity: "1" }] });
   }
 
   private async writeOff(day: number): Promise<void> {
-    const [productId] = this.stock.available(this.catalog.products, this.mainWarehouse);
+    const [productId] = this.available(await this.mainStock());
     if (!productId) return;
 
     await this.save({
@@ -357,7 +316,7 @@ export class DocumentSeeder {
     const date = at(SEED_DAYS - 1, 17);
 
     for (const customer of this.catalog.customers.slice(3, 5)) {
-      const products = random.sample(this.stock.available(this.catalog.products, this.mainWarehouse), 2);
+      const products = random.sample(this.available(await this.mainStock()), 2);
       const lines = await this.lines(products, this.catalog.categories.wholesale, date, () => 1);
 
       await this.save(

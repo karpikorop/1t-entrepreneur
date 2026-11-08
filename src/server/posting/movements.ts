@@ -64,6 +64,14 @@ export const batchDocumentTypes: readonly DocumentType[] = lineDocumentTypes.fil
 /** Types that add goods with a cost entered by hand, so their lines need `unit_cost`. */
 export const manualCostTypes: readonly DocumentType[] = ["surplus", "opening_stock"];
 
+/** Documents that can be based on another document, and the type that base must have. */
+export const baseDocumentType: Partial<Record<DocumentType, DocumentType>> = {
+  customer_return: "sale",
+  supplier_return: "purchase",
+  customer_payment: "sale",
+  supplier_payment: "purchase",
+};
+
 const stockSign: Partial<Record<DocumentType, 1 | -1>> = {
   purchase: 1,
   customer_return: 1,

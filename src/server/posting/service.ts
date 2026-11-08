@@ -10,7 +10,9 @@ import {
   type DocumentType,
 } from "@/db/schema";
 import { PostingError } from "./errors";
+import { assertDependentsKept } from "./dependents";
 import {
+  baseDocumentType,
   batchDocumentTypes,
   buildLedgerDrafts,
   lineDocumentTypes,
@@ -24,7 +26,10 @@ import { documentsFrom, earliest, isBefore, type Point } from "./points";
 import { replayBatches } from "./replay";
 import { assertStockNotNegative, type StockPlace } from "./stock-check";
 
-/** Only one document of an organization is saved or posted at a time, so batches and numbers never collide. */
+/**
+ * Only one document of an organization is saved or posted at a time, so batches and numbers never collide.
+ * Call it before reading the document; taking it again in the same transaction is safe.
+ */
 export async function lockOrganization(tx: Tx): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(current_setting('app.organization_id')))`);
 }
@@ -70,13 +75,6 @@ export async function loadDocument(
   return { document, lines };
 }
 
-const expectedBaseType: Partial<Record<DocumentType, DocumentType>> = {
-  customer_return: "sale",
-  supplier_return: "purchase",
-  customer_payment: "sale",
-  supplier_payment: "purchase",
-};
-
 /** Checks what the database constraints cannot: lines, hand-entered cost and the base document. */
 export async function assertPostable(tx: Tx, document: PostingDocument, lines: PostingLine[]): Promise<void> {
   if (lineDocumentTypes.includes(document.type) && lines.length === 0) {
@@ -93,7 +91,7 @@ export async function assertPostable(tx: Tx, document: PostingDocument, lines: P
   const isValidBase =
     base &&
     base.status === "posted" &&
-    base.type === expectedBaseType[document.type] &&
+    base.type === baseDocumentType[document.type] &&
     base.counterpartyId === document.counterpartyId &&
     isBefore(base, document);
 
@@ -175,6 +173,7 @@ interface LedgerChange {
 export async function changeLedgers(tx: Tx, change: LedgerChange): Promise<void> {
   const { document, lines, posted } = change;
   await lockOrganization(tx);
+  await assertDependentsKept(tx, document, posted);
 
   const drafts = posted ? buildLedgerDrafts(document, lines) : null;
   const before = await currentFootprint(tx, document);
@@ -232,6 +231,7 @@ async function insertDrafts(tx: Tx, document: PostingDocument, drafts: LedgerDra
 
 /** Posts a draft, or reposts a posted document from its current data. */
 export async function postDocument(tx: Tx, documentId: string): Promise<void> {
+  await lockOrganization(tx);
   const { document, lines } = await loadDocument(tx, documentId);
   if (document.status === "deleted") throw new PostingError("INVALID_STATUS", { documentId });
 
@@ -249,6 +249,7 @@ export async function postDocument(tx: Tx, documentId: string): Promise<void> {
 
 /** Deletes the document's movements and makes it a draft again. */
 export async function unpostDocument(tx: Tx, documentId: string): Promise<void> {
+  await lockOrganization(tx);
   const { document, lines } = await loadDocument(tx, documentId);
   if (document.status !== "posted") throw new PostingError("INVALID_STATUS", { documentId });
 
