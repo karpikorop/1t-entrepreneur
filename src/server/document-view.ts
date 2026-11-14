@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Tx } from "@/db";
 import {
@@ -77,7 +77,7 @@ export interface DocumentView {
   base: DocumentRef | null;
   dependents: DocumentRef[];
   /** Only for a posted invoice. */
-  payment: { paid: string; unpaid: string } | null;
+  payment: { paid: string; returned: string; unpaid: string; overpaid: string } | null;
   /** Only for a posted sale. */
   profit: { cost: string; profit: string } | null;
   /** Only for a posted document. */
@@ -140,7 +140,8 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
       .from(documents)
       .where(eq(documents.baseDocumentId, document.id))
       .orderBy(asc(documents.date), asc(documents.seq)),
-    payment: posted && (document.type === "sale" || document.type === "purchase") ? await payment(tx, document) : null,
+    payment:
+      posted && (document.type === "sale" || document.type === "purchase") ? await loadPayment(tx, document) : null,
     profit: movements && document.type === "sale" ? saleProfit(movements.batches) : null,
     movements,
   };
@@ -182,11 +183,35 @@ async function loadLines(tx: Tx, documentId: string, type: DocumentType): Promis
   });
 }
 
-/** `paid` is more than the total when the invoice is overpaid. */
-async function payment(tx: Tx, document: DocumentRef) {
+/** `paid` counts only payment documents. A return lowers `unpaid`, but it is not money paid. */
+async function loadPayment(tx: Tx, document: DocumentRef) {
+  const sumOf = (types: DocumentType[]) =>
+    sql<string | null>`sum(${debtMovements.amount}) filter (where ${inArray(documents.type, types)})`;
+
+  const [sums] = await tx
+    .select({
+      paid: sumOf(["customer_payment", "supplier_payment"]),
+      returned: sumOf(["customer_return", "supplier_return"]),
+    })
+    .from(debtMovements)
+    .innerJoin(documents, eq(documents.id, debtMovements.documentId))
+    .where(eq(debtMovements.debtDocumentId, document.id));
+
   const debt = toDecimal(await unpaidAmount(tx, document.id));
-  const unpaid = document.type === "purchase" ? debt.neg() : debt;
-  return { paid: toMoney(toDecimal(document.total).minus(unpaid)), unpaid: toMoney(Decimal.max(unpaid, 0)) };
+  const paid = toDecimal(sums?.paid ?? "0");
+  const returned = toDecimal(sums?.returned ?? "0");
+
+  /** Debt rows of a sale and of a purchase have opposite signs. */
+  const sign = document.type === "purchase" ? 1 : -1;
+
+  const unpaid = debt.times(-sign);
+
+  return {
+    paid: toMoney(paid.times(sign)),
+    returned: toMoney(returned.times(sign)),
+    unpaid: toMoney(Decimal.max(unpaid, 0)),
+    overpaid: toMoney(Decimal.max(unpaid.neg(), 0)),
+  };
 }
 
 function saleProfit(batches: DocumentMovementRows["batches"]) {

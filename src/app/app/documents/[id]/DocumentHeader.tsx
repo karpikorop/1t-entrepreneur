@@ -148,6 +148,11 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
             </Value>
             {payment && (
               <>
+                {toDecimal(payment.returned).gt(0) && (
+                  <Value label={t("summary.returned")}>
+                    <Amount value={payment.returned} />
+                  </Value>
+                )}
                 <Value label={t("summary.paid")}>
                   <Amount value={payment.paid} />
                 </Value>
@@ -160,6 +165,11 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
                     </Text>
                   )}
                 </Value>
+                {toDecimal(payment.overpaid).gt(0) && (
+                  <Value label={t(document.type === "sale" ? "summary.weOwe" : "summary.owedToUs")}>
+                    <Amount value={payment.overpaid} c="orange" />
+                  </Value>
+                )}
               </>
             )}
             {profit && (

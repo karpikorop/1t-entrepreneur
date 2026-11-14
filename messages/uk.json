@@ -258,8 +258,11 @@
     },
     "summary": {
       "total": "Сума",
+      "returned": "Повернено",
       "paid": "Оплачено",
       "unpaid": "Не оплачено",
+      "weOwe": "Ми винні",
+      "owedToUs": "Нам винні",
       "cost": "Собівартість",
       "profit": "Прибуток",
       "overdue": "прострочено {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"

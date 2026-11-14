@@ -73,8 +73,6 @@ export const documentSections: Record<SectionKey, DocumentSection> = {
   },
 };
 
-export const sectionKeys = Object.keys(documentSections) as SectionKey[];
-
 function sectionOfPath(href: string): DocumentSection | undefined {
   const path = href.split("?")[0];
   return Object.values(documentSections).find((section) => section.href === path);
