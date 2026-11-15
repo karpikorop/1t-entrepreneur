@@ -69,3 +69,15 @@ export function yearOf(isoDate: string): { from: string; to: string } {
   const year = DateTime.fromISO(isoDate, { zone: "utc" });
   return { from: year.startOf("year").toISODate(), to: year.endOf("year").toISODate() };
 }
+
+const LOCAL_DATE_TIME = "yyyy-MM-dd HH:mm:ss";
+
+/** A moment as "2026-11-07 12:40:00" in the time zone: the value a date and time picker works with. */
+export function toLocalDateTime(date: Date, timeZone: string): string {
+  return DateTime.fromJSDate(date, { zone: timeZone }).toFormat(LOCAL_DATE_TIME);
+}
+
+/** The moment of "2026-11-07 12:40:00" in the time zone. */
+export function fromLocalDateTime(value: string, timeZone: string): Date {
+  return DateTime.fromFormat(value, LOCAL_DATE_TIME, { zone: timeZone }).toJSDate();
+}

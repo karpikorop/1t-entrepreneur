@@ -1,6 +1,6 @@
-import { lte, sql } from "drizzle-orm";
+import { inArray, lte, sql } from "drizzle-orm";
 import type { Tx } from "@/db";
-import { cashMovements, debtMovements, documentLines, documents, stockMovements } from "@/db/schema";
+import { cashMovements, debtMovements, documentLines, documents, products, stockMovements } from "@/db/schema";
 
 export interface StockBalance {
   productId: string;
@@ -40,6 +40,33 @@ export async function stockBalances(tx: Tx, filter: { at?: Date; warehouseId?: s
     quantity: row.quantity,
     reserved: row.reserved,
   }));
+}
+
+/**
+ * Stock of the products on one warehouse minus the reserve, by product.
+ * `exceptDocumentId` leaves out the reserve of a draft that is being edited.
+ */
+export async function freeStock(
+  tx: Tx,
+  filter: { productIds: string[]; warehouseId: string; exceptDocumentId?: string | null },
+): Promise<Map<string, string>> {
+  if (filter.productIds.length === 0) return new Map();
+
+  const otherDocument = filter.exceptDocumentId ? sql`and d.id <> ${filter.exceptDocumentId}` : sql``;
+  const rows = await tx.execute<{ product_id: string; free: string }>(sql`
+    select ${products.id} as product_id, (
+      coalesce((
+        select sum(sm.quantity) from ${stockMovements} sm
+        where sm.product_id = ${products.id} and sm.warehouse_id = ${filter.warehouseId}
+      ), 0) - coalesce((
+        select sum(l.quantity) from ${documentLines} l join ${documents} d on d.id = l.document_id
+        where l.product_id = ${products.id} and d.warehouse_id = ${filter.warehouseId}
+          and d.type = 'sale' and d.status = 'draft' ${otherDocument}
+      ), 0))::numeric(13, 3)::text as free
+    from ${products}
+    where ${inArray(products.id, filter.productIds)}`);
+
+  return new Map(rows.map((row) => [row.product_id, row.free]));
 }
 
 /** Debt of every counterparty at a moment: + they owe us, − we owe them. */

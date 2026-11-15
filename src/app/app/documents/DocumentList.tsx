@@ -2,13 +2,15 @@ import { Group, Stack, Text, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
 import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
+import { isFormDocumentType } from "@/lib/document-form";
 import { documentSections, type SectionKey } from "@/lib/document-sections";
 import type { SearchParams } from "@/lib/list-params";
 import { requireOrganization } from "@/lib/session";
 import { documentFilterOptions, searchDocuments } from "@/server/document-list";
 import { requireTimeZone } from "../queries";
+import { CreateDocumentButton } from "./CreateDocumentButton";
 import { DocumentListView } from "./DocumentListView";
-import { parseDocumentFilter } from "./filters";
+import { documentListHref, parseDocumentFilter } from "./filters";
 
 interface DocumentListProps {
   sectionKey: SectionKey;
@@ -43,9 +45,15 @@ export async function DocumentList({ sectionKey, searchParams }: DocumentListPro
 
   return (
     <Stack>
-      <Group gap="sm" align="baseline">
-        <Title order={2}>{t(`sections.${section.key}`)}</Title>
-        <Text c="dimmed">{tl("count", { count: total })}</Text>
+      <Group justify="space-between">
+        <Group gap="sm" align="baseline">
+          <Title order={2}>{t(`sections.${section.key}`)}</Title>
+          <Text c="dimmed">{tl("count", { count: total })}</Text>
+        </Group>
+        <CreateDocumentButton
+          types={section.types.filter(isFormDocumentType)}
+          back={documentListHref(section, filter)}
+        />
       </Group>
       <DocumentListView
         sectionKey={section.key}
