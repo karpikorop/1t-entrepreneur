@@ -128,6 +128,14 @@ export class DocumentSeeder {
       lines: lines.map((line) => ({ ...line, unitCost: line.price })),
     });
 
+    await this.save({
+      type: "cash_adjustment",
+      date: at(0, 6, 2),
+      cashAccountId: this.catalog.cashAccountId,
+      total: "5000.00",
+      comment: "Каса на початок",
+    });
+
     await this.save({ type: "opening_debt", date: at(0, 6, 5), counterpartyId: customers[2].id, total: "120.00" });
     await this.save({ type: "opening_debt", date: at(0, 6, 10), counterpartyId: suppliers[1], total: "-300.00" });
   }
@@ -179,7 +187,9 @@ export class DocumentSeeder {
 
     const stock = await this.mainStock();
     const products = random.sample(this.available(stock), random.int(1, 4));
-    if (products.length === 0) return;
+    if (!products.length) {
+      return;
+    }
 
     const date = at(day, 9 + index * 3, random.int(0, 50));
     const lines = await this.lines(products, priceCategoryId, date, (productId) =>

@@ -1,4 +1,4 @@
-import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { cashAccounts, counterparties, currencies, employees, priceCategories, warehouses } from "./catalogs";
 import { createdAtColumn, organizationIdColumn, organizationPolicy, organizationReference } from "./columns";
 
@@ -23,6 +23,7 @@ export const organizationSettings = pgTable(
     defaultSalePriceCategoryId: uuid(),
     defaultReleasedById: uuid(),
     timeZone: text().notNull(),
+    allowNegativeCashAccounts: boolean().notNull().default(false),
     createdAt: createdAtColumn(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()

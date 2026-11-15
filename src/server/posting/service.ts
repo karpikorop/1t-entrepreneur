@@ -9,6 +9,7 @@ import {
   stockMovements,
   type DocumentType,
 } from "@/db/schema";
+import { assertCashNotNegative } from "./cash-check";
 import { PostingError } from "./errors";
 import { assertDependentsKept } from "./dependents";
 import {
@@ -100,11 +101,12 @@ export async function assertPostable(tx: Tx, document: PostingDocument, lines: P
   if (!isValidBase) throw new PostingError("INVALID_BASE", { documentId: document.id });
 }
 
-/** What a document's movements touch: goods with batches, stock places, and the earliest moment. */
+/** What a document's movements touch: goods with batches, stock places, cash accounts, and the earliest moment. */
 interface Footprint {
   start: Point | null;
   productIds: Set<string>;
   places: Map<string, StockPlace>;
+  cashAccountIds: Set<string>;
 }
 
 const placeKey = (place: StockPlace) => `${place.productId}:${place.warehouseId}`;
@@ -124,7 +126,7 @@ async function currentFootprint(tx: Tx, document: PostingDocument): Promise<Foot
     .from(debtMovements)
     .where(eq(debtMovements.documentId, document.id));
   const cash = await tx
-    .select({ date: cashMovements.date })
+    .select({ cashAccountId: cashMovements.cashAccountId, date: cashMovements.date })
     .from(cashMovements)
     .where(eq(cashMovements.documentId, document.id));
 
@@ -134,6 +136,7 @@ async function currentFootprint(tx: Tx, document: PostingDocument): Promise<Foot
     start: times.length > 0 ? { date: new Date(Math.min(...times)), seq: document.seq } : null,
     productIds: new Set(batches.map((row) => row.productId)),
     places: new Map(stock.map((row) => [placeKey(row), row])),
+    cashAccountIds: new Set(cash.map((row) => row.cashAccountId)),
   };
 }
 
@@ -145,6 +148,7 @@ function futureFootprint(document: PostingDocument, lines: PostingLine[], drafts
     start: pointOf(document),
     productIds: new Set(changesBatches ? lines.map((line) => line.productId) : []),
     places: new Map(drafts.stock.map((row) => [placeKey(row), row])),
+    cashAccountIds: new Set(drafts.cash.map((row) => row.cashAccountId)),
   };
 }
 
@@ -155,6 +159,7 @@ function mergeFootprints(before: Footprint, after: Footprint | null): Footprint 
     start: earliest(before.start, after.start),
     productIds: new Set([...before.productIds, ...after.productIds]),
     places: new Map([...before.places, ...after.places]),
+    cashAccountIds: new Set([...before.cashAccountIds, ...after.cashAccountIds]),
   };
 }
 
@@ -170,7 +175,7 @@ interface LedgerChange {
 
 /**
  * Replaces a document's movements in one transaction: deletes the old ones, applies the change,
- * writes new ones, checks stock and recalculates batches of later documents for the touched goods.
+ * writes new ones, checks stock and cash and recalculates batches of later documents for the touched goods.
  */
 export async function changeLedgers(tx: Tx, change: LedgerChange): Promise<void> {
   const { document, lines, posted } = change;
@@ -194,6 +199,7 @@ export async function changeLedgers(tx: Tx, change: LedgerChange): Promise<void>
   if (drafts) await insertDrafts(tx, document, drafts);
 
   await assertStockNotNegative(tx, [...touched.places.values()], start);
+  await assertCashNotNegative(tx, [...touched.cashAccountIds], start);
   await replayBatches(tx, productIds, start);
 }
 

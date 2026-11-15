@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import type { Tx } from "@/db";
-import { documents, products, warehouses, type DocumentType } from "@/db/schema";
-import { toDecimal, toQuantity } from "@/lib/money";
+import { cashAccounts, documents, products, warehouses, type DocumentType } from "@/db/schema";
+import { toDecimal, toMoney, toQuantity } from "@/lib/money";
 import type { PostingError, PostingErrorCode } from "./posting/errors";
 
 /** A posting error with names instead of ids, ready to show. */
@@ -11,11 +11,13 @@ export interface DocumentActionError {
   productName?: string;
   /** How much of each product is missing. */
   shortages?: { productName: string; warehouseName: string; quantity: string }[];
+  /** How much money is missing in each cash account. */
+  cashShortages?: { cashAccountName: string; amount: string }[];
   dependents?: { id: string; type: DocumentType; number: string }[];
 }
 
 export async function describePostingError(tx: Tx, error: PostingError): Promise<DocumentActionError> {
-  const { field, productId, shortages = [], dependentIds = [] } = error.details;
+  const { field, productId, shortages = [], cashShortages = [], dependentIds = [] } = error.details;
 
   const productIds = [...shortages.map((shortage) => shortage.productId), ...(productId ? [productId] : [])];
   const productNames = new Map(
@@ -39,6 +41,22 @@ export async function describePostingError(tx: Tx, error: PostingError): Promise
       : [],
   );
 
+  const cashAccountNames = new Map(
+    cashShortages.length > 0
+      ? (
+          await tx
+            .select()
+            .from(cashAccounts)
+            .where(
+              inArray(
+                cashAccounts.id,
+                cashShortages.map((shortage) => shortage.cashAccountId),
+              ),
+            )
+        ).map((row) => [row.id, row.name])
+      : [],
+  );
+
   return {
     code: error.code,
     field,
@@ -47,6 +65,10 @@ export async function describePostingError(tx: Tx, error: PostingError): Promise
       productName: productNames.get(shortage.productId) ?? "",
       warehouseName: warehouseNames.get(shortage.warehouseId) ?? "",
       quantity: toQuantity(toDecimal(shortage.quantity).abs()),
+    })),
+    cashShortages: cashShortages.map((shortage) => ({
+      cashAccountName: cashAccountNames.get(shortage.cashAccountId) ?? "",
+      amount: toMoney(toDecimal(shortage.amount).abs()),
     })),
     dependents:
       dependentIds.length > 0

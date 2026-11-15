@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Tx } from "@/db";
 import {
@@ -22,6 +22,7 @@ import { returnTypeOf } from "@/lib/document-form";
 import { Decimal, lineAmount, toDecimal, toMoney } from "@/lib/money";
 import { prepareBasedOn, unpaidAmount } from "./documents";
 import { manualCostTypes } from "./posting/movements";
+import { pointValue, type Point } from "./posting/points";
 
 export interface DocumentRef {
   id: string;
@@ -81,6 +82,8 @@ export interface DocumentView {
   payment: { paid: string; returned: string; unpaid: string; overpaid: string } | null;
   /** A posted invoice still has goods that were not returned. */
   canReturn: boolean;
+  /** Money in the document's cash account right after this document, when it is below zero. */
+  negativeCash: string | null;
   /** Only for a posted sale. */
   profit: { cost: string; profit: string } | null;
   /** Only for a posted document. */
@@ -114,6 +117,8 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
       priceCategoryName: priceCategories.name,
       releasedByName: employees.name,
       baseDocumentId: documents.baseDocumentId,
+      cashAccountId: documents.cashAccountId,
+      seq: documents.seq,
       externalNumber: documents.externalNumber,
       paymentDueDate: documents.paymentDueDate,
       comment: documents.comment,
@@ -130,11 +135,16 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
     .where(eq(documents.id, documentId));
   if (!document) return null;
 
-  const { baseDocumentId, ...header } = document;
+  const { baseDocumentId, cashAccountId, seq, ...header } = document;
   const posted = document.status === "posted";
   const movements = posted ? await loadMovements(tx, documentId) : null;
   const returnType = posted ? returnTypeOf[document.type] : undefined;
   const leftToReturn = returnType ? await prepareBasedOn(tx, documentId, returnType) : null;
+
+  const cashBalance =
+    posted && cashAccountId && document.date
+      ? await cashBalanceAt(tx, cashAccountId, { date: document.date, seq })
+      : null;
 
   return {
     document: header,
@@ -148,9 +158,26 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
     payment:
       posted && (document.type === "sale" || document.type === "purchase") ? await loadPayment(tx, document) : null,
     canReturn: (leftToReturn?.lines ?? []).length > 0,
+    negativeCash: cashBalance && toDecimal(cashBalance).isNegative() ? cashBalance : null,
     profit: movements && document.type === "sale" ? saleProfit(movements.batches) : null,
     movements,
   };
+}
+
+/** Money in a cash account after all documents up to the given moment. */
+async function cashBalanceAt(tx: Tx, cashAccountId: string, point: Point): Promise<string> {
+  const [row] = await tx
+    .select({ balance: sql<string>`coalesce(sum(${cashMovements.amount}), 0)::text` })
+    .from(cashMovements)
+    .innerJoin(documents, eq(documents.id, cashMovements.documentId))
+    .where(
+      and(
+        eq(cashMovements.cashAccountId, cashAccountId),
+        sql`(${documents.date}, ${documents.seq}) <= ${pointValue(point)}`,
+      ),
+    );
+
+  return row.balance;
 }
 
 async function loadRef(tx: Tx, documentId: string): Promise<DocumentRef | null> {
