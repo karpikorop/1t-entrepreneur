@@ -13,7 +13,7 @@ import {
   type DocumentStatus,
   type DocumentType,
 } from "@/db/schema";
-import { localDate, toLocalDateTime } from "@/lib/dates";
+import { addDays, localDate, toLocalDateTime } from "@/lib/dates";
 import { type DocumentFormValues, type FormDocumentType, formConfig, isFormDocumentType } from "@/lib/document-form";
 import { toDecimal } from "@/lib/money";
 import { freeStock } from "./balances";
@@ -140,7 +140,10 @@ export async function newDocumentValues(
   const [customer] =
     type === "sale" && counterpartyId
       ? await tx
-          .select({ priceCategoryId: counterparties.customerPriceCategoryId })
+          .select({
+            priceCategoryId: counterparties.customerPriceCategoryId,
+            creditDays: counterparties.creditDays,
+          })
           .from(counterparties)
           .where(eq(counterparties.id, counterpartyId))
       : [];
@@ -148,16 +151,19 @@ export async function newDocumentValues(
   const ifShown = (field: (typeof fields)[number], value: string | null | undefined) =>
     fields.includes(field) ? (value ?? null) : null;
 
+  const now = new Date();
+  const salePriceCategoryId = customer?.priceCategoryId ?? settings?.defaultSalePriceCategoryId;
+
   return {
     values: {
-      date: toLocalDateTime(new Date(), timeZone),
+      date: toLocalDateTime(now, timeZone),
       counterpartyId,
       warehouseId: ifShown("warehouse", settings?.defaultWarehouseId),
       cashAccountId: ifShown("cashAccount", settings?.defaultCashAccountId),
-      priceCategoryId: ifShown("priceCategory", customer?.priceCategoryId ?? settings?.defaultSalePriceCategoryId),
+      priceCategoryId: ifShown("priceCategory", type === "sale" ? salePriceCategoryId : null),
       releasedById: ifShown("releasedBy", settings?.defaultReleasedById),
       baseDocumentId: based?.baseDocumentId ?? null,
-      paymentDueDate: null,
+      paymentDueDate: customer?.creditDays ? addDays(localDate(now, timeZone), customer.creditDays) : null,
       externalNumber: "",
       total: based?.total ?? "",
       comment: "",
@@ -241,7 +247,7 @@ export interface ProductSearch {
   priceCategoryId: string | null;
   /** The document's moment; prices are taken on its day. Without it, on today. */
   date: Date | null;
-  /** The document that is being edited, so its own reserve does not lower the free stock. */
+  /** The document that is being edited, so its own goods do not lower the free stock. */
   documentId: string | null;
 }
 

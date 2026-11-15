@@ -28,7 +28,7 @@ export function ProductPicker({ productName, search, onPick }: ProductPickerProp
 
   const load = useDebouncedCallback(async (query: string) => {
     const current = ++lastSearch.current;
-    const found = await search(query);
+    const found = await search(query).catch(() => []);
     if (current !== lastSearch.current) return;
 
     setOptions(found);

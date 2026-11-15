@@ -153,18 +153,32 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
     });
   };
 
+  const counterpartyOf = (counterpartyId: string | null) =>
+    options.counterparties.find((counterparty) => counterparty.id === counterpartyId);
+
+  /** The day a sale is due: its date plus the credit days of the customer. */
+  const dueDateFor = (creditDays: number | null | undefined, date: string | null) =>
+    creditDays && date ? addDays(date.slice(0, 10), creditDays) : null;
+
+  /** A sale to a customer with credit days moves its due date together with its date. */
+  const onDateChange = (date: string | null) => {
+    form.setFieldValue("date", date);
+
+    const creditDays = counterpartyOf(form.getValues().counterpartyId)?.creditDays;
+    if (type === "sale" && creditDays) form.setFieldValue("paymentDueDate", dueDateFor(creditDays, date));
+  };
+
   /** The document takes the price category of its counterparty. A sale also takes the credit days. */
   const onCounterpartyChange = (counterpartyId: string | null) => {
     form.setFieldValue("counterpartyId", counterpartyId);
 
-    const customer = options.counterparties.find((counterparty) => counterparty.id === counterpartyId);
+    const customer = counterpartyOf(counterpartyId);
     const priceCategoryId =
       config.counterpartyRole === "customer" ? customer?.customerPriceCategoryId : customer?.supplierPriceCategoryId;
     if (priceCategoryId && config.fields.includes("priceCategory")) changePriceCategory(priceCategoryId);
     if (type !== "sale") return;
 
-    const dueDate = customer?.creditDays && values.date ? addDays(values.date.slice(0, 10), customer.creditDays) : null;
-    form.setFieldValue("paymentDueDate", dueDate);
+    form.setFieldValue("paymentDueDate", dueDateFor(customer?.creditDays, form.getValues().date));
   };
 
   /** Hidden records are offered only when the document already uses them. */
@@ -265,6 +279,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
               valueFormat="DD.MM.YYYY HH:mm"
               clearable
               {...form.getInputProps("date")}
+              onChange={onDateChange}
             />
             {config.fields.map((field) => (
               <div key={field}>{fieldInput[field]}</div>

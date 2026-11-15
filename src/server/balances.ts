@@ -44,7 +44,7 @@ export async function stockBalances(tx: Tx, filter: { at?: Date; warehouseId?: s
 
 /**
  * Stock of the products on one warehouse minus the reserve, by product.
- * `exceptDocumentId` leaves out the reserve of a draft that is being edited.
+ * `exceptDocumentId` is the document that is being edited: the goods it reserves or has taken count as free.
  */
 export async function freeStock(
   tx: Tx,
@@ -53,11 +53,14 @@ export async function freeStock(
   if (filter.productIds.length === 0) return new Map();
 
   const otherDocument = filter.exceptDocumentId ? sql`and d.id <> ${filter.exceptDocumentId}` : sql``;
+  const notTakenByDocument = filter.exceptDocumentId
+    ? sql`and not (sm.document_id = ${filter.exceptDocumentId} and sm.quantity < 0)`
+    : sql``;
   const rows = await tx.execute<{ product_id: string; free: string }>(sql`
     select ${products.id} as product_id, (
       coalesce((
         select sum(sm.quantity) from ${stockMovements} sm
-        where sm.product_id = ${products.id} and sm.warehouse_id = ${filter.warehouseId}
+        where sm.product_id = ${products.id} and sm.warehouse_id = ${filter.warehouseId} ${notTakenByDocument}
       ), 0) - coalesce((
         select sum(l.quantity) from ${documentLines} l join ${documents} d on d.id = l.document_id
         where l.product_id = ${products.id} and d.warehouse_id = ${filter.warehouseId}
