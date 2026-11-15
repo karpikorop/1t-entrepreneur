@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ActionIcon,
   Anchor,
   Button,
   Group,
@@ -20,6 +21,7 @@ import { DateInput, DateTimePicker } from "@mantine/dates";
 import { type FormErrors, useForm } from "@mantine/form";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
+import { CircleHelp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -289,6 +291,11 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
             ? tdoc("title", { type: td(`types.${type}`), number: saved.number })
             : t("newTitle", { type: td(`types.${type}`) })}
         </Title>
+        <Tooltip label={td(`help.${type}`)} multiline w={340} events={{ hover: true, focus: true, touch: true }}>
+          <ActionIcon variant="subtle" color="gray" radius="xl" aria-label={td("helpLabel")}>
+            <CircleHelp size={18} />
+          </ActionIcon>
+        </Tooltip>
         {saved && <DocumentStatusBadge type={type} status={saved.status} />}
       </Group>
 
