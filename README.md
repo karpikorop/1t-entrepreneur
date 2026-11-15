@@ -59,7 +59,7 @@ Emails (password reset, email change) are not sent yet. Their text and links are
 - `src/app/admin` — admin area (role `admin`): organizations and users
 - `src/app/app` — client cabinet for the user's organization
 - `src/components` — shared UI: app frame with the sidebar, logo, tables, status pages
-- `src/lib/session.ts` — access checks: `requireAdmin()`, `requireTenant()`
+- `src/lib/session.ts` — access checks: `requireAdmin()`, `requireOrganization()`
 - `src/lib/auth.ts`, `src/lib/auth-client.ts` — Better Auth on the server and in the browser
 - `src/proxy.ts` — redirects `/admin` and `/app` to `/login` when there is no session cookie
 - `src/db` — Drizzle client and table schema

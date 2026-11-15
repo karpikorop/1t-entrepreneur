@@ -3,13 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
 import { pageParam, paramValue } from "@/lib/list-params";
-import { requireTenant } from "@/lib/session";
+import { requireOrganization } from "@/lib/session";
 import { listPriceCategories, listProducts } from "@/server/catalogs";
 import { getOrganizationSettings, requireTimeZone } from "../../queries";
 import { ProductsTable } from "./ProductsTable";
 
 export default async function ProductsPage({ searchParams }: PageProps<"/app/catalogs/products">) {
-  const { organizationId } = await requireTenant();
+  const { organizationId } = await requireOrganization();
   const [params, timeZone, settings, t] = await Promise.all([
     searchParams,
     requireTimeZone(organizationId),

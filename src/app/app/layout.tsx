@@ -17,7 +17,7 @@ import { AppFrame } from "@/components/AppFrame";
 import { PageLoader } from "@/components/PageLoader";
 import { TimeZoneProvider } from "@/components/TimeZoneProvider";
 import { documentSections } from "@/lib/document-sections";
-import { requireTenant } from "@/lib/session";
+import { requireOrganization } from "@/lib/session";
 import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { ImpersonationBanner } from "./ImpersonationBanner";
 import { getOrganizationName, getOrganizationSettings } from "./queries";
@@ -31,7 +31,7 @@ export default function CabinetLayout({ children }: LayoutProps<"/app">) {
 }
 
 async function CabinetFrame({ children }: { children: ReactNode }) {
-  const { user, session, organizationId } = await requireTenant();
+  const { user, session, organizationId } = await requireOrganization();
   const [t, td, tc, organizationName, settings, cookieStore] = await Promise.all([
     getTranslations("cabinet"),
     getTranslations("documents.sections"),

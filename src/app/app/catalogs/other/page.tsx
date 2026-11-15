@@ -1,12 +1,12 @@
 import { Stack, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
 import { withOrganization } from "@/db";
-import { requireTenant } from "@/lib/session";
+import { requireOrganization } from "@/lib/session";
 import { listLookups } from "@/server/catalogs";
 import { OtherCatalogs } from "./OtherCatalogs";
 
 export default async function OtherCatalogsPage() {
-  const { organizationId } = await requireTenant();
+  const { organizationId } = await requireOrganization();
   const [t, lookups] = await Promise.all([
     getTranslations("catalogs.other"),
     withOrganization(organizationId, listLookups),

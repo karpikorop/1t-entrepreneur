@@ -4,7 +4,7 @@ import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
 import { documentSections, type SectionKey } from "@/lib/document-sections";
 import type { SearchParams } from "@/lib/list-params";
-import { requireTenant } from "@/lib/session";
+import { requireOrganization } from "@/lib/session";
 import { documentFilterOptions, searchDocuments } from "@/server/document-list";
 import { requireTimeZone } from "../queries";
 import { DocumentListView } from "./DocumentListView";
@@ -17,7 +17,7 @@ interface DocumentListProps {
 
 /** The documents of one section: filters from the URL, one page of rows read on the server. */
 export async function DocumentList({ sectionKey, searchParams }: DocumentListProps) {
-  const { organizationId } = await requireTenant();
+  const { organizationId } = await requireOrganization();
   const section = documentSections[sectionKey];
   const [params, timeZone, t, tl] = await Promise.all([
     searchParams,

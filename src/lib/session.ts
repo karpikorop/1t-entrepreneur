@@ -18,11 +18,11 @@ export async function requireAdmin(): Promise<Session> {
   return session;
 }
 
-export interface TenantSession extends Session {
+export interface OrganizationSession extends Session {
   organizationId: string;
 }
 
-export async function requireTenant(): Promise<TenantSession> {
+export async function requireOrganization(): Promise<OrganizationSession> {
   const session = await requireUser();
   const organizationId = session.session.activeOrganizationId;
   if (!organizationId) redirect(session.user.role === "admin" ? "/admin" : "/");

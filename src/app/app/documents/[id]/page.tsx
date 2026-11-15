@@ -5,7 +5,7 @@ import { BackLink } from "@/components/BackLink";
 import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
 import { safeBackHref } from "@/lib/document-sections";
-import { requireTenant } from "@/lib/session";
+import { requireOrganization } from "@/lib/session";
 import { getDocumentView } from "@/server/document-view";
 import { requireTimeZone } from "../../queries";
 import { DocumentHeader } from "./DocumentHeader";
@@ -15,7 +15,7 @@ import { DocumentTabs } from "./DocumentTabs";
 import { RelatedDocuments } from "./RelatedDocuments";
 
 export default async function DocumentPage({ params, searchParams }: PageProps<"/app/documents/[id]">) {
-  const { organizationId } = await requireTenant();
+  const { organizationId } = await requireOrganization();
   const [{ id }, query, timeZone] = await Promise.all([params, searchParams, requireTimeZone(organizationId)]);
 
   if (!z.uuid().safeParse(id).success) notFound();

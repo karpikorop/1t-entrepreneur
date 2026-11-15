@@ -1,10 +1,10 @@
 import { Alert, Stack, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
-import { requireTenant } from "@/lib/session";
+import { requireOrganization } from "@/lib/session";
 import { getOrganizationSettings } from "./queries";
 
 export default async function CabinetHomePage() {
-  const { organizationId } = await requireTenant();
+  const { organizationId } = await requireOrganization();
   const [t, settings] = await Promise.all([getTranslations("cabinet.home"), getOrganizationSettings(organizationId)]);
 
   return (
