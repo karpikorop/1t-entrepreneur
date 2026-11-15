@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/db";
 import {
@@ -13,8 +13,10 @@ import {
   units,
   warehouses,
 } from "@/db/schema";
+import { PAGE_SIZE } from "@/lib/list-params";
 import { toPrice } from "@/lib/money";
 import { decimalText, optionalText, requiredText } from "@/lib/validation";
+import { containing } from "./search";
 
 const id = z.uuid();
 const optionalId = z.uuid().nullish();
@@ -192,4 +194,150 @@ export function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput
   return savedId(
     tx.update(counterparties).set(values).where(eq(counterparties.id, counterpartyId)).returning(returning),
   );
+}
+
+export interface ProductRow {
+  id: string;
+  name: string;
+  unitName: string;
+  comment: string | null;
+  archived: boolean;
+  /** Price on the date by price category id. */
+  prices: Record<string, string>;
+}
+
+/** One page of products by name, with the price of every category on the date. */
+export async function listProducts(
+  tx: Tx,
+  filter: { query: string | null; showArchived: boolean; page: number; date: string },
+): Promise<{ rows: ProductRow[]; total: number }> {
+  const where = and(
+    filter.showArchived ? undefined : isNull(products.archivedAt),
+    filter.query ? ilike(products.name, containing(filter.query)) : undefined,
+  );
+
+  const rows = await tx
+    .select({
+      id: products.id,
+      name: products.name,
+      unitName: units.name,
+      comment: products.comment,
+      archivedAt: products.archivedAt,
+    })
+    .from(products)
+    .innerJoin(units, eq(units.id, products.unitId))
+    .where(where)
+    .orderBy(asc(products.name), asc(products.id))
+    .limit(PAGE_SIZE)
+    .offset((filter.page - 1) * PAGE_SIZE);
+  const [{ total }] = await tx.select({ total: count() }).from(products).where(where);
+
+  const prices = new Map<string, Record<string, string>>();
+  if (rows.length > 0) {
+    const priceRows = await tx
+      .selectDistinctOn([productPrices.productId, productPrices.priceCategoryId], {
+        productId: productPrices.productId,
+        priceCategoryId: productPrices.priceCategoryId,
+        price: productPrices.price,
+      })
+      .from(productPrices)
+      .where(
+        and(
+          inArray(
+            productPrices.productId,
+            rows.map((row) => row.id),
+          ),
+          lte(productPrices.validFrom, filter.date),
+        ),
+      )
+      .orderBy(productPrices.productId, productPrices.priceCategoryId, desc(productPrices.validFrom));
+
+    for (const row of priceRows) {
+      prices.set(row.productId, { ...prices.get(row.productId), [row.priceCategoryId]: row.price });
+    }
+  }
+
+  return {
+    rows: rows.map(({ archivedAt, ...row }) => ({
+      ...row,
+      archived: archivedAt !== null,
+      prices: prices.get(row.id) ?? {},
+    })),
+    total,
+  };
+}
+
+export async function listCounterparties(tx: Tx) {
+  return tx
+    .select({
+      id: counterparties.id,
+      name: counterparties.name,
+      kind: counterparties.kind,
+      isCustomer: counterparties.isCustomer,
+      isSupplier: counterparties.isSupplier,
+      phone: counterparties.phone,
+      priceCategoryName: priceCategories.name,
+      creditDays: counterparties.creditDays,
+      archivedAt: counterparties.archivedAt,
+    })
+    .from(counterparties)
+    .leftJoin(priceCategories, eq(priceCategories.id, counterparties.customerPriceCategoryId))
+    .orderBy(asc(counterparties.name));
+}
+
+export type CounterpartyRow = Awaited<ReturnType<typeof listCounterparties>>[number];
+
+/** The small catalogs, each sorted for display. */
+export async function listLookups(tx: Tx) {
+  return {
+    warehouses: await tx
+      .select({
+        id: warehouses.id,
+        name: warehouses.name,
+        comment: warehouses.comment,
+        archivedAt: warehouses.archivedAt,
+      })
+      .from(warehouses)
+      .orderBy(asc(warehouses.name)),
+    cashAccounts: await tx
+      .select({
+        id: cashAccounts.id,
+        name: cashAccounts.name,
+        currency: currencies.shortName,
+        isCashless: cashAccounts.isCashless,
+        archivedAt: cashAccounts.archivedAt,
+      })
+      .from(cashAccounts)
+      .innerJoin(currencies, eq(currencies.id, cashAccounts.currencyId))
+      .orderBy(asc(cashAccounts.name)),
+    employees: await tx
+      .select({ id: employees.id, name: employees.name, archivedAt: employees.archivedAt })
+      .from(employees)
+      .orderBy(asc(employees.name)),
+    priceCategories: await listPriceCategories(tx, true),
+    units: await tx.select({ id: units.id, name: units.name }).from(units).orderBy(asc(units.name)),
+    currencies: await tx
+      .select({ id: currencies.id, code: currencies.code, name: currencies.name, shortName: currencies.shortName })
+      .from(currencies)
+      .orderBy(asc(currencies.code)),
+  };
+}
+
+export type Lookups = Awaited<ReturnType<typeof listLookups>>;
+
+/** Price categories in their display order. */
+export function listPriceCategories(tx: Tx, withArchived = false) {
+  return tx
+    .select({
+      id: priceCategories.id,
+      name: priceCategories.name,
+      currencyId: priceCategories.currencyId,
+      currency: currencies.shortName,
+      sortOrder: priceCategories.sortOrder,
+      archivedAt: priceCategories.archivedAt,
+    })
+    .from(priceCategories)
+    .innerJoin(currencies, eq(currencies.id, priceCategories.currencyId))
+    .where(withArchived ? undefined : isNull(priceCategories.archivedAt))
+    .orderBy(asc(priceCategories.sortOrder), asc(priceCategories.name));
 }

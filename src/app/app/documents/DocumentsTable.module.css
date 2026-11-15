@@ -1,0 +1,20 @@
+.draft td {
+  color: var(--mantine-color-dimmed);
+}
+
+.draft td:first-child {
+  box-shadow: inset 3px 0 0 var(--mantine-color-yellow-5);
+}
+
+.deleted td {
+  color: var(--mantine-color-dimmed);
+  text-decoration: line-through;
+}
+
+.comment {
+  display: block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -54,7 +54,8 @@ export const documents = pgTable(
     type: documentType().notNull(),
     /** Text, so numbers from 1C keep their prefix and leading zeros. */
     number: text().notNull(),
-    date: timestamp({ withTimezone: true }).notNull(),
+    /** Empty only in a draft, for example a reserve that waits for its sale. */
+    date: timestamp({ withTimezone: true }),
     /** Orders documents with the same date: the one created earlier goes first. */
     seq: bigint({ mode: "number" }).notNull().generatedByDefaultAsIdentity(),
     status: documentStatus().notNull().default("draft"),
@@ -123,6 +124,7 @@ export const documents = pgTable(
       "documents_base_document_check",
       sql`${t.baseDocumentId} IS NOT NULL OR NOT ${typeIn(["customer_return", "supplier_return"])}`,
     ),
+    check("documents_date_check", sql`${t.status} <> 'posted' OR ${t.date} IS NOT NULL`),
     check(
       "documents_total_check",
       sql`CASE WHEN ${typeIn(["customer_payment", "supplier_payment"])} THEN ${t.total} > 0

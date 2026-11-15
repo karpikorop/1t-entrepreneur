@@ -1,5 +1,5 @@
 import type { Tx } from "@/db";
-import { kyivDate } from "@/lib/dates";
+import { localDate } from "@/lib/dates";
 import { Decimal, roundMoney, toMoney } from "@/lib/money";
 import {
   saveCashAccount,
@@ -13,7 +13,7 @@ import {
   setProductPrice,
 } from "@/server/catalogs";
 import { saveSettings } from "@/server/settings";
-import { businessDay } from "./calendar";
+import { SEED_TIME_ZONE, businessDay } from "./calendar";
 import { random } from "./random";
 
 type UnitName = "шт" | "кг" | "уп" | "м";
@@ -133,6 +133,7 @@ export async function createCatalog(tx: Tx): Promise<Catalog> {
     defaultCashAccountId: cashAccountId,
     defaultSalePriceCategoryId: categories.wholesale,
     defaultReleasedById: employees[0],
+    timeZone: SEED_TIME_ZONE,
   });
 
   return { warehouses, cashAccountId, employees, categories, products, defaultCustomer, customers, suppliers };
@@ -151,7 +152,7 @@ async function createProducts(tx: Tx, units: Map<UnitName, string>, categories: 
 
     for (const day of priceChangeDays) {
       if (day > 0) cost = roundMoney(cost.times(1 + random.int(-10, 12) / 100));
-      await setPrices(tx, productId, categories, cost, kyivDate(businessDay(day)));
+      await setPrices(tx, productId, categories, cost, localDate(businessDay(day), SEED_TIME_ZONE));
     }
   }
 

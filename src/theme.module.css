@@ -43,7 +43,9 @@
   margin-bottom: calc(var(--mantine-spacing-xs) / 2);
 }
 
+/** A badge keeps its full label even in a narrow table cell. */
 .badge {
+  min-width: max-content;
   text-transform: none;
   font-weight: var(--mantine-font-weight-medium);
 }

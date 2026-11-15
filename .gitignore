@@ -53,3 +53,6 @@ next-env.d.ts
 /CLAUDE.md
 /AGENTS.md
 /.claude/
+
+# Local plans (not for git)
+/.docs/

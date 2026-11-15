@@ -6,7 +6,7 @@ import { Decimal, lineAmount, toDecimal, toMoney, toQuantity } from "@/lib/money
 import { BatchPool, customerReturnPortions, splitByPortions, type BatchPortion } from "./batches";
 import { PostingError } from "./errors";
 import { batchDocumentTypes } from "./movements";
-import { documentsFrom, type Point } from "./points";
+import { documentsFrom, postingDate, type Point } from "./points";
 
 /** One line of a posted document that changes batches. */
 interface BatchEvent {
@@ -149,7 +149,7 @@ class BatchReplay {
         documentId: document.id,
         documentLineId: line.id,
         productId: line.productId,
-        date: document.date,
+        date: postingDate(document),
         batchLineId: portion.batchLineId,
         quantity: toQuantity(portion.quantity.times(sign)),
         cost: toMoney(portion.cost.times(sign)),

@@ -16,7 +16,8 @@
   "frame": {
     "collapse": "Згорнути меню",
     "expand": "Розгорнути меню",
-    "toggleTheme": "Змінити тему"
+    "toggleTheme": "Змінити тему",
+    "noRecords": "Записів немає"
   },
   "auth": {
     "email": "Email",
@@ -94,10 +95,14 @@
   "cabinet": {
     "nav": {
       "home": "Головна",
-      "settings": "Налаштування"
+      "settings": "Налаштування",
+      "documents": "Документи",
+      "catalogs": "Довідники"
     },
     "home": {
-      "title": "Кабінет"
+      "title": "Кабінет",
+      "setupTitle": "Фірму ще не налаштовано",
+      "setupText": "Документи й довідники відкриються, коли в налаштуваннях фірми буде вказано часовий пояс."
     },
     "impersonating": "Ви в кабінеті користувача {name}",
     "stopImpersonating": "Повернутися в адмінку",
@@ -129,6 +134,231 @@
     "verifyEmail": {
       "subject": "Підтвердіть email",
       "text": "Щоб підтвердити цей email, відкрийте посилання: {url}"
+    }
+  },
+  "documents": {
+    "types": {
+      "sale": "Видаткова накладна",
+      "purchase": "Прихідна накладна",
+      "customer_return": "Повернення від покупця",
+      "supplier_return": "Повернення постачальнику",
+      "customer_payment": "Оплата від покупця",
+      "supplier_payment": "Оплата постачальнику",
+      "transfer": "Переміщення",
+      "cash_adjustment": "Коригування каси",
+      "write_off": "Списання",
+      "surplus": "Оприбуткування",
+      "opening_stock": "Початкові залишки товару",
+      "opening_debt": "Початковий борг"
+    },
+    "shortTypes": {
+      "sale": "Видаткова",
+      "purchase": "Прихідна",
+      "customer_return": "Повернення",
+      "supplier_return": "Повернення",
+      "customer_payment": "Надходження",
+      "supplier_payment": "Виплата",
+      "transfer": "Переміщення",
+      "cash_adjustment": "Коригування",
+      "write_off": "Списання",
+      "surplus": "Оприбуткування",
+      "opening_stock": "Залишки",
+      "opening_debt": "Борг"
+    },
+    "status": {
+      "draft": "Чернетка",
+      "reserve": "Резерв",
+      "posted": "Проведено",
+      "deleted": "Видалено"
+    },
+    "groups": {
+      "sales": "Продажі",
+      "purchases": "Закупівлі",
+      "cash": "Каса",
+      "stock": "Склад",
+      "opening": "Початкові залишки"
+    },
+    "sections": {
+      "all": "Усі документи",
+      "sales": "Продажі",
+      "purchases": "Закупівлі",
+      "cash": "Каса",
+      "stock": "Склад"
+    },
+    "noDate": "без дати"
+  },
+  "documentList": {
+    "count": "{count, plural, one {# документ} few {# документи} many {# документів} other {# документа}}",
+    "period": "Період",
+    "allTime": "Увесь час",
+    "quickPeriod": "Швидкий період:",
+    "today": "Сьогодні",
+    "thisMonth": "Цей місяць",
+    "lastMonth": "Минулий",
+    "year": "Рік",
+    "types": "Види",
+    "allTypes": "Усі види",
+    "counterparty": {
+      "any": "Контрагент",
+      "customer": "Покупець",
+      "supplier": "Постачальник"
+    },
+    "allCounterparties": {
+      "any": "Усі контрагенти",
+      "customer": "Усі покупці",
+      "supplier": "Усі постачальники"
+    },
+    "warehouse": "Склад",
+    "allWarehouses": "Усі склади",
+    "search": "Пошук",
+    "searchPlaceholder": "Номер або коментар",
+    "statusAll": "Усі",
+    "statusPosted": "Проведені",
+    "statusDraft": "Чернетки і резерви",
+    "showDeleted": "Показати видалені",
+    "columns": {
+      "date": "Дата",
+      "number": "Номер",
+      "type": "Вид",
+      "counterparty": "Контрагент",
+      "warehouse": "Склад",
+      "total": "Сума",
+      "status": "Статус",
+      "comment": "Коментар"
+    },
+    "empty": "Документів за цей період немає",
+    "emptyAllTime": "Документів немає",
+    "pagination": "{from}–{to} з {total}"
+  },
+  "document": {
+    "title": "{type} № {number}",
+    "dated": "від {date}",
+    "deletedNotice": "Документ видалено, рухів немає",
+    "fields": {
+      "customer": "Покупець",
+      "supplier": "Постачальник",
+      "counterparty": "Контрагент",
+      "warehouse": "Склад",
+      "fromWarehouse": "Зі складу",
+      "toWarehouse": "На склад",
+      "priceCategory": "Категорія цін",
+      "releasedBy": "Відпустив",
+      "paymentDueDate": "Оплатити до",
+      "externalNumber": "Зовнішній номер",
+      "base": "Основа",
+      "cashAccount": "Каса",
+      "comment": "Коментар",
+      "createdAt": "Створено",
+      "postedAt": "Проведено",
+      "debt": "Борг"
+    },
+    "debtSign": {
+      "positive": "нам винні",
+      "negative": "ми винні"
+    },
+    "summary": {
+      "total": "Сума",
+      "returned": "Повернено",
+      "paid": "Оплачено",
+      "unpaid": "Не оплачено",
+      "weOwe": "Ми винні",
+      "owedToUs": "Нам винні",
+      "cost": "Собівартість",
+      "profit": "Прибуток",
+      "overdue": "прострочено {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+    },
+    "lines": {
+      "no": "№",
+      "product": "Товар",
+      "unit": "Од.",
+      "quantity": "Кількість",
+      "price": "Ціна",
+      "amount": "Сума",
+      "cost": "Собівартість",
+      "total": "Разом"
+    },
+    "tabs": {
+      "related": "Пов'язані документи",
+      "movements": "Рухи"
+    },
+    "related": {
+      "link": "Зв'язок",
+      "document": "Документ",
+      "date": "Дата",
+      "total": "Сума",
+      "status": "Статус",
+      "base": "Основа",
+      "dependent": "На основі цього",
+      "empty": "Пов'язаних документів немає"
+    },
+    "movements": {
+      "stock": "Товар",
+      "batches": "Партії",
+      "debts": "Борги",
+      "cash": "Гроші",
+      "warehouse": "Склад",
+      "product": "Товар",
+      "quantity": "Кількість",
+      "batch": "Партія",
+      "cost": "Собівартість",
+      "revenue": "Виручка",
+      "counterparty": "Контрагент",
+      "debtDocument": "Документ боргу",
+      "amount": "Сума",
+      "cashAccount": "Каса",
+      "empty": "Рухів немає"
+    }
+  },
+  "catalogs": {
+    "nav": {
+      "products": "Товари",
+      "counterparties": "Контрагенти",
+      "other": "Склади, каси, інше"
+    },
+    "search": "Пошук",
+    "showArchived": "Показати архівні",
+    "archived": "Архів",
+    "empty": "Записів немає",
+    "products": {
+      "title": "Товари",
+      "searchPlaceholder": "Назва товару",
+      "name": "Назва",
+      "unit": "Од.",
+      "comment": "Коментар"
+    },
+    "counterparties": {
+      "title": "Контрагенти",
+      "searchPlaceholder": "Назва або телефон",
+      "name": "Назва",
+      "kind": "Вид",
+      "organization": "Юрособа",
+      "person": "Фізособа",
+      "roles": "Ролі",
+      "customer": "Покупець",
+      "supplier": "Постачальник",
+      "phone": "Телефон",
+      "priceCategory": "Категорія цін",
+      "creditDays": "Днів відстрочки"
+    },
+    "other": {
+      "title": "Склади, каси, інше",
+      "tabs": {
+        "warehouses": "Склади",
+        "cashAccounts": "Каси",
+        "employees": "Співробітники",
+        "priceCategories": "Категорії цін",
+        "units": "Одиниці",
+        "currencies": "Валюти"
+      },
+      "name": "Назва",
+      "comment": "Коментар",
+      "currency": "Валюта",
+      "payment": "Оплата",
+      "cash": "Готівка",
+      "cashless": "Безготівкова",
+      "sortOrder": "Порядок",
+      "code": "Код",
+      "shortName": "Скорочення"
     }
   }
 }

@@ -1,10 +1,10 @@
 import type { Tx } from "@/db";
-import { kyivDate } from "@/lib/dates";
+import { localDate } from "@/lib/dates";
 import { Decimal, roundMoney, toDecimal, toMoney, toPrice } from "@/lib/money";
 import { stockBalances } from "@/server/balances";
 import { pricesOnDate } from "@/server/catalogs";
 import { prepareBasedOn, saveDocument, unpaidAmount, type DocumentInput } from "@/server/documents";
-import { SEED_DAYS, at, isLastDayOfMonth } from "./calendar";
+import { SEED_DAYS, SEED_TIME_ZONE, at, isLastDayOfMonth } from "./calendar";
 import type { Catalog } from "./catalog";
 import { random } from "./random";
 
@@ -83,7 +83,11 @@ export class DocumentSeeder {
     quantity: (productId: string) => number,
     priceFactor = 1,
   ): Promise<SeedLine[]> {
-    const prices = await pricesOnDate(this.tx, { priceCategoryId, date: kyivDate(date), productIds });
+    const prices = await pricesOnDate(this.tx, {
+      priceCategoryId,
+      date: localDate(date, SEED_TIME_ZONE),
+      productIds,
+    });
 
     return productIds.map((productId) => ({
       productId,
@@ -311,7 +315,7 @@ export class DocumentSeeder {
     });
   }
 
-  /** Two draft sales on the last day: goods reserved for customers. */
+  /** Two draft sales without a date: goods reserved for customers. Prices are taken on the last day. */
   private async reserves(): Promise<void> {
     const date = at(SEED_DAYS - 1, 17);
 
@@ -322,11 +326,10 @@ export class DocumentSeeder {
       await this.save(
         {
           type: "sale",
-          date,
+          date: null,
           counterpartyId: customer.id,
           warehouseId: this.mainWarehouse,
           priceCategoryId: this.catalog.categories.wholesale,
-          comment: "Резерв",
           lines,
         },
         false,

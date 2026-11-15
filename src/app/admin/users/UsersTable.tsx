@@ -41,6 +41,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
   return (
     <>
       <DataTable
+        storeColumnsKey="admin-users"
         minHeight={rows.length ? undefined : 160}
         noRecordsText={t("empty")}
         records={rows}
