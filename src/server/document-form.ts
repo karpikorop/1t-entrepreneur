@@ -1,4 +1,5 @@
-import { and, asc, eq, ilike, isNull } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
 import type { Tx } from "@/db";
 import {
   cashAccounts,
@@ -14,11 +15,17 @@ import {
   type DocumentType,
 } from "@/db/schema";
 import { addDays, localDate, toLocalDateTime } from "@/lib/dates";
-import { type DocumentFormValues, type FormDocumentType, formConfig, isFormDocumentType } from "@/lib/document-form";
+import {
+  type DocumentFormValues,
+  type FormDocumentType,
+  type FormLine,
+  formConfig,
+  isFormDocumentType,
+} from "@/lib/document-form";
 import { toDecimal } from "@/lib/money";
 import { freeStock } from "./balances";
 import { pricesOnDate } from "./catalogs";
-import { prepareBasedOn } from "./documents";
+import { type DocumentInput, prepareBasedOn } from "./documents";
 import { containing } from "./search";
 import { getSettings } from "./settings";
 
@@ -122,9 +129,36 @@ async function loadBase(tx: Tx, baseId: string | null): Promise<BaseDocument | n
   return base ?? null;
 }
 
+/** Lines taken from a base document, with the names the form shows. */
+async function basedLines(tx: Tx, lines: DocumentInput["lines"] = []): Promise<FormLine[]> {
+  if (lines.length === 0) return [];
+
+  const rows = await tx
+    .select({ id: products.id, name: products.name, unitName: units.name })
+    .from(products)
+    .innerJoin(units, eq(units.id, products.unitId))
+    .where(
+      inArray(
+        products.id,
+        lines.map((line) => line.productId),
+      ),
+    );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+
+  return lines.map((line) => ({
+    key: randomUUID(),
+    productId: line.productId,
+    productName: byId.get(line.productId)?.name ?? "",
+    unitName: byId.get(line.productId)?.unitName ?? "",
+    quantity: toDecimal(line.quantity).toString(),
+    price: toDecimal(line.price ?? "0").toString(),
+  }));
+}
+
 /**
  * Values of a new document: the current time and the organization's defaults.
- * With `baseId` the document pays that invoice, so it takes the counterparty and the unpaid amount from it.
+ * With `baseId` the document is based on that invoice: a payment takes the unpaid amount from it,
+ * a return takes the goods that are left to return.
  */
 export async function newDocumentValues(
   tx: Tx,
@@ -158,7 +192,8 @@ export async function newDocumentValues(
     values: {
       date: toLocalDateTime(now, timeZone),
       counterpartyId,
-      warehouseId: ifShown("warehouse", settings?.defaultWarehouseId),
+      warehouseId: ifShown("warehouse", based?.warehouseId ?? settings?.defaultWarehouseId),
+      targetWarehouseId: null,
       cashAccountId: ifShown("cashAccount", settings?.defaultCashAccountId),
       priceCategoryId: ifShown("priceCategory", type === "sale" ? salePriceCategoryId : null),
       releasedById: ifShown("releasedBy", settings?.defaultReleasedById),
@@ -166,8 +201,9 @@ export async function newDocumentValues(
       paymentDueDate: customer?.creditDays ? addDays(localDate(now, timeZone), customer.creditDays) : null,
       externalNumber: "",
       total: based?.total ?? "",
+      negative: false,
       comment: "",
-      lines: [],
+      lines: await basedLines(tx, based?.lines),
     },
     base: await loadBase(tx, baseId),
   };
@@ -213,13 +249,15 @@ export async function editDocumentValues(
       date: document.date && toLocalDateTime(document.date, timeZone),
       counterpartyId: document.counterpartyId,
       warehouseId: document.warehouseId,
+      targetWarehouseId: document.targetWarehouseId,
       cashAccountId: document.cashAccountId,
       priceCategoryId: document.priceCategoryId,
       releasedById: document.releasedById,
       baseDocumentId: document.baseDocumentId,
       paymentDueDate: document.paymentDueDate,
       externalNumber: document.externalNumber ?? "",
-      total: document.total,
+      total: toDecimal(document.total).abs().toString(),
+      negative: toDecimal(document.total).isNegative(),
       comment: document.comment ?? "",
       lines: lines.map((line) => ({
         ...line,

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { type Tx, withOrganization } from "@/db";
-import { isFormDocumentType, requiredValueKeys } from "@/lib/document-form";
+import { formConfig, isFormDocumentType, requiredValueKeys } from "@/lib/document-form";
 import { toDecimal } from "@/lib/money";
 import { requireOrganization } from "@/lib/session";
 import { type DocumentActionError, describePostingError } from "@/server/document-errors";
@@ -38,8 +38,17 @@ function invalidField(input: z.output<typeof documentInput>): string | null {
   const missing = requiredValueKeys(input.type).find((key) => !input[key]);
   if (missing) return missing;
 
-  const needsTotal = requiredValueKeys(input.type).includes("total");
-  return needsTotal && !toDecimal(input.total ?? "0").gt(0) ? "total" : null;
+  if (input.targetWarehouseId && input.targetWarehouseId === input.warehouseId) {
+    return "targetWarehouseId";
+  }
+
+  if (!requiredValueKeys(input.type).includes("total")) {
+    return null;
+  }
+
+  const total = toDecimal(input.total ?? "0");
+  const isValid = formConfig(input.type).sign ? !total.isZero() : total.gt(0);
+  return isValid ? null : "total";
 }
 
 export async function saveDocumentAction(

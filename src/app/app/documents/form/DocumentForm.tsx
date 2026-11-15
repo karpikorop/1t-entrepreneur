@@ -4,7 +4,9 @@ import {
   Anchor,
   Button,
   Group,
+  Input,
   Paper,
+  SegmentedControl,
   Select,
   SimpleGrid,
   Stack,
@@ -68,13 +70,19 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
   const [saving, setSaving] = useState<"save" | "post" | null>(null);
   const [error, setError] = useState<DocumentActionError | null>(null);
 
+  let initialLines = config.lines ? initialValues.lines : [];
+  if (config.lines && !config.basedOnly) initialLines = withEmptyLine(initialLines);
+
   const form = useForm<DocumentFormValues>({
-    initialValues: { ...initialValues, lines: config.hasLines ? withEmptyLine(initialValues.lines) : [] },
+    initialValues: { ...initialValues, lines: initialLines },
     validate: (values) => {
       const errors: FormErrors = {};
 
       for (const key of requiredValueKeys(type)) {
         if (!values[key]) errors[key] = tv("required");
+      }
+      if (values.targetWarehouseId && values.targetWarehouseId === values.warehouseId) {
+        errors.targetWarehouseId = t("sameWarehouse");
       }
       if (config.fields.includes("total") && values.total) {
         if (!isDecimal(values.total)) errors.total = tv("invalidNumber");
@@ -86,7 +94,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
 
         if (!isDecimal(line.quantity)) errors[`lines.${index}.quantity`] = tv("invalidNumber");
         else if (!toDecimal(line.quantity).gt(0)) errors[`lines.${index}.quantity`] = tv("positiveNumber");
-        if (!isDecimal(line.price)) errors[`lines.${index}.price`] = tv("invalidNumber");
+        if (config.lines !== "none" && !isDecimal(line.price)) errors[`lines.${index}.price`] = tv("invalidNumber");
       });
 
       return errors;
@@ -106,17 +114,22 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
           date: values.date ? fromLocalDateTime(values.date, timeZone) : null,
           counterpartyId: values.counterpartyId,
           warehouseId: values.warehouseId,
+          targetWarehouseId: values.targetWarehouseId,
           cashAccountId: values.cashAccountId,
           priceCategoryId: values.priceCategoryId,
           releasedById: values.releasedById,
           baseDocumentId: values.baseDocumentId,
           paymentDueDate: values.paymentDueDate,
           externalNumber: values.externalNumber,
-          total: config.hasLines ? undefined : values.total,
+          total: config.lines ? undefined : `${values.negative ? "-" : ""}${values.total}`,
           comment: values.comment,
-          lines: values.lines.flatMap((line) =>
-            line.productId ? { productId: line.productId, quantity: line.quantity, price: line.price } : [],
-          ),
+          lines: values.lines.flatMap((line) => {
+            if (!line.productId) return [];
+
+            const { productId, quantity, price } = line;
+            if (config.lines === "none") return { productId, quantity };
+            return config.lines === "cost" ? { productId, quantity, unitCost: price } : { productId, quantity, price };
+          }),
         },
         { documentId: saved?.id, post },
       );
@@ -187,14 +200,15 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
       .filter((item) => !item.hidden || item.id === initialValues[key])
       .map((item) => ({ value: item.id, label: item.name }));
 
-  const ofRole = options.counterparties.filter((counterparty) =>
-    config.counterpartyRole === "customer" ? counterparty.isCustomer : counterparty.isSupplier,
+  const role = config.counterpartyRole ?? "any";
+  const ofRole = options.counterparties.filter(
+    (counterparty) => role === "any" || (role === "customer" ? counterparty.isCustomer : counterparty.isSupplier),
   );
 
   const fieldInput: Record<FormField, ReactNode> = {
     counterparty: (
       <Select
-        label={tf(config.counterpartyRole)}
+        label={tf(role === "any" ? "counterparty" : role)}
         data={choices(ofRole, "counterpartyId")}
         searchable
         withAsterisk
@@ -205,10 +219,18 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
     ),
     warehouse: (
       <Select
-        label={tf("warehouse")}
+        label={tf(config.fields.includes("targetWarehouse") ? "fromWarehouse" : "warehouse")}
         data={choices(options.warehouses, "warehouseId")}
         withAsterisk
         {...form.getInputProps("warehouseId")}
+      />
+    ),
+    targetWarehouse: (
+      <Select
+        label={tf("toWarehouse")}
+        data={choices(options.warehouses, "targetWarehouseId")}
+        withAsterisk
+        {...form.getInputProps("targetWarehouseId")}
       />
     ),
     cashAccount: (
@@ -281,6 +303,19 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
               {...form.getInputProps("date")}
               onChange={onDateChange}
             />
+            {config.sign && (
+              <Input.Wrapper label={t(`sign.${config.sign}.label`)}>
+                <SegmentedControl
+                  fullWidth
+                  data={[
+                    { value: "positive", label: t(`sign.${config.sign}.positive`) },
+                    { value: "negative", label: t(`sign.${config.sign}.negative`) },
+                  ]}
+                  value={values.negative ? "negative" : "positive"}
+                  onChange={(value) => form.setFieldValue("negative", value === "negative")}
+                />
+              </Input.Wrapper>
+            )}
             {config.fields.map((field) => (
               <div key={field}>{fieldInput[field]}</div>
             ))}
@@ -301,9 +336,11 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
         </Stack>
       </Paper>
 
-      {config.hasLines && (
+      {config.lines && (
         <LinesEditor
           form={form}
+          value={config.lines}
+          fixed={config.basedOnly === true}
           searchProducts={(query) =>
             searchProductsAction({
               query,

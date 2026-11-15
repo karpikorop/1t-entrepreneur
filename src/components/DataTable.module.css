@@ -1,0 +1,4 @@
+/* Saved column widths give the table a fixed width. On a wider screen it still fills its container. */
+.table {
+  min-width: 100%;
+}
