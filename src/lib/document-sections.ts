@@ -91,3 +91,16 @@ export function documentHref(documentId: string, back: string | null): string {
   const href = `${documentSections.all.href}/${documentId}`;
   return back ? `${href}?back=${encodeURIComponent(back)}` : href;
 }
+
+/** The form of a new document. With `base` the document is based on that invoice. */
+export function newDocumentHref(type: DocumentType, options: { base?: string; back: string | null }): string {
+  const params = new URLSearchParams({ type });
+  if (options.base) params.set("base", options.base);
+  if (options.back) params.set("back", options.back);
+  return `${documentSections.all.href}/new?${params}`;
+}
+
+export function editDocumentHref(documentId: string, back: string | null): string {
+  const href = `${documentSections.all.href}/${documentId}/edit`;
+  return back ? `${href}?back=${encodeURIComponent(back)}` : href;
+}

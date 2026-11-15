@@ -12,6 +12,7 @@ import { daysBetween, formatCalendarDate, formatDateTime } from "@/lib/dates";
 import { documentHref, documentSections } from "@/lib/document-sections";
 import { toDecimal } from "@/lib/money";
 import type { DocumentView } from "@/server/document-view";
+import { DocumentActions } from "./DocumentActions";
 
 type Field =
   | "customer"
@@ -30,7 +31,7 @@ type Field =
 /** Header fields of each document type, in the order they are shown. */
 const fieldsByType: Record<DocumentType, Field[]> = {
   sale: ["customer", "warehouse", "priceCategory", "releasedBy", "paymentDueDate"],
-  purchase: ["supplier", "warehouse", "externalNumber", "paymentDueDate"],
+  purchase: ["supplier", "warehouse", "priceCategory", "externalNumber", "paymentDueDate"],
   customer_return: ["counterparty", "warehouse", "base"],
   supplier_return: ["counterparty", "warehouse", "base"],
   customer_payment: ["counterparty", "cashAccount", "base"],
@@ -115,6 +116,8 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
         </Title>
         <DocumentStatusBadge type={document.type} status={document.status} />
       </Group>
+
+      <DocumentActions view={view} back={back} />
 
       {document.status === "deleted" && <Alert color="yellow">{t("deletedNotice")}</Alert>}
 

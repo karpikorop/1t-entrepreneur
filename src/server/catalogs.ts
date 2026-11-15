@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, lte } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Tx } from "@/db";
 import {
@@ -267,6 +268,8 @@ export async function listProducts(
   };
 }
 
+const supplierPriceCategories = alias(priceCategories, "supplier_price_categories");
+
 export async function listCounterparties(tx: Tx) {
   return tx
     .select({
@@ -276,12 +279,14 @@ export async function listCounterparties(tx: Tx) {
       isCustomer: counterparties.isCustomer,
       isSupplier: counterparties.isSupplier,
       phone: counterparties.phone,
-      priceCategoryName: priceCategories.name,
+      customerPriceCategoryName: priceCategories.name,
+      supplierPriceCategoryName: supplierPriceCategories.name,
       creditDays: counterparties.creditDays,
       archivedAt: counterparties.archivedAt,
     })
     .from(counterparties)
     .leftJoin(priceCategories, eq(priceCategories.id, counterparties.customerPriceCategoryId))
+    .leftJoin(supplierPriceCategories, eq(supplierPriceCategories.id, counterparties.supplierPriceCategoryId))
     .orderBy(asc(counterparties.name));
 }
 

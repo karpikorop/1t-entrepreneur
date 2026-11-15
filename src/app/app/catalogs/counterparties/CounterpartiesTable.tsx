@@ -83,7 +83,14 @@ export function CounterpartiesTable({ rows }: { rows: CounterpartyRow[] }) {
             ),
           },
           { accessor: "phone", title: t("counterparties.phone") },
-          { accessor: "priceCategoryName", title: t("counterparties.priceCategory") },
+          {
+            accessor: "priceCategory",
+            title: t("counterparties.priceCategory"),
+            render: (row) =>
+              [row.isCustomer && row.customerPriceCategoryName, row.isSupplier && row.supplierPriceCategoryName]
+                .filter(Boolean)
+                .join(" / "),
+          },
           { accessor: "creditDays", title: t("counterparties.creditDays"), textAlign: "right" },
         ]}
       />
