@@ -10,6 +10,8 @@ export const typeGroup: Record<DocumentType, TypeGroup> = {
   supplier_return: "purchases",
   customer_payment: "cash",
   supplier_payment: "cash",
+  customer_refund: "cash",
+  supplier_refund: "cash",
   cash_adjustment: "cash",
   transfer: "stock",
   write_off: "stock",
@@ -60,7 +62,7 @@ export const documentSections: Record<SectionKey, DocumentSection> = {
   cash: {
     key: "cash",
     href: "/app/documents/cash",
-    types: ["customer_payment", "supplier_payment", "cash_adjustment"],
+    types: ["customer_payment", "supplier_payment", "customer_refund", "supplier_refund", "cash_adjustment"],
     counterpartyRole: "any",
     hasWarehouse: false,
   },

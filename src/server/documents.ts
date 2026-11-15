@@ -206,7 +206,9 @@ async function updateDocument(
 }
 
 async function insertLines(tx: Tx, documentId: string, lines: PostingLine[]): Promise<void> {
-  if (lines.length === 0) return;
+  if (!lines.length) {
+    return;
+  }
   await tx.insert(documentLines).values(lines.map((line) => ({ ...line, documentId })));
 }
 
@@ -236,7 +238,7 @@ export async function unpaidAmount(tx: Tx, invoiceId: string): Promise<string> {
   return toMoney(row?.amount ?? "0");
 }
 
-/** Fills a new document from a posted invoice: a payment of what is left to pay, or a return of its goods. */
+/** Fills a new document from a posted invoice: a payment of what is left to pay, a refund of what was paid over, or a return of its goods. */
 export async function prepareBasedOn(tx: Tx, baseId: string, type: DocumentType): Promise<DocumentInput> {
   const { document: base, lines } = await loadDocument(tx, baseId);
   if (base.status !== "posted" || baseDocumentType[type] !== base.type) {
@@ -245,10 +247,10 @@ export async function prepareBasedOn(tx: Tx, baseId: string, type: DocumentType)
 
   const common = { type, date: new Date(), counterpartyId: base.counterpartyId, baseDocumentId: base.id };
 
-  if (type === "customer_payment" || type === "supplier_payment") {
+  if (!lineDocumentTypes.includes(type)) {
     const unpaid = toDecimal(await unpaidAmount(tx, base.id));
-    const toPay = type === "customer_payment" ? unpaid : unpaid.neg();
-    return { ...common, total: toMoney(Decimal.max(toPay, 0)) };
+    const amount = type === "customer_payment" || type === "supplier_refund" ? unpaid : unpaid.neg();
+    return { ...common, total: toMoney(Decimal.max(amount, 0)) };
   }
 
   const returned = await returnedQuantities(tx, base.id, type);

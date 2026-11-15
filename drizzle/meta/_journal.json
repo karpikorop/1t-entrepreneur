@@ -43,6 +43,13 @@
       "when": 1794772594611,
       "tag": "0005_allow_negative_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794776058322,
+      "tag": "0006_refund_documents",
+      "breakpoints": true
     }
   ]
 }

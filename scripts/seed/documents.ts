@@ -264,7 +264,7 @@ export class DocumentSeeder {
     });
   }
 
-  /** One unit of an early sale comes back. */
+  /** One unit of an early sale comes back. The sale is paid first, so the customer gets the money back. */
   private async customerReturn(day: number): Promise<void> {
     const sale = this.sales.find((item) => item.day < 30 && item.counterpartyId !== this.catalog.defaultCustomer);
     if (!sale) return;
@@ -273,10 +273,15 @@ export class DocumentSeeder {
     const [line] = input.lines ?? [];
     if (!line) return;
 
+    await this.pay(sale.id, at(day, 11), 1);
     await this.save({ ...input, date: at(day, 12), comment: "Брак", lines: [{ ...line, quantity: "1" }] });
+    await this.refund(sale.id, "customer_refund", at(day, 13));
   }
 
-  /** One unit of the latest purchase goes back to the supplier. Its batch is the least likely to be sold. */
+  /**
+   * One unit of the latest purchase goes back to the supplier. Its batch is the least likely to be sold.
+   * The purchase is paid first, so the supplier gives the money back.
+   */
   private async supplierReturn(day: number): Promise<void> {
     const purchase = this.purchases.findLast((item) => item.day < 40 && item.warehouseId === this.mainWarehouse);
     if (!purchase) return;
@@ -286,7 +291,19 @@ export class DocumentSeeder {
     const line = (input.lines ?? []).find((item) => stock.get(item.productId)?.gte(1));
     if (!line) return;
 
+    await this.pay(purchase.id, at(day, 11), 1);
     await this.save({ ...input, date: at(day, 12), lines: [{ ...line, quantity: "1" }] });
+    await this.refund(purchase.id, "supplier_refund", at(day, 13));
+  }
+
+  /** Gives back what was paid over an invoice. */
+  private async refund(invoiceId: string, type: "customer_refund" | "supplier_refund", date: Date): Promise<void> {
+    const input = await prepareBasedOn(this.tx, invoiceId, type);
+    if (toDecimal(input.total ?? "0").lte(0)) {
+      return;
+    }
+
+    await this.save({ ...input, date, cashAccountId: this.catalog.cashAccountId });
   }
 
   private async writeOff(day: number): Promise<void> {

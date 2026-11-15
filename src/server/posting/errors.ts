@@ -8,6 +8,7 @@ export type PostingErrorCode =
   | "NEGATIVE_CASH"
   | "BATCH_SHORTAGE"
   | "RETURN_EXCEEDS_BASE"
+  | "REFUND_EXCEEDS_OVERPAYMENT"
   | "SETTINGS_LOCKED"
   | "SETTINGS_MISSING";
 
@@ -30,6 +31,8 @@ export interface PostingErrorDetails {
   /** Posted documents based on this one that the change would break. */
   dependentIds?: string[];
   field?: string;
+  /** The largest amount the document may have. */
+  amount?: string;
 }
 
 /** A document or setting cannot be saved or posted. `code` is shown to the user as translated text. */

@@ -36,6 +36,8 @@ const fieldsByType: Record<DocumentType, Field[]> = {
   supplier_return: ["counterparty", "warehouse", "base"],
   customer_payment: ["counterparty", "cashAccount", "base"],
   supplier_payment: ["counterparty", "cashAccount", "base"],
+  customer_refund: ["counterparty", "cashAccount", "base"],
+  supplier_refund: ["counterparty", "cashAccount", "base"],
   transfer: ["fromWarehouse", "toWarehouse"],
   write_off: ["warehouse"],
   surplus: ["warehouse"],
@@ -165,6 +167,11 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
                 <Value label={t("summary.paid")}>
                   <Amount value={payment.paid} />
                 </Value>
+                {toDecimal(payment.refunded).gt(0) && (
+                  <Value label={t("summary.refunded")}>
+                    <Amount value={payment.refunded} />
+                  </Value>
+                )}
                 <Value label={t("summary.unpaid")}>
                   <Amount value={payment.unpaid} c={toDecimal(payment.unpaid).gt(0) ? "red" : undefined} />
                   {overdueDays > 0 && (

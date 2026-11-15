@@ -58,7 +58,10 @@ export async function saveDocumentAction(
   return change(async (tx, userId) => {
     const parsed = documentInput.safeParse(input);
     const field = parsed.success ? invalidField(parsed.data) : String(parsed.error.issues[0]?.path[0] ?? "");
-    if (field !== null) throw new PostingError("INVALID_DOCUMENT", { field });
+
+    if (field != null) {
+      throw new PostingError("INVALID_DOCUMENT", { field });
+    }
 
     const saved = await saveDocument(tx, input, {
       documentId: options.documentId ? documentId.parse(options.documentId) : undefined,
@@ -100,8 +103,11 @@ const productSearch = z.object({
 
 export async function searchProductsAction(search: ProductSearch): Promise<ProductOption[]> {
   const { organizationId } = await requireOrganization();
+
   const parsed = productSearch.safeParse(search);
-  if (!parsed.success) return [];
+  if (!parsed.success) {
+    return [];
+  }
 
   return withOrganization(organizationId, async (tx) => searchProducts(tx, parsed.data, await getTimeZone(tx)));
 }

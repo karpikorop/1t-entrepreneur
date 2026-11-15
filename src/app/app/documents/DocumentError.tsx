@@ -17,7 +17,7 @@ export function DocumentError({ error }: { error: DocumentActionError }) {
   const text =
     error.code === "INVALID_DOCUMENT" && (field === "date" || field === "lines")
       ? t(`fields.${field}`)
-      : t(error.code, { product: error.productName ?? "" });
+      : t(error.code, { product: error.productName ?? "", amount: formatMoney(error.amount ?? "0") });
 
   return (
     <Alert color="red">

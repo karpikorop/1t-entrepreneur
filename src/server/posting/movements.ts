@@ -70,7 +70,12 @@ export const baseDocumentType: Partial<Record<DocumentType, DocumentType>> = {
   supplier_return: "purchase",
   customer_payment: "sale",
   supplier_payment: "purchase",
+  customer_refund: "sale",
+  supplier_refund: "purchase",
 };
+
+/** Documents that give back money paid over an invoice. */
+export const refundDocumentTypes: readonly DocumentType[] = ["customer_refund", "supplier_refund"];
 
 const stockSign: Partial<Record<DocumentType, 1 | -1>> = {
   purchase: 1,
@@ -90,12 +95,16 @@ const debtRule: Partial<Record<DocumentType, { sign: 1 | -1; invoice: "self" | "
   supplier_return: { sign: 1, invoice: "base" },
   customer_payment: { sign: -1, invoice: "base" },
   supplier_payment: { sign: 1, invoice: "base" },
+  customer_refund: { sign: 1, invoice: "base" },
+  supplier_refund: { sign: -1, invoice: "base" },
   opening_debt: { sign: 1, invoice: "self" },
 };
 
 const cashSign: Partial<Record<DocumentType, 1 | -1>> = {
   customer_payment: 1,
   supplier_payment: -1,
+  customer_refund: -1,
+  supplier_refund: 1,
   cash_adjustment: 1,
 };
 
