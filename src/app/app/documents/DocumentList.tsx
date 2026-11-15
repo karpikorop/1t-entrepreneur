@@ -2,7 +2,7 @@ import { Group, Stack, Text, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
 import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
-import { isFormDocumentType } from "@/lib/document-form";
+import { formConfig, isFormDocumentType } from "@/lib/document-form";
 import { documentSections, type SectionKey } from "@/lib/document-sections";
 import type { SearchParams } from "@/lib/list-params";
 import { requireOrganization } from "@/lib/session";
@@ -51,7 +51,7 @@ export async function DocumentList({ sectionKey, searchParams }: DocumentListPro
           <Text c="dimmed">{tl("count", { count: total })}</Text>
         </Group>
         <CreateDocumentButton
-          types={section.types.filter(isFormDocumentType)}
+          types={section.types.filter(isFormDocumentType).filter((type) => !formConfig(type).basedOnly)}
           back={documentListHref(section, filter)}
         />
       </Group>

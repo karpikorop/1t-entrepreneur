@@ -18,8 +18,9 @@ import {
   type DocumentStatus,
   type DocumentType,
 } from "@/db/schema";
+import { returnTypeOf } from "@/lib/document-form";
 import { Decimal, lineAmount, toDecimal, toMoney } from "@/lib/money";
-import { unpaidAmount } from "./documents";
+import { prepareBasedOn, unpaidAmount } from "./documents";
 import { manualCostTypes } from "./posting/movements";
 
 export interface DocumentRef {
@@ -78,6 +79,8 @@ export interface DocumentView {
   dependents: DocumentRef[];
   /** Only for a posted invoice. */
   payment: { paid: string; returned: string; unpaid: string; overpaid: string } | null;
+  /** A posted invoice still has goods that were not returned. */
+  canReturn: boolean;
   /** Only for a posted sale. */
   profit: { cost: string; profit: string } | null;
   /** Only for a posted document. */
@@ -130,6 +133,8 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
   const { baseDocumentId, ...header } = document;
   const posted = document.status === "posted";
   const movements = posted ? await loadMovements(tx, documentId) : null;
+  const returnType = posted ? returnTypeOf[document.type] : undefined;
+  const leftToReturn = returnType ? await prepareBasedOn(tx, documentId, returnType) : null;
 
   return {
     document: header,
@@ -142,6 +147,7 @@ export async function getDocumentView(tx: Tx, documentId: string): Promise<Docum
       .orderBy(asc(documents.date), asc(documents.seq)),
     payment:
       posted && (document.type === "sale" || document.type === "purchase") ? await loadPayment(tx, document) : null,
+    canReturn: (leftToReturn?.lines ?? []).length > 0,
     profit: movements && document.type === "sale" ? saleProfit(movements.batches) : null,
     movements,
   };

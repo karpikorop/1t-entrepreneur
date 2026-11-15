@@ -6,7 +6,7 @@ import { randomId } from "@mantine/hooks";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/Amount";
-import type { DocumentFormValues, FormLine } from "@/lib/document-form";
+import type { DocumentFormValues, FormLine, LineValue } from "@/lib/document-form";
 import { lineAmount, sum, toDecimal } from "@/lib/money";
 import type { ProductOption } from "@/server/document-form";
 import { isDecimal, toDecimalText } from "./numbers";
@@ -34,10 +34,13 @@ function amountOf(line: FormLine): string | null {
 
 interface LinesEditorProps {
   form: UseFormReturnType<DocumentFormValues>;
+  value: LineValue;
+  /** The goods are set by the base document: no product can be added or replaced. */
+  fixed: boolean;
   searchProducts: (query: string) => Promise<ProductOption[]>;
 }
 
-export function LinesEditor({ form, searchProducts }: LinesEditorProps) {
+export function LinesEditor({ form, value, fixed, searchProducts }: LinesEditorProps) {
   const t = useTranslations("document.lines");
   const tf = useTranslations("documentForm");
   const { lines } = form.getValues();
@@ -55,7 +58,8 @@ export function LinesEditor({ form, searchProducts }: LinesEditorProps) {
   };
 
   const remove = (index: number) => {
-    form.setFieldValue("lines", withEmptyLine(lines.filter((_, i) => i !== index)));
+    const left = lines.filter((_, i) => i !== index);
+    form.setFieldValue("lines", fixed ? left : withEmptyLine(left));
     form.clearErrors();
   };
 
@@ -69,6 +73,7 @@ export function LinesEditor({ form, searchProducts }: LinesEditorProps) {
     };
   };
 
+  const hasAmount = value !== "none";
   const total = sum(lines.flatMap((line) => (line.productId ? (amountOf(line) ?? []) : []))).toString();
 
   return (
@@ -81,12 +86,16 @@ export function LinesEditor({ form, searchProducts }: LinesEditorProps) {
           <Table.Th w={130} ta="right">
             {t("quantity")}
           </Table.Th>
-          <Table.Th w={150} ta="right">
-            {t("price")}
-          </Table.Th>
-          <Table.Th w={130} ta="right">
-            {t("amount")}
-          </Table.Th>
+          {hasAmount && (
+            <>
+              <Table.Th w={150} ta="right">
+                {t(value === "cost" ? "cost" : "price")}
+              </Table.Th>
+              <Table.Th w={130} ta="right">
+                {t("amount")}
+              </Table.Th>
+            </>
+          )}
           <Table.Th w={44} />
         </Table.Tr>
       </Table.Thead>
@@ -103,16 +112,24 @@ export function LinesEditor({ form, searchProducts }: LinesEditorProps) {
                 </Text>
               </Table.Td>
               <Table.Td>
-                <ProductPicker
-                  productName={line.productName}
-                  search={searchProducts}
-                  onPick={(product) => pick(index, product)}
-                />
+                {fixed ? (
+                  line.productName
+                ) : (
+                  <ProductPicker
+                    productName={line.productName}
+                    search={searchProducts}
+                    onPick={(product) => pick(index, product)}
+                  />
+                )}
               </Table.Td>
               <Table.Td>{line.unitName}</Table.Td>
               <Table.Td>{line.productId && <TextInput {...numberProps(index, "quantity")} />}</Table.Td>
-              <Table.Td>{line.productId && <TextInput {...numberProps(index, "price")} />}</Table.Td>
-              <Table.Td ta="right">{amount && <Amount value={amount} />}</Table.Td>
+              {hasAmount && (
+                <>
+                  <Table.Td>{line.productId && <TextInput {...numberProps(index, "price")} />}</Table.Td>
+                  <Table.Td ta="right">{amount && <Amount value={amount} />}</Table.Td>
+                </>
+              )}
               <Table.Td>
                 {line.productId && (
                   <ActionIcon
@@ -131,15 +148,17 @@ export function LinesEditor({ form, searchProducts }: LinesEditorProps) {
         })}
       </Table.Tbody>
 
-      <Table.Tfoot>
-        <Table.Tr>
-          <Table.Th colSpan={5}>{t("total")}</Table.Th>
-          <Table.Th ta="right">
-            <Amount value={total} fw={600} />
-          </Table.Th>
-          <Table.Th />
-        </Table.Tr>
-      </Table.Tfoot>
+      {hasAmount && (
+        <Table.Tfoot>
+          <Table.Tr>
+            <Table.Th colSpan={5}>{t("total")}</Table.Th>
+            <Table.Th ta="right">
+              <Amount value={total} fw={600} />
+            </Table.Th>
+            <Table.Th />
+          </Table.Tr>
+        </Table.Tfoot>
+      )}
     </Table>
   );
 }

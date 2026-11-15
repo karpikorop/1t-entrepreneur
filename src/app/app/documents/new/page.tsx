@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
 import { withOrganization } from "@/db";
-import { isFormDocumentType } from "@/lib/document-form";
+import { formConfig, isFormDocumentType } from "@/lib/document-form";
 import { documentHref, documentSections, safeBackHref } from "@/lib/document-sections";
 import { paramValue } from "@/lib/list-params";
 import { requireOrganization } from "@/lib/session";
@@ -22,6 +22,8 @@ export default async function NewDocumentPage({ searchParams }: PageProps<"/app/
 
   const base = z.uuid().safeParse(paramValue(query, "base"));
   const baseId = base.success ? base.data : null;
+  if (formConfig(type).basedOnly && !baseId) notFound();
+
   const back = safeBackHref(paramValue(query, "back"));
 
   const data = await withOrganization(organizationId, async (tx) => ({

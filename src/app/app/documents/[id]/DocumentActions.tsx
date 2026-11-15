@@ -6,7 +6,7 @@ import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useState } from "react";
 import { LinkButton } from "@/components/LinkButton";
-import { isFormDocumentType, paymentTypeOf } from "@/lib/document-form";
+import { isFormDocumentType, paymentTypeOf, returnTypeOf } from "@/lib/document-form";
 import { editDocumentHref, newDocumentHref } from "@/lib/document-sections";
 import { toDecimal } from "@/lib/money";
 import type { DocumentActionError } from "@/server/document-errors";
@@ -64,6 +64,7 @@ export function DocumentActions({ view, back }: { view: DocumentView; back: stri
   const posted = document.status === "posted";
   const paymentType = paymentTypeOf[document.type];
   const canPay = posted && paymentType && payment && toDecimal(payment.unpaid).gt(0);
+  const returnType = view.canReturn ? returnTypeOf[document.type] : undefined;
   const disabled = running !== null;
 
   return (
@@ -88,6 +89,11 @@ export function DocumentActions({ view, back }: { view: DocumentView; back: stri
         {canPay && (
           <LinkButton href={newDocumentHref(paymentType, { base: document.id, back })} variant="light">
             {t("createPayment")}
+          </LinkButton>
+        )}
+        {returnType && (
+          <LinkButton href={newDocumentHref(returnType, { base: document.id, back })} variant="light">
+            {t("createReturn")}
           </LinkButton>
         )}
         <Button variant="subtle" color="red" loading={running === "delete"} disabled={disabled} onClick={confirmDelete}>
