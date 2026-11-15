@@ -65,13 +65,13 @@ const checks: Check[] = [
         having -coalesce(sum(bm.quantity), 0) <> l.quantity`),
   },
   {
-    name: "Debt of each counterparty equals invoices minus payments and returns",
+    name: "Debt of each counterparty equals invoices minus payments and returns, plus refunds",
     run: (tx) =>
       tx.execute(sql`
         with expected as (
           select counterparty_id, sum(case
-            when type in ('sale', 'supplier_return', 'supplier_payment', 'opening_debt') then total
-            when type in ('purchase', 'customer_return', 'customer_payment') then -total
+            when type in ('sale', 'supplier_return', 'supplier_payment', 'customer_refund', 'opening_debt') then total
+            when type in ('purchase', 'customer_return', 'customer_payment', 'supplier_refund') then -total
             else 0 end) as amount
           from ${documents} where status = 'posted' and counterparty_id is not null group by counterparty_id
         ), actual as (
@@ -83,11 +83,11 @@ const checks: Check[] = [
         where coalesce(expected.amount, 0) <> coalesce(actual.amount, 0)`),
   },
   {
-    name: "Money in each cash account equals payments plus adjustments",
+    name: "Money in each cash account equals payments and adjustments minus refunds",
     run: (tx) =>
       tx.execute(sql`
         with expected as (
-          select cash_account_id, sum(case when type = 'supplier_payment' then -total else total end) as amount
+          select cash_account_id, sum(case when type in ('supplier_payment', 'customer_refund') then -total else total end) as amount
           from ${documents} where status = 'posted' and cash_account_id is not null group by cash_account_id
         ), actual as (
           select cash_account_id, sum(amount) as amount from ${cashMovements} group by cash_account_id

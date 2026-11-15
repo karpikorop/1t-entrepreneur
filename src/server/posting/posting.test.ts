@@ -77,6 +77,16 @@ describe("buildLedgerDrafts", () => {
       debt: ["null 7.00"],
       cash: ["-7.00"],
     });
+    expect(summary(document("customer_refund", "7.00", { warehouseId: null }))).toEqual({
+      stock: [],
+      debt: ["base 7.00"],
+      cash: ["-7.00"],
+    });
+    expect(summary(document("supplier_refund", "7.00", { warehouseId: null, baseDocumentId: null }))).toEqual({
+      stock: [],
+      debt: ["null -7.00"],
+      cash: ["7.00"],
+    });
     expect(summary(document("transfer", "0.00", { targetWarehouseId: "w2" }))).toEqual({
       stock: ["w1 -2.000", "w2 2.000"],
       debt: [],

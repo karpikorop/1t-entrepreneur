@@ -53,6 +53,8 @@ export const documentForms = {
   },
   customer_payment: { counterpartyRole: "customer", fields: ["counterparty", "cashAccount", "total"] },
   supplier_payment: { counterpartyRole: "supplier", fields: ["counterparty", "cashAccount", "total"] },
+  customer_refund: { counterpartyRole: "customer", fields: ["counterparty", "cashAccount", "total"] },
+  supplier_refund: { counterpartyRole: "supplier", fields: ["counterparty", "cashAccount", "total"] },
   cash_adjustment: { fields: ["cashAccount", "total"], sign: "cash" },
   transfer: { fields: ["warehouse", "targetWarehouse"], lines: "none" },
   write_off: { fields: ["warehouse"], lines: "none" },
@@ -71,6 +73,12 @@ export const formConfig = (type: FormDocumentType): DocumentFormConfig => docume
 export const paymentTypeOf: Partial<Record<DocumentType, FormDocumentType>> = {
   sale: "customer_payment",
   purchase: "supplier_payment",
+};
+
+/** The document that gives back money paid over an invoice of this type. */
+export const refundTypeOf: Partial<Record<DocumentType, FormDocumentType>> = {
+  sale: "customer_refund",
+  purchase: "supplier_refund",
 };
 
 /** The document that returns the goods of an invoice of this type. */

@@ -31,6 +31,8 @@ export const documentTypes = [
   "supplier_return",
   "customer_payment",
   "supplier_payment",
+  "customer_refund",
+  "supplier_refund",
   "transfer",
   "cash_adjustment",
   "write_off",
@@ -44,8 +46,8 @@ export const documentType = pgEnum("document_type", documentTypes);
 export const documentStatus = pgEnum("document_status", ["draft", "posted", "deleted"]);
 export type DocumentStatus = (typeof documentStatus.enumValues)[number];
 
-/** Builds `type IN (...)` for a CHECK constraint. */
-const typeIn = (types: DocumentType[]) => sql.raw(`type IN (${types.map((type) => `'${type}'`).join(", ")})`);
+/** Builds `type IN (...)` for a CHECK constraint. The text cast lets a migration add a type and use it at once. */
+const typeIn = (types: DocumentType[]) => sql.raw(`type::text IN (${types.map((type) => `'${type}'`).join(", ")})`);
 
 export const documents = pgTable(
   "documents",
@@ -96,6 +98,8 @@ export const documents = pgTable(
         "supplier_return",
         "customer_payment",
         "supplier_payment",
+        "customer_refund",
+        "supplier_refund",
         "opening_debt",
       ])}`,
     ),
@@ -118,7 +122,13 @@ export const documents = pgTable(
     ),
     check(
       "documents_cash_account_check",
-      sql`(${t.cashAccountId} IS NOT NULL) = ${typeIn(["customer_payment", "supplier_payment", "cash_adjustment"])}`,
+      sql`(${t.cashAccountId} IS NOT NULL) = ${typeIn([
+        "customer_payment",
+        "supplier_payment",
+        "customer_refund",
+        "supplier_refund",
+        "cash_adjustment",
+      ])}`,
     ),
     check(
       "documents_base_document_check",
@@ -127,7 +137,7 @@ export const documents = pgTable(
     check("documents_date_check", sql`${t.status} <> 'posted' OR ${t.date} IS NOT NULL`),
     check(
       "documents_total_check",
-      sql`CASE WHEN ${typeIn(["customer_payment", "supplier_payment"])} THEN ${t.total} > 0
+      sql`CASE WHEN ${typeIn(["customer_payment", "supplier_payment", "customer_refund", "supplier_refund"])} THEN ${t.total} > 0
         WHEN ${typeIn(["cash_adjustment", "opening_debt"])} THEN ${t.total} <> 0
         ELSE ${t.total} >= 0 END`,
     ),

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import type { Tx } from "@/db";
 import {
   batchMovements,
@@ -9,6 +9,7 @@ import {
   stockMovements,
   type DocumentType,
 } from "@/db/schema";
+import { Decimal, toDecimal, toMoney } from "@/lib/money";
 import { assertCashNotNegative } from "./cash-check";
 import { PostingError } from "./errors";
 import { assertDependentsKept } from "./dependents";
@@ -18,6 +19,7 @@ import {
   buildLedgerDrafts,
   lineDocumentTypes,
   manualCostTypes,
+  refundDocumentTypes,
   type LedgerDrafts,
   type PostingDocument,
   type PostingLine,
@@ -99,6 +101,25 @@ export async function assertPostable(tx: Tx, document: PostingDocument, lines: P
     isBefore(pointOf(base), pointOf(document));
 
   if (!isValidBase) throw new PostingError("INVALID_BASE", { documentId: document.id });
+
+  if (refundDocumentTypes.includes(document.type)) {
+    await assertRefundWithinOverpayment(tx, document, document.baseDocumentId);
+  }
+}
+
+/** A refund based on an invoice cannot be larger than what was paid over that invoice. */
+async function assertRefundWithinOverpayment(tx: Tx, document: PostingDocument, invoiceId: string): Promise<void> {
+  const [row] = await tx
+    .select({ amount: sql<string | null>`sum(${debtMovements.amount})` })
+    .from(debtMovements)
+    .where(and(eq(debtMovements.debtDocumentId, invoiceId), ne(debtMovements.documentId, document.id)));
+
+  const debt = toDecimal(row?.amount ?? "0");
+  const overpaid = Decimal.max(document.type === "customer_refund" ? debt.neg() : debt, 0);
+
+  if (toDecimal(document.total).gt(overpaid)) {
+    throw new PostingError("REFUND_EXCEEDS_OVERPAYMENT", { documentId: document.id, amount: toMoney(overpaid) });
+  }
 }
 
 /** What a document's movements touch: goods with batches, stock places, cash accounts, and the earliest moment. */
@@ -196,10 +217,14 @@ export async function changeLedgers(tx: Tx, change: LedgerChange): Promise<void>
   await deleteMovements(tx, document.id, productIds, start);
   await change.apply();
 
-  if (drafts) await insertDrafts(tx, document, drafts);
+  if (drafts) {
+    await insertDrafts(tx, document, drafts);
+  }
 
+  /** The checks read the new movements. A failed check rolls back the transaction. */
   await assertStockNotNegative(tx, [...touched.places.values()], start);
   await assertCashNotNegative(tx, [...touched.cashAccountIds], start);
+
   await replayBatches(tx, productIds, start);
 }
 

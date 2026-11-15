@@ -9,6 +9,8 @@ export interface DocumentActionError {
   code: PostingErrorCode;
   field?: string;
   productName?: string;
+  /** The largest amount the document may have. */
+  amount?: string;
   /** How much of each product is missing. */
   shortages?: { productName: string; warehouseName: string; quantity: string }[];
   /** How much money is missing in each cash account. */
@@ -17,7 +19,7 @@ export interface DocumentActionError {
 }
 
 export async function describePostingError(tx: Tx, error: PostingError): Promise<DocumentActionError> {
-  const { field, productId, shortages = [], cashShortages = [], dependentIds = [] } = error.details;
+  const { field, amount, productId, shortages = [], cashShortages = [], dependentIds = [] } = error.details;
 
   const productIds = [...shortages.map((shortage) => shortage.productId), ...(productId ? [productId] : [])];
   const productNames = new Map(
@@ -60,6 +62,7 @@ export async function describePostingError(tx: Tx, error: PostingError): Promise
   return {
     code: error.code,
     field,
+    amount,
     productName: productId ? productNames.get(productId) : undefined,
     shortages: shortages.map((shortage) => ({
       productName: productNames.get(shortage.productId) ?? "",

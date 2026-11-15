@@ -79,7 +79,7 @@ export interface DocumentView {
   base: DocumentRef | null;
   dependents: DocumentRef[];
   /** Only for a posted invoice. */
-  payment: { paid: string; returned: string; unpaid: string; overpaid: string } | null;
+  payment: { paid: string; returned: string; refunded: string; unpaid: string; overpaid: string } | null;
   /** A posted invoice still has goods that were not returned. */
   canReturn: boolean;
   /** Money in the document's cash account right after this document, when it is below zero. */
@@ -216,7 +216,7 @@ async function loadLines(tx: Tx, documentId: string, type: DocumentType): Promis
   });
 }
 
-/** `paid` counts only payment documents. A return lowers `unpaid`, but it is not money paid. */
+/** `paid` counts only payment documents. A return lowers `unpaid`, but it is not money paid. `refunded` is money given back. */
 async function loadPayment(tx: Tx, document: DocumentRef) {
   const sumOf = (types: DocumentType[]) =>
     sql<string | null>`sum(${debtMovements.amount}) filter (where ${inArray(documents.type, types)})`;
@@ -225,6 +225,7 @@ async function loadPayment(tx: Tx, document: DocumentRef) {
     .select({
       paid: sumOf(["customer_payment", "supplier_payment"]),
       returned: sumOf(["customer_return", "supplier_return"]),
+      refunded: sumOf(["customer_refund", "supplier_refund"]),
     })
     .from(debtMovements)
     .innerJoin(documents, eq(documents.id, debtMovements.documentId))
@@ -233,6 +234,7 @@ async function loadPayment(tx: Tx, document: DocumentRef) {
   const debt = toDecimal(await unpaidAmount(tx, document.id));
   const paid = toDecimal(sums?.paid ?? "0");
   const returned = toDecimal(sums?.returned ?? "0");
+  const refunded = toDecimal(sums?.refunded ?? "0");
 
   /** Debt rows of a sale and of a purchase have opposite signs. */
   const sign = document.type === "purchase" ? 1 : -1;
@@ -242,6 +244,7 @@ async function loadPayment(tx: Tx, document: DocumentRef) {
   return {
     paid: toMoney(paid.times(sign)),
     returned: toMoney(returned.times(sign)),
+    refunded: toMoney(refunded.times(-sign)),
     unpaid: toMoney(Decimal.max(unpaid, 0)),
     overpaid: toMoney(Decimal.max(unpaid.neg(), 0)),
   };
