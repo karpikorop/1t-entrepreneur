@@ -131,7 +131,9 @@ async function loadBase(tx: Tx, baseId: string | null): Promise<BaseDocument | n
 
 /** Lines taken from a base document, with the names the form shows. */
 async function basedLines(tx: Tx, lines: DocumentInput["lines"] = []): Promise<FormLine[]> {
-  if (lines.length === 0) return [];
+  if (!lines.length) {
+    return [];
+  }
 
   const rows = await tx
     .select({ id: products.id, name: products.name, unitName: units.name })
@@ -224,7 +226,9 @@ export async function editDocumentValues(
   timeZone: string,
 ): Promise<EditableDocument | null> {
   const [document] = await tx.select().from(documents).where(eq(documents.id, documentId));
-  if (!document || !isFormDocumentType(document.type)) return null;
+  if (!document || !isFormDocumentType(document.type)) {
+    return null;
+  }
 
   const lines = await tx
     .select({
@@ -310,6 +314,7 @@ export async function searchProducts(tx: Tx, search: ProductSearch, timeZone: st
           productIds,
         })
       : null;
+
   const free = search.warehouseId
     ? await freeStock(tx, { productIds, warehouseId: search.warehouseId, exceptDocumentId: search.documentId })
     : null;

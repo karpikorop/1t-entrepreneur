@@ -4,14 +4,14 @@ import { Alert, Anchor, List } from "@mantine/core";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { documentHref } from "@/lib/document-sections";
-import { formatQuantity } from "@/lib/money";
+import { formatMoney, formatQuantity } from "@/lib/money";
 import type { DocumentActionError } from "@/server/document-errors";
 
 /** Why a document was not saved or posted, with the goods that are missing or the documents in the way. */
 export function DocumentError({ error }: { error: DocumentActionError }) {
   const t = useTranslations("documentErrors");
   const td = useTranslations("documents.types");
-  const { shortages = [], dependents = [] } = error;
+  const { shortages = [], cashShortages = [], dependents = [] } = error;
 
   const { field } = error;
   const text =
@@ -31,6 +31,15 @@ export function DocumentError({ error }: { error: DocumentActionError }) {
                 quantity: formatQuantity(shortage.quantity),
                 warehouse: shortage.warehouseName,
               })}
+            </List.Item>
+          ))}
+        </List>
+      )}
+      {cashShortages.length > 0 && (
+        <List size="sm" mt="xs">
+          {cashShortages.map((shortage) => (
+            <List.Item key={shortage.cashAccountName}>
+              {t("cashShortage", { account: shortage.cashAccountName, amount: formatMoney(shortage.amount) })}
             </List.Item>
           ))}
         </List>

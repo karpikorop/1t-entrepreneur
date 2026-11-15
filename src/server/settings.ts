@@ -23,6 +23,7 @@ export const settingsInput = z.object({
   defaultSalePriceCategoryId: optionalId,
   defaultReleasedById: optionalId,
   timeZone: z.string().refine(isTimeZone),
+  allowNegativeCashAccounts: z.boolean().default(false),
 });
 
 export async function getSettings(tx: Tx) {

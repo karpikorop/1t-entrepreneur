@@ -10,7 +10,7 @@ import { useTimeZone } from "@/components/TimeZoneProvider";
 import type { DocumentType } from "@/db/schema";
 import { daysBetween, formatCalendarDate, formatDateTime } from "@/lib/dates";
 import { documentHref, documentSections } from "@/lib/document-sections";
-import { toDecimal } from "@/lib/money";
+import { formatMoney, toDecimal } from "@/lib/money";
 import type { DocumentView } from "@/server/document-view";
 import { DocumentActions } from "./DocumentActions";
 
@@ -120,6 +120,12 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
       <DocumentActions view={view} back={back} />
 
       {document.status === "deleted" && <Alert color="yellow">{t("deletedNotice")}</Alert>}
+
+      {view.negativeCash && (
+        <Alert color="yellow">
+          {t("negativeCash", { account: document.cashAccountName ?? "", amount: formatMoney(view.negativeCash) })}
+        </Alert>
+      )}
 
       <Paper p="md">
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">

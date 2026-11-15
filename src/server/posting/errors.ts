@@ -5,6 +5,7 @@ export type PostingErrorCode =
   | "INVALID_BASE"
   | "HAS_DEPENDENT_DOCUMENTS"
   | "NEGATIVE_STOCK"
+  | "NEGATIVE_CASH"
   | "BATCH_SHORTAGE"
   | "RETURN_EXCEEDS_BASE"
   | "SETTINGS_LOCKED"
@@ -16,10 +17,16 @@ export interface StockShortage {
   quantity: string;
 }
 
+export interface CashShortage {
+  cashAccountId: string;
+  amount: string;
+}
+
 export interface PostingErrorDetails {
   documentId?: string;
   productId?: string;
   shortages?: StockShortage[];
+  cashShortages?: CashShortage[];
   /** Posted documents based on this one that the change would break. */
   dependentIds?: string[];
   field?: string;

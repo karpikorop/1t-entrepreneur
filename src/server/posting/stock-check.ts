@@ -11,7 +11,9 @@ export interface StockPlace {
 
 /** Fails when the stock of any given product on its warehouse goes below zero at any moment from `start` on. */
 export async function assertStockNotNegative(tx: Tx, places: StockPlace[], start: Point): Promise<void> {
-  if (places.length === 0) return;
+  if (!places.length) {
+    return;
+  }
 
   const placeList = sql.join(
     places.map((place) => sql`(${place.productId}::uuid, ${place.warehouseId}::uuid)`),
@@ -37,7 +39,9 @@ export async function assertStockNotNegative(tx: Tx, places: StockPlace[], start
     where (date, seq) >= ${pointValue(start)} and balance < 0
     group by product_id, warehouse_id`);
 
-  if (rows.length === 0) return;
+  if (!rows.length) {
+    return;
+  }
 
   throw new PostingError("NEGATIVE_STOCK", {
     shortages: rows.map((row) => ({
