@@ -1,14 +1,15 @@
 import { sql } from "drizzle-orm";
 import {
+  customType,
   foreignKey,
   numeric,
   pgPolicy,
   text,
   timestamp,
-  unique,
-  uuid,
   type AnyPgColumn,
   type PgColumn,
+  unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { organization } from "./auth";
 
@@ -33,6 +34,9 @@ export const baseColumns = () => ({
     .defaultNow()
     .$onUpdate(() => new Date()),
 });
+
+/** Text that sorts by the Ukrainian alphabet. Plain `text` puts "І", "Ї", "Є" before "А". */
+export const ukrainianText = customType<{ data: string }>({ dataType: () => 'text COLLATE "uk-x-icu"' });
 
 export const archivedAtColumn = () => timestamp({ withTimezone: true });
 

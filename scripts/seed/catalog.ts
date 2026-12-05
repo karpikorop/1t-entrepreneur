@@ -100,7 +100,7 @@ export async function createCatalog(tx: Tx): Promise<Catalog> {
 
   const units = new Map<UnitName, string>();
   for (const name of ["шт", "кг", "уп", "м"] as const) {
-    units.set(name, await saveUnit(tx, { name }));
+    units.set(name, await saveUnit(tx, { name, isDefault: name === "шт" }));
   }
 
   const warehouses: string[] = [];

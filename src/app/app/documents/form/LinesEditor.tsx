@@ -9,7 +9,7 @@ import { Amount } from "@/components/Amount";
 import type { DocumentFormValues, FormLine, LineValue } from "@/lib/document-form";
 import { lineAmount, sum, toDecimal } from "@/lib/money";
 import type { ProductOption } from "@/server/document-form";
-import { isDecimal, toDecimalText } from "./numbers";
+import { isDecimal, toDecimalText } from "@/lib/numbers";
 import { ProductPicker } from "./ProductPicker";
 
 const emptyLine = (): FormLine => ({

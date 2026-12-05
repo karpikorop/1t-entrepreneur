@@ -1,0 +1,36 @@
+/* The text and the input lie over the root, so the cell keeps its size while the user edits it. */
+.root {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+}
+
+.text {
+  position: absolute;
+  inset: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-sm);
+  font-size: inherit;
+  line-height: 30px;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.text:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.text[data-truncated] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+.text[data-hidden] {
+  visibility: hidden;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+}
