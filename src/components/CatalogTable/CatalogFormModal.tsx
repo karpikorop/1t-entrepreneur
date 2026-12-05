@@ -53,7 +53,7 @@ export function CatalogFormModal({
           placeholder={t("choose")}
           withAsterisk={field.required}
           disabled={disabled}
-          data={field.options}
+          data={field.options?.filter((option) => !option.hidden || option.value === initialValues[accessor])}
           allowDeselect={!field.required}
           clearable={!field.required}
           value={form.values[accessor] || null}

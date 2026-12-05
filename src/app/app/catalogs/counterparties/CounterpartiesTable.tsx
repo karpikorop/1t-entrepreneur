@@ -9,7 +9,7 @@ import { CatalogSection } from "../CatalogSection";
 interface CounterpartiesTableProps {
   rows: CatalogRecord[];
   total: number;
-  priceCategories: { id: string; name: string }[];
+  priceCategories: { id: string; name: string; hidden: boolean }[];
   query: string | null;
   showArchived: boolean;
   page: number;
@@ -21,7 +21,11 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
   const t = useTranslations("catalogs.counterparties");
   const tp = useTranslations("placeholder");
 
-  const categoryOptions = priceCategories.map((category) => ({ value: category.id, label: category.name }));
+  const categoryOptions = priceCategories.map((category) => ({
+    value: category.id,
+    label: category.name,
+    hidden: category.hidden,
+  }));
 
   const fields: CatalogField[] = [
     {

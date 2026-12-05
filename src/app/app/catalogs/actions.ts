@@ -14,6 +14,7 @@ import {
   savePriceCategory,
   saveUnit,
   saveWarehouse,
+  setCatalogArchived,
 } from "@/server/catalogs";
 import { catalogSchemas, type CatalogValues } from "./schemas";
 
@@ -24,7 +25,7 @@ export interface CatalogActionResult {
 }
 
 const recordId = z.uuid();
-const archivedFlag = z.boolean().optional();
+const archivedFlag = z.boolean();
 
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
@@ -38,13 +39,10 @@ function errorCode(error: unknown): string | undefined {
 }
 
 /** Checks the values of one catalog. Returns the save step, or `null` when the values are wrong. */
-function saver<S extends z.ZodObject>(
-  schema: S,
-  save: (tx: Tx, input: z.output<S> & { archived?: boolean }, id?: string) => Promise<string>,
-) {
-  return (values: unknown, archived?: boolean) => {
+function saver<S extends z.ZodObject>(schema: S, save: (tx: Tx, input: z.output<S>, id?: string) => Promise<string>) {
+  return (values: unknown) => {
     const parsed = schema.safeParse(values);
-    return parsed.success ? (tx: Tx, id?: string) => save(tx, { ...parsed.data, archived }, id) : null;
+    return parsed.success ? (tx: Tx, id?: string) => save(tx, parsed.data, id) : null;
   };
 }
 
@@ -58,25 +56,20 @@ const savers: Record<CatalogKey, ReturnType<typeof saver>> = {
   currencies: saver(catalogSchemas.currencies, saveCurrency),
 };
 
-/**
- * Creates a catalog record, or changes the one with `id`. The values hold all fields of the record.
- * `archived` moves the record to the archive or back.
- */
+/** Creates a catalog record, or changes the one with `id`. The values hold all fields of the record. */
 export async function saveCatalogAction(
   catalog: CatalogKey,
   values: CatalogValues,
   id?: string,
-  archived?: boolean,
 ): Promise<CatalogActionResult> {
   const { organizationId } = await requireOrganization();
 
   const parsedId = recordId.optional().safeParse(id);
-  const parsedArchived = archivedFlag.safeParse(archived);
-  if (!Object.hasOwn(savers, catalog) || !parsedId.success || !parsedArchived.success) {
+  if (!Object.hasOwn(savers, catalog) || !parsedId.success) {
     return { ok: false };
   }
 
-  const save = savers[catalog](values, parsedArchived.data);
+  const save = savers[catalog](values);
   if (!save) return { ok: false };
 
   try {
@@ -85,6 +78,26 @@ export async function saveCatalogAction(
     if (errorCode(error) === UNIQUE_VIOLATION) return { ok: false, error: "duplicate" };
     throw error;
   }
+
+  refresh();
+  return { ok: true };
+}
+
+/** Moves a catalog record to the archive or back. */
+export async function archiveCatalogAction(
+  catalog: CatalogKey,
+  id: string,
+  archived: boolean,
+): Promise<CatalogActionResult> {
+  const { organizationId } = await requireOrganization();
+
+  const parsedId = recordId.safeParse(id);
+  const parsedArchived = archivedFlag.safeParse(archived);
+  if (!Object.hasOwn(savers, catalog) || !parsedId.success || !parsedArchived.success) {
+    return { ok: false };
+  }
+
+  await withOrganization(organizationId, (tx) => setCatalogArchived(tx, catalog, parsedId.data, parsedArchived.data));
 
   refresh();
   return { ok: true };

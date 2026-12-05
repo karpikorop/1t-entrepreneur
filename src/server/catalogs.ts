@@ -20,6 +20,7 @@ import type { TableState } from "@/lib/table-params";
 import { decimalText, optionalText, requiredText } from "@/lib/validation";
 import { type ListColumn, type ListColumns, listOrder, listWhere } from "./list-query";
 import { containing } from "./search";
+import { getSettings } from "./settings";
 
 const id = z.uuid();
 const optionalId = z.uuid().nullish();
@@ -212,9 +213,53 @@ export const counterpartyInput = z.object({
   archived,
 });
 
-export function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput>, counterpartyId?: string) {
+/**
+ * A counterparty takes only a price category that documents can use: not archived and in the base currency.
+ * A category that the counterparty already has stays allowed.
+ */
+async function checkPriceCategories(
+  tx: Tx,
+  values: { customerPriceCategoryId?: string | null; supplierPriceCategoryId?: string | null },
+  counterpartyId?: string,
+): Promise<void> {
+  const [current] = counterpartyId
+    ? await tx
+        .select({
+          customerPriceCategoryId: counterparties.customerPriceCategoryId,
+          supplierPriceCategoryId: counterparties.supplierPriceCategoryId,
+        })
+        .from(counterparties)
+        .where(eq(counterparties.id, counterpartyId))
+    : [];
+
+  const fields = ["customerPriceCategoryId", "supplierPriceCategoryId"] as const;
+  const chosen = new Set<string>();
+  for (const field of fields) {
+    const id = values[field];
+    if (id && id !== current?.[field]) chosen.add(id);
+  }
+  if (chosen.size === 0) return;
+
+  const settings = await getSettings(tx);
+  const usable = await tx
+    .select({ id: priceCategories.id })
+    .from(priceCategories)
+    .where(
+      and(
+        inArray(priceCategories.id, [...chosen]),
+        isNull(priceCategories.archivedAt),
+        settings ? eq(priceCategories.currencyId, settings.baseCurrencyId) : undefined,
+      ),
+    );
+
+  if (usable.length < chosen.size) throw new Error("The price category is archived or in another currency");
+}
+
+export async function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput>, counterpartyId?: string) {
   const values = withArchivedAt(counterpartyInput.parse(input));
   const returning = { id: counterparties.id };
+
+  await checkPriceCategories(tx, values, counterpartyId);
 
   if (!counterpartyId) return savedId(tx.insert(counterparties).values(values).returning(returning));
   return savedId(
@@ -591,10 +636,35 @@ export async function listCatalog(
   return { rows: rows.map(toRecord), total };
 }
 
+/** Moves a record to the archive or back. Fails for a catalog without an archive. */
+export async function setCatalogArchived(
+  tx: Tx,
+  catalog: CatalogKey,
+  recordId: string,
+  isArchived: boolean,
+): Promise<void> {
+  const { table, archivedAt } = catalogSources[catalog];
+  if (!archivedAt) {
+    throw new Error(`Catalog "${catalog}" has no archive`);
+  }
+
+  const rows = await tx.execute(
+    sql`update ${table} set archived_at = ${isArchived ? sql`now()` : null}, updated_at = now()
+        where ${table.id} = ${recordId} returning id`,
+  );
+
+  if (rows.length === 0) {
+    throw new Error("Record not found");
+  }
+}
+
 /** Deletes a unit or a currency. The database refuses when another record uses it. */
 export async function deleteCatalogRecord(tx: Tx, catalog: "units" | "currencies", recordId: string): Promise<void> {
-  if (catalog === "units") await tx.delete(units).where(eq(units.id, recordId));
-  else await tx.delete(currencies).where(eq(currencies.id, recordId));
+  if (catalog === "units") {
+    await tx.delete(units).where(eq(units.id, recordId));
+  } else {
+    await tx.delete(currencies).where(eq(currencies.id, recordId));
+  }
 }
 
 export function listCurrencies(tx: Tx) {

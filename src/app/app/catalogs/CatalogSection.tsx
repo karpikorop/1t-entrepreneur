@@ -12,7 +12,7 @@ import { SearchInput } from "@/components/SearchInput";
 import type { TableState } from "@/lib/table-params";
 import { useListNavigation } from "@/lib/use-list-navigation";
 import type { CatalogKey, CatalogRecord } from "@/server/catalogs";
-import { type CatalogActionResult, deleteCatalogAction, saveCatalogAction } from "./actions";
+import { archiveCatalogAction, type CatalogActionResult, deleteCatalogAction, saveCatalogAction } from "./actions";
 import { catalogSchemas, type CatalogValues } from "./schemas";
 
 interface CatalogSectionProps {
@@ -94,7 +94,7 @@ export function CatalogSection({
       confirmProps: { color: "red" },
       onConfirm: () =>
         run(
-          hasArchive ? saveCatalogAction(catalog, row.values, row.id, true) : deleteCatalogAction(catalog, row.id),
+          hasArchive ? archiveCatalogAction(catalog, row.id, true) : deleteCatalogAction(catalog, row.id),
           t("deleted"),
         ),
     });
@@ -135,7 +135,7 @@ export function CatalogSection({
         isArchived={(row) => row.archived}
         onEdit={(record) => setForm({ record })}
         onDelete={confirmDelete}
-        onRestore={(row) => run(saveCatalogAction(catalog, row.values, row.id, false), t("restored"))}
+        onRestore={(row) => run(archiveCatalogAction(catalog, row.id, false), t("restored"))}
       />
 
       {form && (

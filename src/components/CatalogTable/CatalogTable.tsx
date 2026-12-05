@@ -23,8 +23,11 @@ export interface CatalogColumn<T> {
   value: (row: T) => string | null;
   /** More text about the row. A read-only cell shows it when the pointer is over the cell. */
   tooltip?: (row: T) => string | null;
-  /** The choices of a `select` column. A choice with a color shows as a badge in a read-only cell. */
-  options?: { value: string; label: string; color?: string }[];
+  /**
+   * The choices of a `select` column. A choice with a color shows as a badge in a read-only cell.
+   * A hidden choice only names the value that a record has: the form does not offer it for a new choice.
+   */
+  options?: { value: string; label: string; color?: string; hidden?: boolean }[];
   /** How a `number` column shows its value. Without it the number shows as it is. */
   format?: "money" | "price" | "quantity";
   width?: number;
