@@ -48,6 +48,13 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
   const isEdit = mode === "edit";
 
   const submit = form.onSubmit(async (values) => {
+    if (isEdit) {
+      /** The price history has no "no price" record, so an existing price cannot become empty. */
+      const cleared = Object.keys(initialPrices).filter((id) => initialPrices[id] && !values.prices[id].trim());
+      cleared.forEach((id) => form.setFieldError(`prices.${id}`, t("products.priceRequired")));
+      if (cleared.length > 0) return;
+    }
+
     /** An edit sends only the prices that the user changed, so the history gets no equal rows. */
     const prices = isEdit
       ? Object.fromEntries(Object.entries(values.prices).filter(([id, price]) => price !== initialPrices[id]))

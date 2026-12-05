@@ -224,6 +224,7 @@ export interface ProductRow {
   unitName: string;
   comment: string | null;
   archived: boolean;
+  createdAt: Date;
   updatedAt: Date;
   /** Price on the date by price category id. */
   prices: Record<string, string>;
@@ -235,6 +236,7 @@ const productColumns =
   (accessor) => {
     if (accessor === "name") return { kind: "text", value: products.name };
     if (accessor === "comment") return { kind: "text", value: products.comment };
+    if (accessor === "createdAt") return { kind: "date", value: products.createdAt };
     if (accessor === "updatedAt") return { kind: "date", value: products.updatedAt };
     if (accessor === "unitId") return { kind: "select", value: products.unitId, sortBy: units.name };
 
@@ -264,7 +266,7 @@ export interface ProductListFilter {
   table: TableState;
 }
 
-/** One page of products with the price of every category on the date. Without a sort the last changed go first. */
+/** One page of products with the price of every category on the date. Without a sort the last created go first. */
 export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{ rows: ProductRow[]; total: number }> {
   const columns = productColumns(filter.date);
   const where = and(
@@ -282,13 +284,14 @@ export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{
       unitId: products.unitId,
       unitName: units.name,
       comment: products.comment,
+      createdAt: products.createdAt,
       updatedAt: products.updatedAt,
       archivedAt: products.archivedAt,
     })
     .from(products)
     .innerJoin(units, eq(units.id, products.unitId))
     .where(where)
-    .orderBy(...(order.length > 0 ? order : [desc(products.updatedAt)]), asc(products.name), asc(products.id))
+    .orderBy(...(order.length > 0 ? order : [desc(products.createdAt)]), asc(products.name), asc(products.id))
     .limit(filter.pageSize)
     .offset((filter.page - 1) * filter.pageSize);
   const [{ total }] = await tx.select({ total: count() }).from(products).where(where);

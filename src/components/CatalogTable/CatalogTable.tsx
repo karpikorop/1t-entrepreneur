@@ -26,6 +26,8 @@ export interface CatalogColumn<T> {
   /** How a `number` column shows its value. Without it the number shows as it is. */
   format?: "money" | "price" | "quantity";
   width?: number;
+  /** The title and the cells of a `select` column go to the center. */
+  centered?: boolean;
   /** An empty text is not saved. */
   required?: boolean;
   /** `false` makes the cells read-only. A `date` column is always read-only and has no filter. */
@@ -44,7 +46,7 @@ interface CatalogTableProps<T> {
   page: number;
   pageSize: number;
   state: TableState;
-  /** The first column stays in place when the table scrolls sideways. */
+  /** The first column and the row buttons stay in place when the table scrolls sideways. */
   columns: CatalogColumn<T>[];
   fetching?: boolean;
   /** Saves one changed cell. Returns `false` when the value is not saved. */
@@ -136,7 +138,7 @@ export function CatalogTable<T extends { id: string }>({
           allowDeselect={false}
           rightSection={<></>}
           rightSectionWidth={0}
-          styles={{ input: { paddingInline: 8 } }}
+          styles={{ input: { paddingInline: 8, textAlign: column.centered ? "center" : undefined } }}
           onChange={(next) => saveOption(row, column, next)}
         />
       );
@@ -180,8 +182,9 @@ export function CatalogTable<T extends { id: string }>({
     accessor: column.accessor,
     title: column.title,
     width: column.width,
-    textAlign: column.kind === "number" ? "right" : undefined,
+    textAlign: column.kind === "number" ? "right" : column.centered ? "center" : undefined,
     sortable: column.sortable !== false,
+    pinned: index === 0 ? "left" : undefined,
     /** The last data column keeps its right border, so it cannot grow over the row buttons. */
     ...(actionCount > 0 && index === columns.length - 1 ? { resizable: false } : {}),
     filtering: column.accessor in state.filters,
@@ -203,7 +206,7 @@ export function CatalogTable<T extends { id: string }>({
       index > 0 ? (
         cell(row, column)
       ) : (
-        <Group gap="xs" wrap="nowrap" miw={220}>
+        <Group gap="xs" wrap="nowrap" miw={260}>
           {cell(row, column)}
           {isArchived?.(row) && (
             <Badge size="xs" color="gray" variant="light">
@@ -216,11 +219,13 @@ export function CatalogTable<T extends { id: string }>({
 
   const actionsColumn: DataTableColumn<T> = {
     accessor: "actions",
-    title: "",
+    title: t("actions.title"),
     width: actionCount * ACTION_WIDTH + 16,
     resizable: false,
+    pinned: "right",
+    textAlign: "center",
     render: (row) => (
-      <Group gap={4} justify="flex-end" wrap="nowrap">
+      <Group gap={4} justify="center" wrap="nowrap">
         {onCopy && rowButton(t("actions.copy"), <Copy size={16} />, () => onCopy(row))}
         {onEdit && rowButton(t("actions.edit"), <Pencil size={16} />, () => onEdit(row))}
         {isArchived?.(row)
@@ -252,8 +257,6 @@ export function CatalogTable<T extends { id: string }>({
       <DataTable<T>
         storeColumnsKey={columnsKey}
         withColumnBorders
-        pinFirstColumn
-        pinLastColumn={actionCount > 0}
         records={rows}
         fetching={fetching || pending}
         minHeight={rows.length ? undefined : 200}

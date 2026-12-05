@@ -15,11 +15,13 @@
   font-size: inherit;
   line-height: 30px;
   white-space: nowrap;
-  cursor: text;
+  cursor: default;
 }
 
-.text:hover {
-  background-color: var(--mantine-color-default-hover);
+/* The selected cell. */
+.text:focus {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
 }
 
 .text[data-truncated] {

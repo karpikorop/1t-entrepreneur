@@ -64,6 +64,7 @@ export function ProductsTable({
       kind: "select",
       options: units.map((unit) => ({ value: unit.id, label: unit.name })),
       width: 100,
+      centered: true,
       value: (row) => row.unitId,
     },
     ...categories.map(
@@ -77,6 +78,13 @@ export function ProductsTable({
       }),
     ),
     { accessor: "comment", title: t("products.comment"), kind: "text", width: 260, value: (row) => row.comment },
+    {
+      accessor: "createdAt",
+      title: t("products.createdAt"),
+      kind: "date",
+      width: 160,
+      value: (row) => formatDateTime(row.createdAt, timeZone),
+    },
     {
       accessor: "updatedAt",
       title: t("products.updatedAt"),

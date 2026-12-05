@@ -17,7 +17,7 @@ interface EditableCellProps {
 }
 
 /**
- * A table cell with one line of text that becomes an input on click or on focus.
+ * A table cell with one line of text. A click selects it, a double click or Enter turns it into an input.
  * Enter or leaving the input saves the text, Escape brings the old text back.
  * Text that does not fit fades out and shows in a tooltip.
  */
@@ -44,11 +44,17 @@ export function EditableCell({ value, children, label, align = "left", onSave }:
     setEditing(true);
   };
 
-  const commit = async () => {
+  /** Closes the input. After a key press the cell stays selected, so the keyboard can go on from it. */
+  const stop = (keepSelected: boolean) => {
+    setEditing(false);
+    if (keepSelected) requestAnimationFrame(() => textRef.current?.focus());
+  };
+
+  const commit = async (keepSelected: boolean) => {
     if (saving) return;
 
     if (draft.trim() === value) {
-      setEditing(false);
+      stop(keepSelected);
       return;
     }
 
@@ -62,12 +68,19 @@ export function EditableCell({ value, children, label, align = "left", onSave }:
       return;
     }
 
-    setEditing(false);
+    stop(keepSelected);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") void commit();
-    if (event.key === "Escape") setEditing(false);
+  const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") void commit(true);
+    if (event.key === "Escape") stop(true);
+  };
+
+  const onCellKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Enter" || event.key === "F2") {
+      event.preventDefault();
+      start();
+    }
   };
 
   return (
@@ -80,8 +93,8 @@ export function EditableCell({ value, children, label, align = "left", onSave }:
           aria-label={label}
           data-truncated={truncated || undefined}
           data-hidden={editing || undefined}
-          onFocus={start}
-          onClick={start}
+          onDoubleClick={start}
+          onKeyDown={onCellKeyDown}
         >
           {children}
         </UnstyledButton>
@@ -99,8 +112,8 @@ export function EditableCell({ value, children, label, align = "left", onSave }:
           styles={{ input: { textAlign: align } }}
           onChange={(event) => setDraft(event.currentTarget.value)}
           onFocus={(event) => event.currentTarget.select()}
-          onBlur={() => void commit()}
-          onKeyDown={onKeyDown}
+          onBlur={() => void commit(false)}
+          onKeyDown={onInputKeyDown}
         />
       )}
     </div>

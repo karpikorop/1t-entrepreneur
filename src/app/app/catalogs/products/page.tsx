@@ -50,7 +50,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/app/cat
         showArchived={filter.showArchived}
         page={filter.page}
         pageSize={filter.pageSize}
-        state={{ ...filter.table, sort: filter.table.sort ?? { accessor: "updatedAt", desc: true } }}
+        state={{ ...filter.table, sort: filter.table.sort ?? { accessor: "createdAt", desc: true } }}
       />
     </Stack>
   );
