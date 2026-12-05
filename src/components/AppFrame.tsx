@@ -45,7 +45,7 @@ interface AppFrameProps {
   sections: NavSection[];
   footerItems?: NavItem[];
   defaultCollapsed: boolean;
-  banner?: ReactNode;
+  headerActions?: ReactNode;
   children: ReactNode;
 }
 
@@ -57,7 +57,7 @@ export function AppFrame({
   sections,
   footerItems = [],
   defaultCollapsed,
-  banner,
+  headerActions,
   children,
 }: AppFrameProps) {
   const t = useTranslations();
@@ -130,6 +130,7 @@ export function AppFrame({
             <Text fw={600}>{title}</Text>
           </Group>
           <Group gap="sm">
+            {headerActions}
             <ColorSchemeToggle visibleFrom="sm" />
             <Text size="sm" c="dimmed">
               {userName}
@@ -156,10 +157,7 @@ export function AppFrame({
         </AppShell.Section>
         {footerItems.length > 0 && <AppShell.Section>{footerItems.map(renderItem)}</AppShell.Section>}
       </AppShell.Navbar>
-      <AppShell.Main>
-        {banner}
-        {children}
-      </AppShell.Main>
+      <AppShell.Main>{children}</AppShell.Main>
     </AppShell>
   );
 }

@@ -19,7 +19,7 @@ import { TimeZoneProvider } from "@/components/TimeZoneProvider";
 import { documentSections } from "@/lib/document-sections";
 import { requireOrganization } from "@/lib/session";
 import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
-import { ImpersonationBanner } from "./ImpersonationBanner";
+import { ImpersonationButton } from "./ImpersonationButton";
 import { getOrganizationName, getOrganizationSettings } from "./queries";
 
 export default function CabinetLayout({ children }: LayoutProps<"/app">) {
@@ -69,7 +69,7 @@ async function CabinetFrame({ children }: { children: ReactNode }) {
       ]}
       footerItems={[{ href: "/app/settings", label: t("nav.settings"), icon: <Settings /> }]}
       defaultCollapsed={isSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value)}
-      banner={session.impersonatedBy ? <ImpersonationBanner userName={user.name} /> : null}
+      headerActions={session.impersonatedBy ? <ImpersonationButton userName={user.name} /> : null}
     >
       <TimeZoneProvider timeZone={settings?.timeZone ?? null}>{children}</TimeZoneProvider>
     </AppFrame>

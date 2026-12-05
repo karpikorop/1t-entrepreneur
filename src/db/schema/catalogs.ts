@@ -7,6 +7,7 @@ import {
   organizationPolicy,
   organizationReference,
   price,
+  ukrainianText,
 } from "./columns";
 
 export const counterpartyKind = pgEnum("counterparty_kind", ["organization", "person"]);
@@ -16,8 +17,8 @@ export const currencies = pgTable(
   {
     ...baseColumns(),
     code: text().notNull(),
-    name: text().notNull(),
-    shortName: text().notNull(),
+    name: ukrainianText().notNull(),
+    shortName: ukrainianText().notNull(),
   },
   (t) => [
     organizationKey("currencies", t),
@@ -30,12 +31,15 @@ export const units = pgTable(
   "units",
   {
     ...baseColumns(),
-    name: text().notNull(),
+    name: ukrainianText().notNull(),
+    /** The unit that a new product gets. Only one unit of an organization can have it. */
+    isDefault: boolean().notNull().default(false),
   },
   (t) => [
     organizationKey("units", t),
     organizationPolicy("units"),
     uniqueIndex("units_name_unique").on(t.organizationId, t.name),
+    uniqueIndex("units_default_unique").on(t.organizationId).where(sql`${t.isDefault}`),
   ],
 );
 
@@ -43,8 +47,8 @@ export const warehouses = pgTable(
   "warehouses",
   {
     ...baseColumns(),
-    name: text().notNull(),
-    comment: text(),
+    name: ukrainianText().notNull(),
+    comment: ukrainianText(),
     archivedAt: archivedAtColumn(),
   },
   (t) => [
@@ -58,7 +62,7 @@ export const cashAccounts = pgTable(
   "cash_accounts",
   {
     ...baseColumns(),
-    name: text().notNull(),
+    name: ukrainianText().notNull(),
     currencyId: uuid().notNull(),
     isCashless: boolean().notNull().default(false),
     archivedAt: archivedAtColumn(),
@@ -75,7 +79,7 @@ export const employees = pgTable(
   "employees",
   {
     ...baseColumns(),
-    name: text().notNull(),
+    name: ukrainianText().notNull(),
     archivedAt: archivedAtColumn(),
   },
   (t) => [organizationKey("employees", t), organizationPolicy("employees")],
@@ -85,7 +89,7 @@ export const priceCategories = pgTable(
   "price_categories",
   {
     ...baseColumns(),
-    name: text().notNull(),
+    name: ukrainianText().notNull(),
     currencyId: uuid().notNull(),
     sortOrder: integer().notNull().default(0),
     archivedAt: archivedAtColumn(),
@@ -102,10 +106,10 @@ export const products = pgTable(
   "products",
   {
     ...baseColumns(),
-    name: text().notNull(),
-    fullName: text(),
+    name: ukrainianText().notNull(),
+    fullName: ukrainianText(),
     unitId: uuid().notNull(),
-    comment: text(),
+    comment: ukrainianText(),
     archivedAt: archivedAtColumn(),
   },
   (t) => [
@@ -140,8 +144,8 @@ export const counterparties = pgTable(
   "counterparties",
   {
     ...baseColumns(),
-    name: text().notNull(),
-    fullName: text(),
+    name: ukrainianText().notNull(),
+    fullName: ukrainianText(),
     isCustomer: boolean().notNull().default(true),
     isSupplier: boolean().notNull().default(true),
     kind: counterpartyKind().notNull().default("organization"),
@@ -151,7 +155,7 @@ export const counterparties = pgTable(
     supplierPriceCategoryId: uuid(),
     /** Days of credit for a sale; empty means no payment due date. */
     creditDays: integer(),
-    comment: text(),
+    comment: ukrainianText(),
     archivedAt: archivedAtColumn(),
   },
   (t) => [

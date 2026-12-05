@@ -45,7 +45,7 @@ import type { BaseDocument, DocumentFormOptions, FormOption } from "@/server/doc
 import { saveDocumentAction, searchProductsAction } from "../actions";
 import { DocumentError } from "../DocumentError";
 import { LinesEditor, withEmptyLine } from "./LinesEditor";
-import { isDecimal, toDecimalText } from "./numbers";
+import { isDecimal, toDecimalText } from "@/lib/numbers";
 
 interface DocumentFormProps {
   type: FormDocumentType;

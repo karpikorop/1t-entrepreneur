@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Tx } from "@/db";
@@ -14,9 +14,11 @@ import {
   units,
   warehouses,
 } from "@/db/schema";
-import { PAGE_SIZE } from "@/lib/list-params";
 import { toPrice } from "@/lib/money";
+import { priceCategoryOf } from "@/lib/product-list";
+import type { TableState } from "@/lib/table-params";
 import { decimalText, optionalText, requiredText } from "@/lib/validation";
+import { type ListColumns, listOrder, listWhere } from "./list-query";
 import { containing } from "./search";
 
 const id = z.uuid();
@@ -48,11 +50,16 @@ export function saveCurrency(tx: Tx, input: z.input<typeof currencyInput>, curre
   return savedId(tx.update(currencies).set(values).where(eq(currencies.id, currencyId)).returning(returning));
 }
 
-export const unitInput = z.object({ name: requiredText });
+export const unitInput = z.object({ name: requiredText, isDefault: z.boolean().optional() });
 
-export function saveUnit(tx: Tx, input: z.input<typeof unitInput>, unitId?: string) {
+/** A unit saved as the default takes this mark from the unit that had it. */
+export async function saveUnit(tx: Tx, input: z.input<typeof unitInput>, unitId?: string) {
   const values = unitInput.parse(input);
   const returning = { id: units.id };
+
+  if (values.isDefault) {
+    await tx.update(units).set({ isDefault: false }).where(eq(units.isDefault, true));
+  }
 
   if (!unitId) return savedId(tx.insert(units).values(values).returning(returning));
   return savedId(tx.update(units).set(values).where(eq(units.id, unitId)).returning(returning));
@@ -126,6 +133,13 @@ export function saveProduct(tx: Tx, input: z.input<typeof productInput>, product
   return savedId(tx.update(products).set(values).where(eq(products.id, productId)).returning(returning));
 }
 
+/** Changes only the given fields of a product. */
+export function updateProduct(tx: Tx, productId: string, input: Partial<z.input<typeof productInput>>) {
+  const values = withArchivedAt(productInput.partial().parse(input));
+
+  return savedId(tx.update(products).set(values).where(eq(products.id, productId)).returning({ id: products.id }));
+}
+
 export const productPriceInput = z.object({
   productId: id,
   priceCategoryId: id,
@@ -133,7 +147,10 @@ export const productPriceInput = z.object({
   price: decimalText,
 });
 
-/** Sets the price from a date on. A second change on the same date replaces the first. */
+/**
+ * Sets the price from a date on. A second change on the same date replaces the first.
+ * The product counts as changed too.
+ */
 export async function setProductPrice(tx: Tx, input: z.input<typeof productPriceInput>): Promise<void> {
   const values = productPriceInput.parse(input);
   const price = toPrice(values.price);
@@ -150,6 +167,8 @@ export async function setProductPrice(tx: Tx, input: z.input<typeof productPrice
       ],
       set: { price },
     });
+
+  await tx.update(products).set({ updatedAt: new Date() }).where(eq(products.id, values.productId));
 }
 
 /** Prices of one category on a date, by product: the latest change on or before that date. */
@@ -200,37 +219,81 @@ export function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput
 export interface ProductRow {
   id: string;
   name: string;
+  fullName: string | null;
+  unitId: string;
   unitName: string;
   comment: string | null;
   archived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
   /** Price on the date by price category id. */
   prices: Record<string, string>;
 }
 
-/** One page of products by name, with the price of every category on the date. */
-export async function listProducts(
-  tx: Tx,
-  filter: { query: string | null; showArchived: boolean; page: number; date: string },
-): Promise<{ rows: ProductRow[]; total: number }> {
+/** The database side of the product table columns. A price column means the price of its category on the date. */
+const productColumns =
+  (date: string): ListColumns =>
+  (accessor) => {
+    if (accessor === "name") return { kind: "text", value: products.name };
+    if (accessor === "comment") return { kind: "text", value: products.comment };
+    if (accessor === "createdAt") return { kind: "date", value: products.createdAt };
+    if (accessor === "updatedAt") return { kind: "date", value: products.updatedAt };
+    if (accessor === "unitId") return { kind: "select", value: products.unitId, sortBy: units.name };
+
+    const priceCategoryId = priceCategoryOf(accessor);
+    if (!id.safeParse(priceCategoryId).success) return undefined;
+
+    return {
+      kind: "number",
+      value: sql`(
+        select ${productPrices.price} from ${productPrices}
+        where ${productPrices.productId} = ${products.id}
+          and ${productPrices.priceCategoryId} = ${priceCategoryId}
+          and ${productPrices.validFrom} <= ${date}
+        order by ${productPrices.validFrom} desc
+        limit 1
+      )`,
+    };
+  };
+
+export interface ProductListFilter {
+  query: string | null;
+  showArchived: boolean;
+  page: number;
+  pageSize: number;
+  /** Prices are shown, sorted and filtered as of this date. */
+  date: string;
+  table: TableState;
+}
+
+/** One page of products with the price of every category on the date. Without a sort the last created go first. */
+export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{ rows: ProductRow[]; total: number }> {
+  const columns = productColumns(filter.date);
   const where = and(
     filter.showArchived ? undefined : isNull(products.archivedAt),
     filter.query ? ilike(products.name, containing(filter.query)) : undefined,
+    listWhere(filter.table, columns),
   );
+  const order = listOrder(filter.table, columns);
 
   const rows = await tx
     .select({
       id: products.id,
       name: products.name,
+      fullName: products.fullName,
+      unitId: products.unitId,
       unitName: units.name,
       comment: products.comment,
+      createdAt: products.createdAt,
+      updatedAt: products.updatedAt,
       archivedAt: products.archivedAt,
     })
     .from(products)
     .innerJoin(units, eq(units.id, products.unitId))
     .where(where)
-    .orderBy(asc(products.name), asc(products.id))
-    .limit(PAGE_SIZE)
-    .offset((filter.page - 1) * PAGE_SIZE);
+    .orderBy(...(order.length > 0 ? order : [desc(products.createdAt)]), asc(products.name), asc(products.id))
+    .limit(filter.pageSize)
+    .offset((filter.page - 1) * filter.pageSize);
   const [{ total }] = await tx.select({ total: count() }).from(products).where(where);
 
   const prices = new Map<string, Record<string, string>>();
@@ -320,7 +383,7 @@ export async function listLookups(tx: Tx) {
       .from(employees)
       .orderBy(asc(employees.name)),
     priceCategories: await listPriceCategories(tx, true),
-    units: await tx.select({ id: units.id, name: units.name }).from(units).orderBy(asc(units.name)),
+    units: await listUnits(tx),
     currencies: await tx
       .select({ id: currencies.id, code: currencies.code, name: currencies.name, shortName: currencies.shortName })
       .from(currencies)
@@ -329,6 +392,13 @@ export async function listLookups(tx: Tx) {
 }
 
 export type Lookups = Awaited<ReturnType<typeof listLookups>>;
+
+export function listUnits(tx: Tx) {
+  return tx
+    .select({ id: units.id, name: units.name, isDefault: units.isDefault })
+    .from(units)
+    .orderBy(asc(units.name));
+}
 
 /** Price categories in their display order. */
 export function listPriceCategories(tx: Tx, withArchived = false) {
