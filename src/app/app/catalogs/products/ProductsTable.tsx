@@ -68,17 +68,15 @@ export function ProductsTable({
       required: true,
       value: (row) => row.unitId,
     },
-    ...categories.map(
-      (category): CatalogColumn<ProductRow> => ({
-        accessor: priceAccessor(category.id),
-        title: category.name,
-        kind: "number",
-        format: "price",
-        width: 140,
-        required: true,
-        value: (row) => row.prices[category.id] ?? null,
-      }),
-    ),
+    ...categories.map((category): CatalogColumn<ProductRow> => ({
+      accessor: priceAccessor(category.id),
+      title: category.name,
+      kind: "number",
+      format: "price",
+      width: 140,
+      required: true,
+      value: (row) => row.prices[category.id] ?? null,
+    })),
     { accessor: "comment", title: t("products.comment"), kind: "text", width: 260, value: (row) => row.comment },
     {
       accessor: "createdAt",
@@ -147,9 +145,7 @@ export function ProductsTable({
         state={state}
         columns={columns}
         fetching={pending}
-        onCellSave={async (row, accessor, value) =>
-          (await changeProductAction(row.id, cellChange(accessor, value))).ok
-        }
+        onCellSave={async (row, accessor, value) => (await changeProductAction(row.id, cellChange(accessor, value))).ok}
         isArchived={(row) => row.archived}
         onCopy={(product) => setForm({ mode: "copy", product })}
         onEdit={(product) => setForm({ mode: "edit", product })}
