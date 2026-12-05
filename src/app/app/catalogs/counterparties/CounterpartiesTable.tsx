@@ -1,99 +1,112 @@
 "use client";
 
-import { Badge, Checkbox, Group, Stack, TextInput } from "@mantine/core";
-import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { DataTable } from "@/components/DataTable";
-import { documentSections } from "@/lib/document-sections";
-import type { CounterpartyRow } from "@/server/catalogs";
+import type { CatalogField } from "@/components/CatalogTable/CatalogTable";
+import type { TableState } from "@/lib/table-params";
+import type { CatalogRecord } from "@/server/catalogs";
+import { CatalogSection } from "../CatalogSection";
 
-/** All counterparties come at once: there are few of them, so search runs in the browser. */
-export function CounterpartiesTable({ rows }: { rows: CounterpartyRow[] }) {
-  const t = useTranslations("catalogs");
-  const router = useRouter();
-  const [search, setSearch] = useState("");
-  const [showArchived, setShowArchived] = useState(false);
+interface CounterpartiesTableProps {
+  rows: CatalogRecord[];
+  total: number;
+  priceCategories: { id: string; name: string; hidden: boolean }[];
+  query: string | null;
+  showArchived: boolean;
+  page: number;
+  pageSize: number;
+  state: TableState;
+}
 
-  const query = search.trim().toLowerCase();
-  const visible = rows.filter(
-    (row) =>
-      (showArchived || !row.archivedAt) &&
-      (!query || row.name.toLowerCase().includes(query) || row.phone?.includes(query)),
-  );
+export function CounterpartiesTable({ priceCategories, ...list }: CounterpartiesTableProps) {
+  const t = useTranslations("catalogs.counterparties");
+  const tp = useTranslations("placeholder");
+
+  const categoryOptions = priceCategories.map((category) => ({
+    value: category.id,
+    label: category.name,
+    hidden: category.hidden,
+  }));
+
+  const fields: CatalogField[] = [
+    {
+      accessor: "name",
+      title: t("name"),
+      kind: "text",
+      required: true,
+      tooltipFrom: "fullName",
+      placeholder: tp("counterpartyName"),
+    },
+    {
+      accessor: "fullName",
+      title: t("fullName"),
+      kind: "text",
+      inTable: false,
+      placeholder: tp("productFullName"),
+    },
+    {
+      accessor: "kind",
+      title: t("kind"),
+      kind: "select",
+      required: true,
+      width: 120,
+      centered: true,
+      options: [
+        { value: "organization", label: t("organization") },
+        { value: "person", label: t("person") },
+      ],
+    },
+    {
+      accessor: "role",
+      title: t("role"),
+      kind: "select",
+      width: 230,
+      centered: true,
+      inForm: false,
+      options: [
+        { value: "customer", label: t("customer"), color: "blue" },
+        { value: "supplier", label: t("supplier"), color: "green" },
+        { value: "both", label: t("both"), color: "violet" },
+      ],
+    },
+    { accessor: "isCustomer", title: t("customer"), kind: "boolean", inTable: false },
+    { accessor: "isSupplier", title: t("supplier"), kind: "boolean", inTable: false },
+    { accessor: "phone", title: t("phone"), kind: "text", width: 170, centered: true, placeholder: tp("phone") },
+    { accessor: "address", title: t("address"), kind: "text", width: 260, centered: true, placeholder: tp("address") },
+    {
+      accessor: "customerPriceCategoryId",
+      title: t("customerPriceCategory"),
+      kind: "select",
+      width: 160,
+      centered: true,
+      options: categoryOptions,
+    },
+    {
+      accessor: "supplierPriceCategoryId",
+      title: t("supplierPriceCategory"),
+      kind: "select",
+      width: 160,
+      centered: true,
+      options: categoryOptions,
+    },
+    {
+      accessor: "creditDays",
+      title: t("creditDays"),
+      kind: "number",
+      width: 150,
+      centered: true,
+      placeholder: tp("creditDays"),
+    },
+    { accessor: "comment", title: t("comment"), kind: "text", width: 260, centered: true, placeholder: tp("comment") },
+  ];
 
   return (
-    <Stack>
-      <Group align="flex-end">
-        <TextInput
-          label={t("search")}
-          placeholder={t("counterparties.searchPlaceholder")}
-          leftSection={<Search size={16} />}
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-          miw={260}
-          w={{ base: "100%", xs: "auto" }}
-        />
-        <Checkbox
-          label={t("showArchived")}
-          checked={showArchived}
-          onChange={(event) => setShowArchived(event.currentTarget.checked)}
-          mb={8}
-        />
-      </Group>
-      <DataTable
-        storeColumnsKey="counterparties"
-        records={visible}
-        minHeight={visible.length ? undefined : 200}
-        noRecordsText={t("empty")}
-        onRowClick={({ record }) => router.push(`${documentSections.all.href}?counterparty=${record.id}&period=all`)}
-        columns={[
-          {
-            accessor: "name",
-            title: t("counterparties.name"),
-            render: (row) => (
-              <Group gap="xs" wrap="nowrap">
-                {row.name}
-                {row.archivedAt && (
-                  <Badge size="xs" color="gray" variant="light">
-                    {t("archived")}
-                  </Badge>
-                )}
-              </Group>
-            ),
-          },
-          { accessor: "kind", title: t("counterparties.kind"), render: (row) => t(`counterparties.${row.kind}`) },
-          {
-            accessor: "roles",
-            title: t("counterparties.roles"),
-            render: (row) => (
-              <Group gap={4} wrap="nowrap">
-                {row.isCustomer && (
-                  <Badge variant="light" color="blue">
-                    {t("counterparties.customer")}
-                  </Badge>
-                )}
-                {row.isSupplier && (
-                  <Badge variant="light" color="green">
-                    {t("counterparties.supplier")}
-                  </Badge>
-                )}
-              </Group>
-            ),
-          },
-          { accessor: "phone", title: t("counterparties.phone") },
-          {
-            accessor: "priceCategory",
-            title: t("counterparties.priceCategory"),
-            render: (row) =>
-              [row.isCustomer && row.customerPriceCategoryName, row.isSupplier && row.supplierPriceCategoryName]
-                .filter(Boolean)
-                .join(" / "),
-          },
-          { accessor: "creditDays", title: t("counterparties.creditDays"), textAlign: "right" },
-        ]}
-      />
-    </Stack>
+    <CatalogSection
+      catalog="counterparties"
+      fields={fields}
+      defaults={{ kind: "organization", isCustomer: "true", isSupplier: "true" }}
+      hasArchive
+      searchPlaceholder={t("searchPlaceholder")}
+      {...list}
+    />
   );
 }

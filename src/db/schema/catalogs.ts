@@ -39,7 +39,9 @@ export const units = pgTable(
     organizationKey("units", t),
     organizationPolicy("units"),
     uniqueIndex("units_name_unique").on(t.organizationId, t.name),
-    uniqueIndex("units_default_unique").on(t.organizationId).where(sql`${t.isDefault}`),
+    uniqueIndex("units_default_unique")
+      .on(t.organizationId)
+      .where(sql`${t.isDefault}`),
   ],
 );
 

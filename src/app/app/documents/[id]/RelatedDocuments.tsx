@@ -31,6 +31,7 @@ export function RelatedDocuments({ base, dependents, back }: RelatedDocumentsPro
 
   return (
     <DataTable
+      withColumnBorders
       storeColumnsKey="related-documents"
       records={rows}
       columns={[

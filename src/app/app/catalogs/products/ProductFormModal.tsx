@@ -38,7 +38,7 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
     initialValues: {
       name: product?.name ?? "",
       fullName: product?.fullName ?? "",
-      unitId: product?.unitId ?? (units.find((unit) => unit.isDefault)?.id ?? ""),
+      unitId: product?.unitId ?? units.find((unit) => unit.isDefault)?.id ?? "",
       comment: product?.comment ?? "",
       prices: initialPrices,
     },

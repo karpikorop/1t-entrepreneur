@@ -1,5 +1,5 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, type AnyColumn, asc, count, desc, eq, ilike, inArray, isNull, lte, or, type SQL, sql } from "drizzle-orm";
+import { alias, type PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Tx } from "@/db";
 import {
@@ -18,8 +18,9 @@ import { toPrice } from "@/lib/money";
 import { priceCategoryOf } from "@/lib/product-list";
 import type { TableState } from "@/lib/table-params";
 import { decimalText, optionalText, requiredText } from "@/lib/validation";
-import { type ListColumns, listOrder, listWhere } from "./list-query";
+import { type ListColumn, type ListColumns, listOrder, listWhere } from "./list-query";
 import { containing } from "./search";
+import { getSettings } from "./settings";
 
 const id = z.uuid();
 const optionalId = z.uuid().nullish();
@@ -87,7 +88,10 @@ export function saveCashAccount(tx: Tx, input: z.input<typeof cashAccountInput>,
   const returning = { id: cashAccounts.id };
 
   if (!cashAccountId) return savedId(tx.insert(cashAccounts).values(values).returning(returning));
-  return savedId(tx.update(cashAccounts).set(values).where(eq(cashAccounts.id, cashAccountId)).returning(returning));
+
+  /** The money in the cash desk is counted in its currency, so the currency never changes. */
+  const changes = { ...values, currencyId: undefined };
+  return savedId(tx.update(cashAccounts).set(changes).where(eq(cashAccounts.id, cashAccountId)).returning(returning));
 }
 
 export const employeeInput = z.object({ name: requiredText, archived });
@@ -112,8 +116,11 @@ export function savePriceCategory(tx: Tx, input: z.input<typeof priceCategoryInp
   const returning = { id: priceCategories.id };
 
   if (!priceCategoryId) return savedId(tx.insert(priceCategories).values(values).returning(returning));
+
+  /** The prices of the category are written in its currency, so the currency never changes. */
+  const changes = { ...values, currencyId: undefined };
   return savedId(
-    tx.update(priceCategories).set(values).where(eq(priceCategories.id, priceCategoryId)).returning(returning),
+    tx.update(priceCategories).set(changes).where(eq(priceCategories.id, priceCategoryId)).returning(returning),
   );
 }
 
@@ -206,9 +213,53 @@ export const counterpartyInput = z.object({
   archived,
 });
 
-export function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput>, counterpartyId?: string) {
+/**
+ * A counterparty takes only a price category that documents can use: not archived and in the base currency.
+ * A category that the counterparty already has stays allowed.
+ */
+async function checkPriceCategories(
+  tx: Tx,
+  values: { customerPriceCategoryId?: string | null; supplierPriceCategoryId?: string | null },
+  counterpartyId?: string,
+): Promise<void> {
+  const [current] = counterpartyId
+    ? await tx
+        .select({
+          customerPriceCategoryId: counterparties.customerPriceCategoryId,
+          supplierPriceCategoryId: counterparties.supplierPriceCategoryId,
+        })
+        .from(counterparties)
+        .where(eq(counterparties.id, counterpartyId))
+    : [];
+
+  const fields = ["customerPriceCategoryId", "supplierPriceCategoryId"] as const;
+  const chosen = new Set<string>();
+  for (const field of fields) {
+    const id = values[field];
+    if (id && id !== current?.[field]) chosen.add(id);
+  }
+  if (chosen.size === 0) return;
+
+  const settings = await getSettings(tx);
+  const usable = await tx
+    .select({ id: priceCategories.id })
+    .from(priceCategories)
+    .where(
+      and(
+        inArray(priceCategories.id, [...chosen]),
+        isNull(priceCategories.archivedAt),
+        settings ? eq(priceCategories.currencyId, settings.baseCurrencyId) : undefined,
+      ),
+    );
+
+  if (usable.length < chosen.size) throw new Error("The price category is archived or in another currency");
+}
+
+export async function saveCounterparty(tx: Tx, input: z.input<typeof counterpartyInput>, counterpartyId?: string) {
   const values = withArchivedAt(counterpartyInput.parse(input));
   const returning = { id: counterparties.id };
+
+  await checkPriceCategories(tx, values, counterpartyId);
 
   if (!counterpartyId) return savedId(tx.insert(counterparties).values(values).returning(returning));
   return savedId(
@@ -333,71 +384,298 @@ export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{
 
 const supplierPriceCategories = alias(priceCategories, "supplier_price_categories");
 
-export async function listCounterparties(tx: Tx) {
-  return tx
-    .select({
-      id: counterparties.id,
-      name: counterparties.name,
-      kind: counterparties.kind,
-      isCustomer: counterparties.isCustomer,
-      isSupplier: counterparties.isSupplier,
-      phone: counterparties.phone,
-      customerPriceCategoryName: priceCategories.name,
-      supplierPriceCategoryName: supplierPriceCategories.name,
-      creditDays: counterparties.creditDays,
-      archivedAt: counterparties.archivedAt,
-    })
-    .from(counterparties)
-    .leftJoin(priceCategories, eq(priceCategories.id, counterparties.customerPriceCategoryId))
-    .leftJoin(supplierPriceCategories, eq(supplierPriceCategories.id, counterparties.supplierPriceCategoryId))
-    .orderBy(asc(counterparties.name));
+export type CatalogKey =
+  "counterparties" | "warehouses" | "cashAccounts" | "employees" | "priceCategories" | "units" | "currencies";
+
+/** A catalog row for the table. Every field is text, and a field without a value is empty text. */
+export interface CatalogRecord {
+  id: string;
+  archived: boolean;
+  values: Record<string, string>;
 }
 
-export type CounterpartyRow = Awaited<ReturnType<typeof listCounterparties>>[number];
+export interface CatalogListFilter {
+  query: string | null;
+  showArchived: boolean;
+  page: number;
+  pageSize: number;
+  table: TableState;
+}
 
-/** The small catalogs, each sorted for display. */
-export async function listLookups(tx: Tx) {
+interface CatalogPage {
+  where: SQL | undefined;
+  order: SQL[];
+  limit: number;
+  offset: number;
+}
+
+interface CatalogSource {
+  table: PgTable & { id: AnyColumn };
+  /** The database side of the table columns, by accessor. */
+  columns: Record<string, ListColumn>;
+  /** The search looks in these columns. Without a sort the rows go in the order of the first one. */
+  search: AnyColumn[];
+  archivedAt?: AnyColumn;
+  rows: (tx: Tx, page: CatalogPage) => Promise<Record<string, unknown>[]>;
+}
+
+/** The role of a counterparty as one value, so one table column can show, sort and filter it. */
+const counterpartyRole = sql<string | null>`case
+  when ${counterparties.isCustomer} and ${counterparties.isSupplier} then 'both'
+  when ${counterparties.isCustomer} then 'customer'
+  when ${counterparties.isSupplier} then 'supplier'
+end`;
+
+const textColumn = (value: AnyColumn): ListColumn => ({ kind: "text", value });
+
+const catalogSources: Record<CatalogKey, CatalogSource> = {
+  counterparties: {
+    table: counterparties,
+    search: [counterparties.name, counterparties.phone],
+    archivedAt: counterparties.archivedAt,
+    columns: {
+      name: textColumn(counterparties.name),
+      fullName: textColumn(counterparties.fullName),
+      kind: { kind: "select", value: counterparties.kind, options: counterpartyKind.enumValues },
+      role: { kind: "select", value: counterpartyRole, options: ["customer", "supplier", "both"] },
+      phone: textColumn(counterparties.phone),
+      address: textColumn(counterparties.address),
+      customerPriceCategoryId: {
+        kind: "select",
+        value: counterparties.customerPriceCategoryId,
+        sortBy: priceCategories.name,
+      },
+      supplierPriceCategoryId: {
+        kind: "select",
+        value: counterparties.supplierPriceCategoryId,
+        sortBy: supplierPriceCategories.name,
+      },
+      creditDays: { kind: "number", value: counterparties.creditDays },
+      comment: textColumn(counterparties.comment),
+    },
+    rows: (tx, page) =>
+      tx
+        .select({
+          id: counterparties.id,
+          name: counterparties.name,
+          fullName: counterparties.fullName,
+          kind: counterparties.kind,
+          role: counterpartyRole,
+          isCustomer: counterparties.isCustomer,
+          isSupplier: counterparties.isSupplier,
+          phone: counterparties.phone,
+          address: counterparties.address,
+          customerPriceCategoryId: counterparties.customerPriceCategoryId,
+          supplierPriceCategoryId: counterparties.supplierPriceCategoryId,
+          creditDays: counterparties.creditDays,
+          comment: counterparties.comment,
+          archivedAt: counterparties.archivedAt,
+        })
+        .from(counterparties)
+        .leftJoin(priceCategories, eq(priceCategories.id, counterparties.customerPriceCategoryId))
+        .leftJoin(supplierPriceCategories, eq(supplierPriceCategories.id, counterparties.supplierPriceCategoryId))
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+
+  warehouses: {
+    table: warehouses,
+    search: [warehouses.name],
+    archivedAt: warehouses.archivedAt,
+    columns: { name: textColumn(warehouses.name), comment: textColumn(warehouses.comment) },
+    rows: (tx, page) =>
+      tx
+        .select({
+          id: warehouses.id,
+          name: warehouses.name,
+          comment: warehouses.comment,
+          archivedAt: warehouses.archivedAt,
+        })
+        .from(warehouses)
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+
+  cashAccounts: {
+    table: cashAccounts,
+    search: [cashAccounts.name],
+    archivedAt: cashAccounts.archivedAt,
+    columns: {
+      name: textColumn(cashAccounts.name),
+      currencyId: { kind: "select", value: cashAccounts.currencyId, sortBy: currencies.shortName },
+      isCashless: { kind: "boolean", value: cashAccounts.isCashless },
+    },
+    rows: (tx, page) =>
+      tx
+        .select({
+          id: cashAccounts.id,
+          name: cashAccounts.name,
+          currencyId: cashAccounts.currencyId,
+          isCashless: cashAccounts.isCashless,
+          archivedAt: cashAccounts.archivedAt,
+        })
+        .from(cashAccounts)
+        .innerJoin(currencies, eq(currencies.id, cashAccounts.currencyId))
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+
+  employees: {
+    table: employees,
+    search: [employees.name],
+    archivedAt: employees.archivedAt,
+    columns: { name: textColumn(employees.name) },
+    rows: (tx, page) =>
+      tx
+        .select({ id: employees.id, name: employees.name, archivedAt: employees.archivedAt })
+        .from(employees)
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+
+  priceCategories: {
+    table: priceCategories,
+    search: [priceCategories.name],
+    archivedAt: priceCategories.archivedAt,
+    columns: {
+      name: textColumn(priceCategories.name),
+      currencyId: { kind: "select", value: priceCategories.currencyId, sortBy: currencies.shortName },
+      sortOrder: { kind: "number", value: priceCategories.sortOrder },
+    },
+    rows: (tx, page) =>
+      tx
+        .select({
+          id: priceCategories.id,
+          name: priceCategories.name,
+          currencyId: priceCategories.currencyId,
+          sortOrder: priceCategories.sortOrder,
+          archivedAt: priceCategories.archivedAt,
+        })
+        .from(priceCategories)
+        .innerJoin(currencies, eq(currencies.id, priceCategories.currencyId))
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+
+  units: {
+    table: units,
+    search: [units.name],
+    columns: { name: textColumn(units.name), isDefault: { kind: "boolean", value: units.isDefault } },
+    rows: (tx, page) =>
+      tx
+        .select({ id: units.id, name: units.name, isDefault: units.isDefault })
+        .from(units)
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+
+  currencies: {
+    table: currencies,
+    search: [currencies.name, currencies.code],
+    columns: {
+      name: textColumn(currencies.name),
+      code: textColumn(currencies.code),
+      shortName: textColumn(currencies.shortName),
+    },
+    rows: (tx, page) =>
+      tx
+        .select({ id: currencies.id, name: currencies.name, code: currencies.code, shortName: currencies.shortName })
+        .from(currencies)
+        .where(page.where)
+        .orderBy(...page.order)
+        .limit(page.limit)
+        .offset(page.offset),
+  },
+};
+
+function toRecord({ id, archivedAt, ...fields }: Record<string, unknown>): CatalogRecord {
   return {
-    warehouses: await tx
-      .select({
-        id: warehouses.id,
-        name: warehouses.name,
-        comment: warehouses.comment,
-        archivedAt: warehouses.archivedAt,
-      })
-      .from(warehouses)
-      .orderBy(asc(warehouses.name)),
-    cashAccounts: await tx
-      .select({
-        id: cashAccounts.id,
-        name: cashAccounts.name,
-        currency: currencies.shortName,
-        isCashless: cashAccounts.isCashless,
-        archivedAt: cashAccounts.archivedAt,
-      })
-      .from(cashAccounts)
-      .innerJoin(currencies, eq(currencies.id, cashAccounts.currencyId))
-      .orderBy(asc(cashAccounts.name)),
-    employees: await tx
-      .select({ id: employees.id, name: employees.name, archivedAt: employees.archivedAt })
-      .from(employees)
-      .orderBy(asc(employees.name)),
-    priceCategories: await listPriceCategories(tx, true),
-    units: await listUnits(tx),
-    currencies: await tx
-      .select({ id: currencies.id, code: currencies.code, name: currencies.name, shortName: currencies.shortName })
-      .from(currencies)
-      .orderBy(asc(currencies.code)),
+    id: String(id),
+    archived: archivedAt != null,
+    values: Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value == null ? "" : String(value)])),
   };
 }
 
-export type Lookups = Awaited<ReturnType<typeof listLookups>>;
+/** One page of a catalog, searched, filtered and sorted as the table asks. */
+export async function listCatalog(
+  tx: Tx,
+  catalog: CatalogKey,
+  filter: CatalogListFilter,
+): Promise<{ rows: CatalogRecord[]; total: number }> {
+  const source = catalogSources[catalog];
+  const columns: ListColumns = (accessor) =>
+    Object.hasOwn(source.columns, accessor) ? source.columns[accessor] : undefined;
+  const { query } = filter;
+
+  const where = and(
+    source.archivedAt && !filter.showArchived ? isNull(source.archivedAt) : undefined,
+    query ? or(...source.search.map((column) => ilike(column, containing(query)))) : undefined,
+    listWhere(filter.table, columns),
+  );
+
+  const rows = await source.rows(tx, {
+    where,
+    order: [...listOrder(filter.table, columns), asc(source.search[0]), asc(source.table.id)],
+    limit: filter.pageSize,
+    offset: (filter.page - 1) * filter.pageSize,
+  });
+  const [{ total }] = await tx.select({ total: count() }).from(source.table).where(where);
+
+  return { rows: rows.map(toRecord), total };
+}
+
+/** Moves a record to the archive or back. Fails for a catalog without an archive. */
+export async function setCatalogArchived(
+  tx: Tx,
+  catalog: CatalogKey,
+  recordId: string,
+  isArchived: boolean,
+): Promise<void> {
+  const { table, archivedAt } = catalogSources[catalog];
+  if (!archivedAt) {
+    throw new Error(`Catalog "${catalog}" has no archive`);
+  }
+
+  const rows = await tx.execute(
+    sql`update ${table} set archived_at = ${isArchived ? sql`now()` : null}, updated_at = now()
+        where ${table.id} = ${recordId} returning id`,
+  );
+
+  if (rows.length === 0) {
+    throw new Error("Record not found");
+  }
+}
+
+/** Deletes a unit or a currency. The database refuses when another record uses it. */
+export async function deleteCatalogRecord(tx: Tx, catalog: "units" | "currencies", recordId: string): Promise<void> {
+  if (catalog === "units") {
+    await tx.delete(units).where(eq(units.id, recordId));
+  } else {
+    await tx.delete(currencies).where(eq(currencies.id, recordId));
+  }
+}
+
+export function listCurrencies(tx: Tx) {
+  return tx
+    .select({ id: currencies.id, shortName: currencies.shortName })
+    .from(currencies)
+    .orderBy(asc(currencies.code));
+}
 
 export function listUnits(tx: Tx) {
-  return tx
-    .select({ id: units.id, name: units.name, isDefault: units.isDefault })
-    .from(units)
-    .orderBy(asc(units.name));
+  return tx.select({ id: units.id, name: units.name, isDefault: units.isDefault }).from(units).orderBy(asc(units.name));
 }
 
 /** Price categories in their display order. */
