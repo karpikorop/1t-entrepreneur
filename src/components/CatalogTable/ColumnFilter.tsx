@@ -26,7 +26,7 @@ export function ColumnFilter({ kind, value = "", options = [], onApply }: Column
 
     if (kind === "text") onApply(text.trim() || null);
     if (kind === "number") onApply(rangeValue(range.from, range.to));
-    if (kind === "select") onApply(selected.join(",") || null);
+    if (kind === "select" || kind === "boolean") onApply(selected.join(",") || null);
   };
 
   return (
@@ -62,7 +62,7 @@ export function ColumnFilter({ kind, value = "", options = [], onApply }: Column
           </Group>
         )}
 
-        {kind === "select" && (
+        {(kind === "select" || kind === "boolean") && (
           <ScrollArea.Autosize mah={240}>
             <Checkbox.Group value={selected} onChange={setSelected}>
               <Stack gap={6}>

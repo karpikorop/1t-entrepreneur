@@ -1,21 +1,44 @@
-import { Stack, Title } from "@mantine/core";
+import { Group, Stack, Text, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
 import { withOrganization } from "@/db";
+import { PAGE_SIZE, pageParam, paramValue } from "@/lib/list-params";
 import { requireOrganization } from "@/lib/session";
-import { listCounterparties } from "@/server/catalogs";
+import { readTableState } from "@/lib/table-params";
+import { listCatalog, listPriceCategories } from "@/server/catalogs";
 import { CounterpartiesTable } from "./CounterpartiesTable";
 
-export default async function CounterpartiesPage() {
+export default async function CounterpartiesPage({ searchParams }: PageProps<"/app/catalogs/counterparties">) {
   const { organizationId } = await requireOrganization();
-  const [t, rows] = await Promise.all([
-    getTranslations("catalogs.counterparties"),
-    withOrganization(organizationId, listCounterparties),
-  ]);
+  const [params, t] = await Promise.all([searchParams, getTranslations("catalogs.counterparties")]);
+
+  const filter = {
+    query: paramValue(params, "q") ?? null,
+    showArchived: paramValue(params, "archived") === "1",
+    page: pageParam(params),
+    pageSize: PAGE_SIZE,
+    table: readTableState(params),
+  };
+  const { rows, total, priceCategories } = await withOrganization(organizationId, async (tx) => ({
+    ...(await listCatalog(tx, "counterparties", filter)),
+    priceCategories: await listPriceCategories(tx, true),
+  }));
 
   return (
     <Stack>
-      <Title order={2}>{t("title")}</Title>
-      <CounterpartiesTable rows={rows} />
+      <Group gap="sm" align="baseline">
+        <Title order={2}>{t("title")}</Title>
+        <Text c="dimmed">{total}</Text>
+      </Group>
+      <CounterpartiesTable
+        rows={rows}
+        total={total}
+        priceCategories={priceCategories.map(({ id, name }) => ({ id, name }))}
+        query={filter.query}
+        showArchived={filter.showArchived}
+        page={filter.page}
+        pageSize={filter.pageSize}
+        state={{ ...filter.table, sort: filter.table.sort ?? { accessor: "name", desc: false } }}
+      />
     </Stack>
   );
 }

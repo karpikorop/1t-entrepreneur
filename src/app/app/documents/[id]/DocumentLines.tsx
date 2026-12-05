@@ -14,6 +14,7 @@ export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
 
   return (
     <DataTable
+      withColumnBorders
       storeColumnsKey="document-lines"
       records={lines}
       idAccessor="id"

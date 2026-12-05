@@ -21,20 +21,34 @@ export interface CatalogColumn<T> {
   kind: ColumnKind;
   /** The value of the cell: text, a decimal as text, or the value of an option. */
   value: (row: T) => string | null;
-  /** The choices of a `select` column. */
-  options?: { value: string; label: string }[];
+  /** More text about the row. A read-only cell shows it when the pointer is over the cell. */
+  tooltip?: (row: T) => string | null;
+  /** The choices of a `select` column. A choice with a color shows as a badge in a read-only cell. */
+  options?: { value: string; label: string; color?: string }[];
   /** How a `number` column shows its value. Without it the number shows as it is. */
   format?: "money" | "price" | "quantity";
   width?: number;
-  /** The title and the cells of a `select` column go to the center. */
+  /** The title and the cells go to the center. A cell that the user types in keeps its own side. */
   centered?: boolean;
-  /** An empty text is not saved. */
+  /** An empty value is not saved. */
   required?: boolean;
+  placeholder?: string;
   /** `false` makes the cells read-only. A `date` column is always read-only and has no filter. */
   editable?: boolean;
+  /** Tells the user why the field is read-only. */
+  readOnlyHint?: string;
+  /** `false` keeps the field out of the table, or out of the form. */
+  inTable?: boolean;
+  inForm?: boolean;
   sortable?: boolean;
   filterable?: boolean;
 }
+
+/** A column without its link to a row: enough to build a form field. */
+export type CatalogField = Omit<CatalogColumn<never>, "value" | "tooltip"> & {
+  /** The accessor of the field whose value shows as the tooltip of this one. */
+  tooltipFrom?: string;
+};
 
 interface CatalogTableProps<T> {
   /** The browser remembers column widths under this key. */
@@ -49,8 +63,8 @@ interface CatalogTableProps<T> {
   /** The first column and the row buttons stay in place when the table scrolls sideways. */
   columns: CatalogColumn<T>[];
   fetching?: boolean;
-  /** Saves one changed cell. Returns `false` when the value is not saved. */
-  onCellSave: (row: T, accessor: string, value: string) => Promise<boolean>;
+  /** Saves one changed cell. Returns `false` when the value is not saved. Without it all cells are read-only. */
+  onCellSave?: (row: T, accessor: string, value: string) => Promise<boolean>;
   /** Archived rows get a badge and the restore button instead of the delete button. */
   isArchived?: (row: T) => boolean;
   /** Each row button shows only when its handler is given. */
@@ -90,7 +104,7 @@ export function CatalogTable<T extends { id: string }>({
   /** Returns the error text for the cell, or `null` when the value is saved. */
   const save = async (row: T, column: CatalogColumn<T>, value: string): Promise<string | null> => {
     try {
-      return (await onCellSave(row, column.accessor, value)) ? null : t("saveFailed");
+      return (await onCellSave?.(row, column.accessor, value)) ? null : t("saveFailed");
     } catch {
       return t("saveFailed");
     }
@@ -101,30 +115,57 @@ export function CatalogTable<T extends { id: string }>({
       return column.required && !text.trim() ? tv("required") : save(row, column, text.trim());
     }
 
+    const current = column.value(row);
+    if (!text.trim()) {
+      if (column.required) return tv("required");
+      return current ? save(row, column, "") : null;
+    }
+
     const value = toDecimalText(text);
     if (!isDecimal(value)) return tv("invalidNumber");
 
-    const current = column.value(row);
     return current && toDecimal(current).eq(value) ? null : save(row, column, value);
   };
 
   const saveOption = async (row: T, column: CatalogColumn<T>, value: string | null) => {
-    if (!value || value === column.value(row)) return;
+    if (value === column.value(row) || (!value && column.required)) return;
 
-    const error = await save(row, column, value);
+    const error = await save(row, column, value ?? "");
     if (error) notifications.show({ color: "red", message: error });
   };
 
   const cell = (row: T, column: CatalogColumn<T>): ReactNode => {
     const value = column.value(row);
-    const editable = column.editable !== false && column.kind !== "date";
+    const editable = Boolean(onCellSave) && column.editable !== false && column.kind !== "date";
+
+    if (column.kind === "boolean") {
+      const isYes = value === "true";
+
+      return (
+        <Badge variant="light" color={isYes ? undefined : "gray"} mx={8}>
+          {t(isYes ? "yes" : "no")}
+        </Badge>
+      );
+    }
 
     if (column.kind === "select") {
       if (!editable) {
+        const option = column.options?.find((item) => item.value === value);
+
+        if (option?.color) {
+          return (
+            <Badge variant="light" color={option.color} mx={8}>
+              {option.label}
+            </Badge>
+          );
+        }
+
         return (
-          <Text truncate px={8}>
-            {column.options?.find((option) => option.value === value)?.label}
-          </Text>
+          <Tooltip label={column.readOnlyHint} disabled={!column.readOnlyHint} openDelay={300} multiline maw={320}>
+            <Text inherit truncate px={8}>
+              {option?.label}
+            </Text>
+          </Tooltip>
         );
       }
 
@@ -135,10 +176,12 @@ export function CatalogTable<T extends { id: string }>({
           aria-label={column.title}
           data={column.options}
           value={value}
-          allowDeselect={false}
+          allowDeselect={!column.required}
           rightSection={<></>}
           rightSectionWidth={0}
-          styles={{ input: { paddingInline: 8, textAlign: column.centered ? "center" : undefined } }}
+          styles={{
+            input: { paddingInline: 8, fontSize: "inherit", textAlign: column.centered ? "center" : undefined },
+          }}
           onChange={(next) => saveOption(row, column, next)}
         />
       );
@@ -148,10 +191,14 @@ export function CatalogTable<T extends { id: string }>({
     const shown = value && isNumber && column.format ? <Amount value={value} kind={column.format} /> : value;
 
     if (!editable) {
+      const tooltip = column.tooltip?.(row);
+
       return (
-        <Text truncate px={8}>
-          {shown}
-        </Text>
+        <Tooltip label={tooltip} disabled={!tooltip} openDelay={300} multiline maw={420}>
+          <Text inherit truncate px={8}>
+            {shown}
+          </Text>
+        </Tooltip>
       );
     }
 
@@ -175,6 +222,11 @@ export function CatalogTable<T extends { id: string }>({
     </Tooltip>
   );
 
+  const yesNo = [
+    { value: "true", label: t("yes") },
+    { value: "false", label: t("no") },
+  ];
+
   const hasArchive = Boolean(onDelete || onRestore);
   const actionCount = [onCopy, onEdit, hasArchive].filter(Boolean).length;
 
@@ -182,7 +234,7 @@ export function CatalogTable<T extends { id: string }>({
     accessor: column.accessor,
     title: column.title,
     width: column.width,
-    textAlign: column.kind === "number" ? "right" : column.centered ? "center" : undefined,
+    textAlign: column.centered || column.kind === "boolean" ? "center" : column.kind === "number" ? "right" : undefined,
     sortable: column.sortable !== false,
     pinned: index === 0 ? "left" : undefined,
     /** The last data column keeps its right border, so it cannot grow over the row buttons. */
@@ -195,7 +247,7 @@ export function CatalogTable<T extends { id: string }>({
             <ColumnFilter
               kind={column.kind}
               value={state.filters[column.accessor]}
-              options={column.options}
+              options={column.kind === "boolean" ? yesNo : column.options}
               onApply={(value) => {
                 setParams({ [filterParam(column.accessor)]: value });
                 close();

@@ -1,98 +1,89 @@
 "use client";
 
-import { Badge, Group, Tabs } from "@mantine/core";
+import { Tabs } from "@mantine/core";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { DataTable } from "@/components/DataTable";
-import type { Lookups } from "@/server/catalogs";
+import type { CatalogField } from "@/components/CatalogTable/CatalogTable";
+import type { TableState } from "@/lib/table-params";
+import type { CatalogRecord } from "@/server/catalogs";
+import { CatalogSection } from "../CatalogSection";
+import { type OtherCatalog, otherCatalogs, TAB_PARAM } from "./tabs";
 
-export function OtherCatalogs({ lookups }: { lookups: Lookups }) {
-  const t = useTranslations("catalogs");
-  const tabs = ["warehouses", "cashAccounts", "employees", "priceCategories", "units", "currencies"] as const;
+interface OtherCatalogsProps {
+  /** The open catalog: the rows belong to it. */
+  tab: OtherCatalog;
+  rows: CatalogRecord[];
+  total: number;
+  currencies: { id: string; shortName: string }[];
+  /** A new cash desk and a new price category start with this currency. */
+  baseCurrencyId: string;
+  query: string | null;
+  showArchived: boolean;
+  page: number;
+  pageSize: number;
+  state: TableState;
+}
 
-  const nameColumn = {
-    accessor: "name",
-    title: t("other.name"),
-    render: (row: { name: string; archivedAt?: Date | null }) => (
-      <Group gap="xs" wrap="nowrap">
-        {row.name}
-        {row.archivedAt && (
-          <Badge size="xs" color="gray" variant="light">
-            {t("archived")}
-          </Badge>
-        )}
-      </Group>
-    ),
+export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: OtherCatalogsProps) {
+  const t = useTranslations("catalogs.other");
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const name: CatalogField = { accessor: "name", title: t("name"), kind: "text", required: true };
+
+  /** The currency stays as it is after the record is created. */
+  const currency: CatalogField = {
+    accessor: "currencyId",
+    title: t("currency"),
+    kind: "select",
+    required: true,
+    editable: false,
+    readOnlyHint: t("currencyLocked"),
+    width: 140,
+    options: currencies.map((item) => ({ value: item.id, label: item.shortName })),
   };
-  const common = { noRecordsText: t("empty"), minHeight: 120 };
+
+  const fields: Record<OtherCatalog, CatalogField[]> = {
+    warehouses: [name, { accessor: "comment", title: t("comment"), kind: "text", width: 320 }],
+    cashAccounts: [name, currency, { accessor: "isCashless", title: t("cashless"), kind: "boolean", width: 150 }],
+    employees: [name],
+    priceCategories: [
+      name,
+      currency,
+      { accessor: "sortOrder", title: t("sortOrder"), kind: "number", required: true, width: 120 },
+    ],
+    units: [name, { accessor: "isDefault", title: t("isDefault"), kind: "boolean", width: 120 }],
+    currencies: [
+      name,
+      { accessor: "code", title: t("code"), kind: "text", required: true, width: 120 },
+      { accessor: "shortName", title: t("shortName"), kind: "text", required: true, width: 160 },
+    ],
+  };
+
+  const defaults: Partial<Record<OtherCatalog, Record<string, string>>> = {
+    cashAccounts: { currencyId: baseCurrencyId },
+    priceCategories: { currencyId: baseCurrencyId, sortOrder: "0" },
+  };
 
   return (
-    <Tabs defaultValue="warehouses" keepMounted={false}>
-      <Tabs.List>
-        {tabs.map((tab) => (
-          <Tabs.Tab key={tab} value={tab}>
-            {t(`other.tabs.${tab}`)}
+    <Tabs value={tab} onChange={(next) => next && router.push(`${pathname}?${TAB_PARAM}=${next}`)}>
+      <Tabs.List mb="md">
+        {otherCatalogs.map((item) => (
+          <Tabs.Tab key={item} value={item}>
+            {t(`tabs.${item}`)}
           </Tabs.Tab>
         ))}
       </Tabs.List>
-      <Tabs.Panel value="warehouses" pt="md">
-        <DataTable
-          storeColumnsKey="warehouses"
-          {...common}
-          records={lookups.warehouses}
-          columns={[nameColumn, { accessor: "comment", title: t("other.comment") }]}
-        />
-      </Tabs.Panel>
-      <Tabs.Panel value="cashAccounts" pt="md">
-        <DataTable
-          storeColumnsKey="cash-accounts"
-          {...common}
-          records={lookups.cashAccounts}
-          columns={[
-            nameColumn,
-            { accessor: "currency", title: t("other.currency") },
-            {
-              accessor: "isCashless",
-              title: t("other.payment"),
-              render: (row) => (row.isCashless ? t("other.cashless") : t("other.cash")),
-            },
-          ]}
-        />
-      </Tabs.Panel>
-      <Tabs.Panel value="employees" pt="md">
-        <DataTable storeColumnsKey="employees" {...common} records={lookups.employees} columns={[nameColumn]} />
-      </Tabs.Panel>
-      <Tabs.Panel value="priceCategories" pt="md">
-        <DataTable
-          storeColumnsKey="price-categories"
-          {...common}
-          records={lookups.priceCategories}
-          columns={[
-            nameColumn,
-            { accessor: "currency", title: t("other.currency") },
-            { accessor: "sortOrder", title: t("other.sortOrder"), textAlign: "right" },
-          ]}
-        />
-      </Tabs.Panel>
-      <Tabs.Panel value="units" pt="md">
-        <DataTable
-          storeColumnsKey="units"
-          {...common}
-          records={lookups.units}
-          columns={[{ accessor: "name", title: t("other.name") }]}
-        />
-      </Tabs.Panel>
-      <Tabs.Panel value="currencies" pt="md">
-        <DataTable
-          storeColumnsKey="currencies"
-          {...common}
-          records={lookups.currencies}
-          columns={[
-            { accessor: "code", title: t("other.code") },
-            { accessor: "name", title: t("other.name") },
-            { accessor: "shortName", title: t("other.shortName") },
-          ]}
-        />
-      </Tabs.Panel>
+
+      <CatalogSection
+        key={tab}
+        catalog={tab}
+        fields={fields[tab]}
+        defaults={defaults[tab]}
+        hasArchive={tab !== "units" && tab !== "currencies"}
+        searchPlaceholder={t("searchPlaceholder")}
+        {...list}
+      />
     </Tabs>
   );
 }

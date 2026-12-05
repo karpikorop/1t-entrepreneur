@@ -11,6 +11,8 @@ export interface ListColumn {
   value: Value;
   /** The value to sort by when it differs from `value`, for example a name instead of an id. */
   sortBy?: Value;
+  /** The allowed values of a `select` column. Without it the values are ids. */
+  options?: readonly string[];
 }
 
 /** Finds the database side of a table column. An unknown accessor gives `undefined` and is skipped. */
@@ -30,12 +32,26 @@ function filterCondition(column: ListColumn, text: string): SQL | undefined {
 
     case "number": {
       const { from, to } = readRange(text);
-      return and(from ? gte(value, from) : undefined, to ? lte(value, to) : undefined);
+      return and(
+        from ? gte(value, sql`${from}::numeric`) : undefined,
+        to ? lte(value, sql`${to}::numeric`) : undefined,
+      );
     }
 
     case "select": {
-      const ids = readList(text).filter(isId);
-      return ids.length > 0 ? inArray(value, ids) : undefined;
+      const { options } = column;
+      const values = readList(text).filter(options ? (item) => options.includes(item) : isId);
+      return values.length > 0 ? inArray(value, values) : undefined;
+    }
+
+    case "boolean": {
+      const values = readList(text).filter((item) => item === "true" || item === "false");
+      return values.length > 0
+        ? inArray(
+            value,
+            values.map((item) => item === "true"),
+          )
+        : undefined;
     }
 
     case "date":

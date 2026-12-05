@@ -45,6 +45,7 @@ export function DocumentsTable({ section, rows, total, page, fetching, listHref,
 
   return (
     <DataTable
+      withColumnBorders
       storeColumnsKey={`documents-${section.key}`}
       records={rows}
       fetching={fetching}

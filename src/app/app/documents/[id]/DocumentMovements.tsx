@@ -49,6 +49,7 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
       {stock.length > 0 && (
         <Register title={t("stock")}>
           <DataTable
+            withColumnBorders
             storeColumnsKey="movements-stock"
             records={stock}
             columns={[
@@ -67,6 +68,7 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
       {batches.length > 0 && (
         <Register title={t("batches")}>
           <DataTable
+            withColumnBorders
             storeColumnsKey="movements-batches"
             records={batches}
             columns={[
@@ -92,6 +94,7 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
       {debts.length > 0 && (
         <Register title={t("debts")}>
           <DataTable
+            withColumnBorders
             storeColumnsKey="movements-debts"
             records={debts}
             columns={[
@@ -109,6 +112,7 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
       {cash.length > 0 && (
         <Register title={t("cash")}>
           <DataTable
+            withColumnBorders
             storeColumnsKey="movements-cash"
             records={cash}
             columns={[

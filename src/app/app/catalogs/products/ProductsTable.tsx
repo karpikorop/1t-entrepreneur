@@ -65,6 +65,7 @@ export function ProductsTable({
       options: units.map((unit) => ({ value: unit.id, label: unit.name })),
       width: 100,
       centered: true,
+      required: true,
       value: (row) => row.unitId,
     },
     ...categories.map(
@@ -74,6 +75,7 @@ export function ProductsTable({
         kind: "number",
         format: "price",
         width: 140,
+        required: true,
         value: (row) => row.prices[category.id] ?? null,
       }),
     ),

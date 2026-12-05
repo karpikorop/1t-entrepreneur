@@ -2,7 +2,7 @@ import { paramValue, type SearchParams } from "./list-params";
 import { isDecimal, toDecimalText } from "./numbers";
 
 /** The kind of a column decides how the table edits, sorts and filters it. */
-export type ColumnKind = "text" | "number" | "select" | "date";
+export type ColumnKind = "text" | "number" | "select" | "boolean" | "date";
 
 export interface TableSort {
   accessor: string;
