@@ -77,6 +77,9 @@ const turnoverValues = (row: Turnover): Record<string, string> => ({
 const hasMovement = (row: Turnover) =>
   [row.opening, row.income, row.outcome].some((value) => !toDecimal(value).isZero());
 
+/** The period has documents, so the row has rows below it. */
+const hasTurnover = (row: Turnover) => !toDecimal(row.income).isZero() || !toDecimal(row.outcome).isZero();
+
 interface RunningKeys {
   income: string;
   outcome: string;
@@ -167,7 +170,9 @@ async function stockData(tx: Tx, params: ReportParams, context: ReportContext): 
 }
 
 async function stockMovementData(tx: Tx, params: ReportParams, context: ReportContext): Promise<ReportData | null> {
-  if (!params.productId) return null;
+  if (!params.productId) {
+    return null;
+  }
 
   const t = await getTranslations("reports");
   const turnover = await stockTurnover(tx, {
@@ -186,9 +191,11 @@ async function stockMovementData(tx: Tx, params: ReportParams, context: ReportCo
     columns: (await turnoverColumns()).map((column) => ({ ...column, kind: "quantity" })),
     rows: warehouseRows.flatMap((warehouse) => {
       const row = byWarehouse.get(warehouse.id);
-      if (!row || !hasMovement(row)) return [];
+      if (!row || !hasMovement(row)) {
+        return [];
+      }
 
-      return [{ id: warehouse.id, label: warehouse.name, values: turnoverValues(row), expandable: true }];
+      return [{ id: warehouse.id, label: warehouse.name, values: turnoverValues(row), expandable: hasTurnover(row) }];
     }),
   });
 }
@@ -203,8 +210,12 @@ async function salesData(tx: Tx, params: ReportParams, context: ReportContext): 
   });
 
   const label = (row: { key: string; label: string }) => {
-    if (params.groupBy === "day") return formatCalendarDate(row.key);
-    if (params.groupBy === "month") return formatCalendarDate(`${row.key}-01`).slice(3);
+    if (params.groupBy === "day") {
+      return formatCalendarDate(row.key);
+    }
+    if (params.groupBy === "month") {
+      return formatCalendarDate(`${row.key}-01`).slice(3);
+    }
     return row.label;
   };
 
@@ -292,7 +303,9 @@ async function debtsData(tx: Tx, params: ReportParams, context: ReportContext): 
 const goodsTypes: readonly DocumentType[] = ["sale", "purchase", "customer_return", "supplier_return"];
 
 async function counterpartyData(tx: Tx, params: ReportParams, context: ReportContext): Promise<ReportData | null> {
-  if (!params.counterpartyId) return null;
+  if (!params.counterpartyId) {
+    return null;
+  }
 
   const [t, label] = await Promise.all([getTranslations("reports"), documentLabels()]);
   const { opening, moves } = await debtMoves(tx, params.counterpartyId, rangeOf(params, context), context.timeZone);
@@ -346,12 +359,21 @@ async function cashData(tx: Tx, params: ReportParams, context: ReportContext): P
     labelTitle: t("labels.cash"),
     columns: await turnoverColumns(),
     hasTotals: new Set(shown.map((account) => account.currency)).size === 1,
-    rows: shown.map((account) => ({
-      id: account.id,
-      label: t("cashAccount", { name: account.name, currency: account.currency }),
-      values: turnoverValues(byAccount.get(account.id) ?? { key: account.id, opening: "0", income: "0", outcome: "0" }),
-      expandable: true,
-    })),
+    rows: shown.flatMap((account) => {
+      const row = byAccount.get(account.id);
+      if (!row) {
+        return [];
+      }
+
+      return [
+        {
+          id: account.id,
+          label: t("cashAccount", { name: account.name, currency: account.currency }),
+          values: turnoverValues(row),
+          expandable: hasTurnover(row),
+        },
+      ];
+    }),
   });
 }
 
@@ -386,7 +408,9 @@ export async function buildReportChildren(
 
   switch (key) {
     case "stockMovement": {
-      if (!params.productId || !isId(rowId)) return [];
+      if (!params.productId || !isId(rowId)) {
+        return [];
+      }
 
       const filter = { productId: params.productId, warehouseId: rowId, range };
       const { opening, moves } = await stockMoves(tx, filter, context.timeZone);
@@ -394,7 +418,9 @@ export async function buildReportChildren(
     }
 
     case "cash": {
-      if (!isId(rowId)) return [];
+      if (!isId(rowId)) {
+        return [];
+      }
 
       const { opening, moves } = await cashMoves(tx, rowId, range, context.timeZone);
       return runningRows(opening, moves, turnoverKeys, (move) => ({ label: label(move, true) }));
@@ -402,7 +428,9 @@ export async function buildReportChildren(
 
     case "sales": {
       const dated = params.groupBy === "day" || params.groupBy === "month";
-      if (dated ? !/^\d{4}-\d{2}(-\d{2})?$/.test(rowId) : !isId(rowId)) return [];
+      if (dated ? !/^\d{4}-\d{2}(-\d{2})?$/.test(rowId) : !isId(rowId)) {
+        return [];
+      }
 
       const documents = await salesDocuments(
         tx,
@@ -418,7 +446,9 @@ export async function buildReportChildren(
     }
 
     case "counterparty": {
-      if (!isId(rowId)) return [];
+      if (!isId(rowId)) {
+        return [];
+      }
 
       const t = await getTranslations("reports");
       const lines = await documentGoods(tx, rowId);

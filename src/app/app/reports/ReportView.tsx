@@ -1,8 +1,8 @@
 "use client";
 
-import { Button, Group, Stack, Text, Title } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Text, Title, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { Printer } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -44,7 +44,9 @@ function withoutRow(opened: OpenedRows, rowId: string): OpenedRows {
 }
 
 function sorted(rows: ReportRow[], columns: ReportColumn[], sort: ReportSort | null): ReportRow[] {
-  if (!sort) return rows;
+  if (!sort) {
+    return rows;
+  }
 
   const column = columns.find((item) => item.key === sort.key);
   const direction = sort.desc ? -1 : 1;
@@ -57,7 +59,9 @@ function sorted(rows: ReportRow[], columns: ReportColumn[], sort: ReportSort | n
     const left = reportValue(column, a.values);
     const right = reportValue(column, b.values);
     /** Rows without a value go last in both directions. */
-    if (!left || !right) return left ? -1 : right ? 1 : 0;
+    if (!left || !right) {
+      return left ? -1 : right ? 1 : 0;
+    }
     return direction * left.comparedTo(right);
   });
 }
@@ -95,7 +99,9 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
   }, []);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
 
     const text = search.trim().toLocaleLowerCase("uk");
     const found = text ? data.rows.filter((row) => row.label.toLocaleLowerCase("uk").includes(text)) : data.rows;
@@ -106,19 +112,48 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
   const navigate = (patch: Partial<ReportParams>) =>
     startTransition(() => router.push(reportHref(reportKey, { ...params, ...patch }), { scroll: false }));
 
-  const toggle = async (row: ReportRow) => {
-    if (opened[row.id] !== undefined) {
-      setOpened((current) => withoutRow(current, row.id));
-      return;
-    }
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    setOpened((current) => ({ ...current, [row.id]: "loading" }));
-    const loaded = await loadReportRowsAction(reportKey, params, row.id).catch(() => null);
+  const open = async (rowIds: string[]) => {
+    setOpened((current) => ({ ...current, ...Object.fromEntries(rowIds.map((id) => [id, "loading" as const])) }));
+    const loaded = await loadReportRowsAction(reportKey, params, rowIds).catch(() => null);
 
     if (!loaded) {
       notifications.show({ color: "red", message: t("loadFailed") });
     }
-    setOpened((current) => (loaded ? { ...current, [row.id]: loaded } : withoutRow(current, row.id)));
+    setOpened((current) => {
+      const next = { ...current };
+
+      for (const id of rowIds) {
+        /** A row that the user closed while it was loading stays closed. */
+        if (next[id] !== "loading") {
+          continue;
+        }
+
+        if (loaded?.[id]) {
+          next[id] = loaded[id];
+        } else {
+          delete next[id];
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggle = (row: ReportRow) => {
+    if (opened[row.id] === undefined) {
+      void open([row.id]);
+    } else {
+      setOpened((current) => withoutRow(current, row.id));
+    }
+  };
+
+  /** Opens the rows of the shown page that are still closed. */
+  const openAll = () => {
+    const closed = pageRows.filter((row) => row.expandable && opened[row.id] === undefined);
+    if (closed.length > 0) {
+      void open(closed.map((row) => row.id));
+    }
   };
 
   const hint = reportConfigs[reportKey].controls.includes("product") ? t("chooseProduct") : t("chooseCounterparty");
@@ -128,9 +163,30 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
       <Stack className={classes.screen}>
         <Group justify="space-between">
           <Title order={2}>{title}</Title>
-          <Button variant="default" leftSection={<Printer size={16} />} disabled={!data} onClick={() => window.print()}>
-            {t("filters.print")}
-          </Button>
+          <Group gap="xs">
+            {data?.rows.some((row) => row.expandable) && (
+              <ActionIcon.Group>
+                <Tooltip label={t("expandAll")}>
+                  <ActionIcon variant="default" size="lg" aria-label={t("expandAll")} onClick={openAll}>
+                    <ChevronsUpDown size={16} />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label={t("collapseAll")}>
+                  <ActionIcon variant="default" size="lg" aria-label={t("collapseAll")} onClick={() => setOpened({})}>
+                    <ChevronsDownUp size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </ActionIcon.Group>
+            )}
+            <Button
+              variant="default"
+              leftSection={<Printer size={16} />}
+              disabled={!data}
+              onClick={() => window.print()}
+            >
+              {t("filters.print")}
+            </Button>
+          </Group>
         </Group>
         <ReportFilters
           reportKey={reportKey}
@@ -147,7 +203,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
         {data ? (
           <ReportTable
             data={data}
-            rows={rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
+            rows={pageRows}
             totalRows={rows.length}
             totals={totals}
             opened={opened}

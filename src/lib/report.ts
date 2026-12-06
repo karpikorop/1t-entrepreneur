@@ -53,7 +53,9 @@ export function reportQuery(key: ReportKey, params: Partial<ReportParams>): URLS
   const { controls } = reportConfigs[key];
   const query = new URLSearchParams();
 
-  if (controls.includes("date") && params.date) query.set("date", params.date);
+  if (controls.includes("date") && params.date) {
+    query.set("date", params.date);
+  }
   if (controls.includes("period") && params.period !== undefined) {
     if (params.period) {
       query.set("from", params.period.from);
@@ -62,11 +64,21 @@ export function reportQuery(key: ReportKey, params: Partial<ReportParams>): URLS
       query.set("period", ALL_TIME);
     }
   }
-  if (params.warehouseId) query.set("warehouse", params.warehouseId);
-  if (params.counterpartyId) query.set("counterparty", params.counterpartyId);
-  if (params.productId) query.set("product", params.productId);
-  if (params.groupBy && params.groupBy !== "product") query.set("group", params.groupBy);
-  if (params.onlyDebt) query.set("debt", "1");
+  if (params.warehouseId) {
+    query.set("warehouse", params.warehouseId);
+  }
+  if (params.counterpartyId) {
+    query.set("counterparty", params.counterpartyId);
+  }
+  if (params.productId) {
+    query.set("product", params.productId);
+  }
+  if (params.groupBy && params.groupBy !== "product") {
+    query.set("group", params.groupBy);
+  }
+  if (params.onlyDebt) {
+    query.set("debt", "1");
+  }
 
   return query;
 }
@@ -128,7 +140,9 @@ export function reportValue(column: ReportColumn, values: Record<string, string>
 
 export function formatReportValue(column: ReportColumn, values: Record<string, string>): string {
   const value = reportValue(column, values);
-  if (!value) return "";
+  if (!value) {
+    return "";
+  }
 
   switch (column.kind) {
     case "quantity":

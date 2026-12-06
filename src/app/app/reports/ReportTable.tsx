@@ -37,7 +37,9 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
   const hasExpandable = data.rows.some((row) => row.expandable);
 
   const header = (key: string, title: string) => {
-    if (!data.sortable) return title;
+    if (!data.sortable) {
+      return title;
+    }
 
     const Icon = sort?.key === key ? (sort.desc ? ChevronDown : ChevronUp) : null;
     return (
@@ -74,12 +76,14 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
   const mainRow = (row: ReportRow) => {
     const below = opened[row.id];
     const isOpened = below !== undefined;
+    /** A row that turned out to have no rows below it loses its arrow. */
+    const expandable = row.expandable && !(Array.isArray(below) && below.length === 0);
 
     return [
       <Table.Tr key={row.id}>
         <Table.Td>
           <Group gap={6} wrap="nowrap">
-            {row.expandable && (
+            {expandable && (
               <ActionIcon
                 variant="subtle"
                 color="gray"
@@ -90,7 +94,7 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
                 {below === "loading" ? <Loader size={12} /> : isOpened ? <ChevronDown /> : <ChevronRight />}
               </ActionIcon>
             )}
-            <Text inherit pl={hasExpandable && !row.expandable ? 28 : undefined}>
+            <Text inherit pl={hasExpandable && !expandable ? 28 : undefined}>
               {labelOf(row)}
             </Text>
           </Group>
