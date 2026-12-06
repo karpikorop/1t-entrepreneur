@@ -107,7 +107,8 @@
       "home": "Головна",
       "settings": "Налаштування",
       "documents": "Документи",
-      "catalogs": "Довідники"
+      "catalogs": "Довідники",
+      "reports": "Звіти"
     },
     "home": {
       "title": "Кабінет",
@@ -520,6 +521,109 @@
     "errors": {
       "duplicate": "Запис із такою назвою або кодом вже є",
       "used": "Запис використовується, тому видалити його не можна"
+    }
+  },
+  "reports": {
+    "nav": {
+      "stock": "Залишки товарів",
+      "stockMovement": "Рух товару",
+      "sales": "Продажі",
+      "debts": "Взаєморозрахунки",
+      "counterparty": "Картка клієнта",
+      "cash": "Гроші"
+    },
+    "titles": {
+      "stock": "Залишки товарів",
+      "stockMovement": "Рух товару",
+      "sales": "Продажі і прибуток",
+      "debts": "Взаєморозрахунки",
+      "counterparty": "Картка клієнта",
+      "cash": "Гроші"
+    },
+    "filters": {
+      "date": "На дату",
+      "product": "Товар",
+      "productPlaceholder": "Виберіть товар",
+      "counterparty": "Контрагент",
+      "counterpartyPlaceholder": "Виберіть контрагента",
+      "customer": "Покупець",
+      "allCustomers": "Усі покупці",
+      "group": "Групувати",
+      "groups": {
+        "product": "За товарами",
+        "customer": "За покупцями",
+        "day": "За днями",
+        "month": "За місяцями"
+      },
+      "onlyDebt": "Тільки з боргом",
+      "search": "Пошук",
+      "searchPlaceholder": "Назва",
+      "print": "Друк",
+      "nothingFound": "Нічого не знайдено"
+    },
+    "labels": {
+      "stock": "Товар",
+      "stockMovement": "Склад / документ",
+      "debts": "Контрагент",
+      "counterparty": "Документ",
+      "cash": "Каса / документ",
+      "sales": {
+        "product": "Товар / документ",
+        "customer": "Покупець / документ",
+        "day": "День / документ",
+        "month": "Місяць / документ"
+      }
+    },
+    "columns": {
+      "reserved": "Резерв",
+      "total": "Усього",
+      "quantity": "Кількість",
+      "cost": "Собівартість",
+      "opening": "На початок",
+      "income": "Прихід",
+      "outcome": "Витрата",
+      "closing": "На кінець",
+      "revenue": "Оборот",
+      "profit": "Прибуток",
+      "markup": "Націнка, %",
+      "debtUp": "Борг зріс",
+      "debtDown": "Борг зменшився",
+      "owedToUs": "Винні нам",
+      "weOwe": "Винні ми",
+      "balance": "Сальдо"
+    },
+    "document": "{type} № {number} від {date}",
+    "documentWith": "{type} № {number} від {date} · {counterparty}",
+    "line": "{product} · {quantity} {unit} × {price}",
+    "cashAccount": "{name}, {currency}",
+    "total": "Разом",
+    "empty": "Даних за цими умовами немає",
+    "chooseProduct": "Виберіть товар, щоб побачити його рух",
+    "chooseCounterparty": "Виберіть контрагента, щоб побачити його картку",
+    "expand": "Розгорнути рядок",
+    "collapse": "Згорнути рядок",
+    "loadFailed": "Не вдалося завантажити рядки",
+    "pagination": "{from}–{to} з {total}",
+    "card": {
+      "opening": "Сальдо на початок періоду",
+      "closing": "Сальдо на кінець періоду",
+      "owesUs": "Станом на {date} заборгованість {counterparty} перед {firm} становить {amount} {currency}.",
+      "weOwe": "Станом на {date} заборгованість {firm} перед {counterparty} становить {amount} {currency}.",
+      "noDebt": "Станом на {date} заборгованості між {firm} і {counterparty} немає."
+    },
+    "print": {
+      "period": "за період з {from} по {to}",
+      "allTime": "за весь час",
+      "onDate": "станом на {date}",
+      "currency": "Валюта: {currency}",
+      "warehouse": "Склад: {name}",
+      "product": "Товар: {name}",
+      "customer": "Покупець: {name}",
+      "group": "Групування: {name}",
+      "responsible": "Відповідальний",
+      "from": "Від {name}",
+      "signature": "(підпис, прізвище)",
+      "generated": "Сформовано {date}"
     }
   }
 }

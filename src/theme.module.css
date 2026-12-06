@@ -49,3 +49,17 @@
   text-transform: none;
   font-weight: var(--mantine-font-weight-medium);
 }
+
+/** On paper only the page content is left, without the header and the menu. */
+@media print {
+  .appShellHeader,
+  .appShellNavbar {
+    display: none;
+  }
+
+  .appShellMain {
+    min-height: 0;
+    padding: 0 !important;
+    background-color: #fff;
+  }
+}
