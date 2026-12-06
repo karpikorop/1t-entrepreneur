@@ -1,10 +1,16 @@
 import {
   ArrowLeftRight,
+  Banknote,
+  Boxes,
+  Contact,
   Files,
+  History,
   House,
   Package,
+  Scale,
   Settings,
   ShoppingCart,
+  TrendingUp,
   Truck,
   Users,
   Wallet,
@@ -17,6 +23,7 @@ import { AppFrame } from "@/components/AppFrame";
 import { PageLoader } from "@/components/PageLoader";
 import { TimeZoneProvider } from "@/components/TimeZoneProvider";
 import { documentSections } from "@/lib/document-sections";
+import { reportPaths } from "@/lib/report";
 import { requireOrganization } from "@/lib/session";
 import { isSidebarCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { ImpersonationButton } from "./ImpersonationButton";
@@ -32,10 +39,11 @@ export default function CabinetLayout({ children }: LayoutProps<"/app">) {
 
 async function CabinetFrame({ children }: { children: ReactNode }) {
   const { user, session, organizationId } = await requireOrganization();
-  const [t, td, tc, organizationName, settings, cookieStore] = await Promise.all([
+  const [t, td, tc, tr, organizationName, settings, cookieStore] = await Promise.all([
     getTranslations("cabinet"),
     getTranslations("documents.sections"),
     getTranslations("catalogs.nav"),
+    getTranslations("reports.nav"),
     getOrganizationName(organizationId),
     getOrganizationSettings(organizationId),
     cookies(),
@@ -64,6 +72,17 @@ async function CabinetFrame({ children }: { children: ReactNode }) {
             { href: "/app/catalogs/products", label: tc("products"), icon: <Package /> },
             { href: "/app/catalogs/counterparties", label: tc("counterparties"), icon: <Users /> },
             { href: "/app/catalogs/other", label: tc("other"), icon: <Warehouse /> },
+          ],
+        },
+        {
+          label: t("nav.reports"),
+          items: [
+            { href: reportPaths.stock, label: tr("stock"), icon: <Boxes /> },
+            { href: reportPaths.stockMovement, label: tr("stockMovement"), icon: <History /> },
+            { href: reportPaths.sales, label: tr("sales"), icon: <TrendingUp /> },
+            { href: reportPaths.debts, label: tr("debts"), icon: <Scale /> },
+            { href: reportPaths.counterparty, label: tr("counterparty"), icon: <Contact /> },
+            { href: reportPaths.cash, label: tr("cash"), icon: <Banknote /> },
           ],
         },
       ]}

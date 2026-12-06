@@ -57,7 +57,11 @@ export function formatNumber(value: NumericValue, decimals: number): string {
 
 export const formatMoney = (value: NumericValue): string => formatNumber(value, 2);
 
-export const formatPrice = (value: NumericValue): string => formatNumber(value, 4);
+/** A price with 2 decimals, or up to 4 when the price has them: "28.7100" → "28.71", "0.0125" → "0.0125". */
+export function formatPrice(value: NumericValue): string {
+  const price = toDecimal(value).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+  return formatNumber(price, Math.max(2, price.decimalPlaces()));
+}
 
 /** A quantity without trailing zeros: "5.000" → "5", "2.500" → "2.5". */
 export function formatQuantity(value: NumericValue): string {

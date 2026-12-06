@@ -1,0 +1,168 @@
+import { Decimal, formatMoney, formatNumber, formatQuantity, toDecimal } from "./money";
+
+export const reportKeys = ["stock", "stockMovement", "sales", "debts", "counterparty", "cash"] as const;
+export type ReportKey = (typeof reportKeys)[number];
+
+export const salesGroups = ["product", "customer", "day", "month"] as const;
+export type SalesGroup = (typeof salesGroups)[number];
+
+export const reportPaths: Record<ReportKey, string> = {
+  stock: "/app/reports/stock",
+  stockMovement: "/app/reports/stock-movement",
+  sales: "/app/reports/sales",
+  debts: "/app/reports/debts",
+  counterparty: "/app/reports/counterparty",
+  cash: "/app/reports/cash",
+};
+
+/** What the user chose above a report. It lives in the URL. */
+export interface ReportParams {
+  /** "YYYY-MM-DD": the day of a report that shows balances on a date. */
+  date: string;
+  /** `null` means all time. */
+  period: { from: string; to: string } | null;
+  warehouseId: string | null;
+  counterpartyId: string | null;
+  productId: string | null;
+  groupBy: SalesGroup;
+  onlyDebt: boolean;
+}
+
+export type ReportControl =
+  "date" | "period" | "warehouse" | "counterparty" | "customer" | "product" | "group" | "onlyDebt";
+
+export interface ReportConfig {
+  controls: readonly ReportControl[];
+  /** Shows a search field that filters the rows by their label. */
+  searchable: boolean;
+}
+
+export const reportConfigs: Record<ReportKey, ReportConfig> = {
+  stock: { controls: ["date", "warehouse"], searchable: true },
+  stockMovement: { controls: ["product", "period", "warehouse"], searchable: false },
+  sales: { controls: ["period", "group", "customer"], searchable: true },
+  debts: { controls: ["period", "onlyDebt"], searchable: true },
+  counterparty: { controls: ["counterparty", "period"], searchable: false },
+  cash: { controls: ["period"], searchable: false },
+};
+
+const ALL_TIME = "all";
+
+/** URL parameters of the report filters. Empty and default values are left out. */
+export function reportQuery(key: ReportKey, params: Partial<ReportParams>): URLSearchParams {
+  const { controls } = reportConfigs[key];
+  const query = new URLSearchParams();
+
+  if (controls.includes("date") && params.date) {
+    query.set("date", params.date);
+  }
+  if (controls.includes("period") && params.period !== undefined) {
+    if (params.period) {
+      query.set("from", params.period.from);
+      query.set("to", params.period.to);
+    } else {
+      query.set("period", ALL_TIME);
+    }
+  }
+  if (params.warehouseId) {
+    query.set("warehouse", params.warehouseId);
+  }
+  if (params.counterpartyId) {
+    query.set("counterparty", params.counterpartyId);
+  }
+  if (params.productId) {
+    query.set("product", params.productId);
+  }
+  if (params.groupBy && params.groupBy !== "product") {
+    query.set("group", params.groupBy);
+  }
+  if (params.onlyDebt) {
+    query.set("debt", "1");
+  }
+
+  return query;
+}
+
+export function reportHref(key: ReportKey, params: Partial<ReportParams>): string {
+  const query = reportQuery(key, params).toString();
+  return query ? `${reportPaths[key]}?${query}` : reportPaths[key];
+}
+
+export interface ReportColumn {
+  key: string;
+  title: string;
+  kind: "quantity" | "money" | "percent";
+  /** The totals row shows the sum of this column. */
+  total?: boolean;
+  /** The value is `part` ÷ `whole` × 100 of the same row, not a value of its own. */
+  ratio?: { part: string; whole: string };
+}
+
+export interface ReportRow {
+  id: string;
+  label: string;
+  /** Sorts the row by label when the label itself does not sort well, for example a date. */
+  sortKey?: string;
+  href?: string;
+  /** Numbers as text by column key. A column without a value stays empty. */
+  values: Record<string, string>;
+  /** The row has rows below it, which the server gives on demand. */
+  expandable?: boolean;
+}
+
+export interface ReportData {
+  /** Title of the first column, which holds the row labels. */
+  labelTitle: string;
+  columns: ReportColumn[];
+  /** Fixed rows above and below the main rows, for example a balance at the start of the period. */
+  before: ReportRow[];
+  rows: ReportRow[];
+  after: ReportRow[];
+  sortable: boolean;
+  hasTotals: boolean;
+  /** A sentence under the printed table. */
+  note?: string;
+}
+
+/** The number in a cell, or `null` for an empty cell. */
+export function reportValue(column: ReportColumn, values: Record<string, string>): Decimal | null {
+  if (!column.ratio) {
+    return column.key in values ? toDecimal(values[column.key]) : null;
+  }
+
+  const part = values[column.ratio.part];
+  const whole = values[column.ratio.whole];
+  if (part === undefined || whole === undefined || toDecimal(whole).isZero()) {
+    return null;
+  }
+  return toDecimal(part).div(whole).times(100);
+}
+
+export function formatReportValue(column: ReportColumn, values: Record<string, string>): string {
+  const value = reportValue(column, values);
+  if (!value) {
+    return "";
+  }
+
+  switch (column.kind) {
+    case "quantity":
+      return formatQuantity(value.toDecimalPlaces(3));
+    case "money":
+      return formatMoney(value);
+    case "percent":
+      return formatNumber(value, 1);
+  }
+}
+
+/** Sums of the columns that have a total. A ratio column then gets its value from these sums. */
+export function reportTotals(columns: ReportColumn[], rows: ReportRow[]): Record<string, string> {
+  const totals: Record<string, string> = {};
+
+  for (const column of columns) {
+    if (column.total && !column.ratio) {
+      const sum = rows.reduce((total, row) => total.plus(row.values[column.key] ?? 0), new Decimal(0));
+      totals[column.key] = sum.toString();
+    }
+  }
+  return totals;
+}

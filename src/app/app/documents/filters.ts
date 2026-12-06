@@ -19,7 +19,10 @@ function parseTypes(value: string | undefined, section: DocumentSection): Docume
   return chosen.length > 0 ? chosen : [...section.types];
 }
 
-function parsePeriod(params: { period?: string; from?: string; to?: string }, today: string): DocumentFilter["period"] {
+export function parsePeriod(
+  params: { period?: string; from?: string; to?: string },
+  today: string,
+): DocumentFilter["period"] {
   if (params.period === ALL_TIME) return null;
 
   const { from, to } = params;
