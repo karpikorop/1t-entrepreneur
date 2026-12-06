@@ -5,7 +5,7 @@ import { useTimeZone } from "@/components/TimeZoneProvider";
 import { formatDateTime } from "@/lib/dates";
 import { formatReportValue, type ReportData, type ReportRow } from "@/lib/report";
 import classes from "./Report.module.css";
-import type { OpenedRows } from "./ReportTable";
+import type { OpenedRows } from "./useOpenedRows";
 
 /** The texts around the printed table. */
 export interface PrintInfo {

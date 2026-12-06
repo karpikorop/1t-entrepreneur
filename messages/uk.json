@@ -559,18 +559,18 @@
       "search": "Пошук",
       "searchPlaceholder": "Назва",
       "print": "Друк",
-      "printSelected": "Друк вибраних ({count})",
-      "columns": "Колонки",
-      "selectRow": "Вибрати рядок для друку",
-      "selectAll": "Вибрати всі рядки для друку",
       "nothingFound": "Нічого не знайдено"
+    },
+    "pick": {
+      "columns": "Колонки",
+      "printSelected": "Друк вибраних ({count})",
+      "selectRow": "Вибрати рядок для друку",
+      "selectAll": "Вибрати всі рядки для друку"
     },
     "labels": {
       "stock": "Товар",
-      "stockMovement": "Документ",
-      "cashDocuments": "Документ",
+      "document": "Документ",
       "debts": "Контрагент",
-      "counterparty": "Документ",
       "cash": "Каса / документ",
       "sales": {
         "product": "Товар / документ",
@@ -615,10 +615,12 @@
     "collapse": "Згорнути рядок",
     "loadFailed": "Не вдалося завантажити рядки",
     "pagination": "{from}–{to} з {total}",
+    "statement": {
+      "opening": "Залишок на початок періоду",
+      "closing": "Залишок на кінець періоду"
+    },
     "card": {
       "opening": "Сальдо на початок періоду",
-      "leftOpening": "Залишок на початок періоду",
-      "leftClosing": "Залишок на кінець періоду",
       "closing": "Сальдо на кінець періоду",
       "owesUs": "Станом на {date} заборгованість {counterparty} перед {firm} становить {amount} {currency}.",
       "weOwe": "Станом на {date} заборгованість {firm} перед {counterparty} становить {amount} {currency}.",

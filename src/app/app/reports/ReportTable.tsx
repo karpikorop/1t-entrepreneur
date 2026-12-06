@@ -15,27 +15,13 @@ import {
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { PAGE_SIZE } from "@/lib/list-params";
 import { formatReportValue, type ReportColumn, type ReportData, type ReportRow } from "@/lib/report";
 import classes from "./Report.module.css";
-
-/** Rows below the expanded rows, by row id. "loading" until the server gives them. */
-export type OpenedRows = Record<string, ReportRow[] | "loading">;
-
-/** The column that orders the rows. "label" is the first column. */
-export interface ReportSort {
-  key: string;
-  desc: boolean;
-}
-
-/** The rows that the user chose to print. */
-export interface RowSelection {
-  ids: ReadonlySet<string>;
-  /** How many of the found rows are chosen. */
-  state: "none" | "some" | "all";
-  onToggle: (rowId: string) => void;
-  onToggleAll: () => void;
-}
+import type { ReportSort } from "./rows";
+import type { OpenedRows } from "./useOpenedRows";
+import type { RowSelection } from "./useRowSelection";
 
 interface ReportTableProps {
   data: ReportData;
@@ -47,14 +33,14 @@ interface ReportTableProps {
   sort: ReportSort | null;
   page: number;
   fetching: boolean;
-  /** Shows a checkbox in each row. */
+  /** Adds a first column with a checkbox in each main row. */
   selection?: RowSelection;
   onSort: (key: string) => void;
   onToggle: (row: ReportRow) => void;
   onPageChange: (page: number) => void;
 }
 
-const cellClass = (column: ReportColumn) => (column.kind === "text" ? classes.text : classes.number);
+const getCellClass = (column: ReportColumn) => (column.kind === "text" ? classes.text : classes.number);
 
 export function ReportTable({
   data,
@@ -71,7 +57,10 @@ export function ReportTable({
   const t = useTranslations("reports");
   const hasExpandable = data.rows.some((row) => row.expandable);
 
-  const header = (key: string, title: string) => {
+  /** The cell of the checkbox column. Rows that the user cannot choose get an empty cell. */
+  const renderSelectionCell = (content?: ReactNode) => selection && <Table.Td w={1}>{content}</Table.Td>;
+
+  const renderHeader = (key: string, title: string) => {
     if (!data.sortable) {
       return title;
     }
@@ -85,7 +74,7 @@ export function ReportTable({
     );
   };
 
-  const labelOf = (row: ReportRow) =>
+  const renderLabel = (row: ReportRow) =>
     row.href ? (
       <Anchor component={Link} href={row.href} inherit>
         {row.label}
@@ -94,22 +83,22 @@ export function ReportTable({
       row.label
     );
 
-  const cells = (row: ReportRow) =>
+  const renderCells = (row: ReportRow) =>
     data.columns.map((column) => (
-      <Table.Td key={column.key} className={cellClass(column)}>
+      <Table.Td key={column.key} className={getCellClass(column)}>
         {formatReportValue(column, row.values)}
       </Table.Td>
     ));
 
-  const fixedRow = (row: ReportRow) => (
+  const renderFixedRow = (row: ReportRow) => (
     <Table.Tr key={row.id} className={classes.strong}>
-      {selection && <Table.Td />}
+      {renderSelectionCell()}
       <Table.Td pl={hasExpandable ? 44 : undefined}>{row.label}</Table.Td>
-      {cells(row)}
+      {renderCells(row)}
     </Table.Tr>
   );
 
-  const mainRow = (row: ReportRow) => {
+  const renderMainRow = (row: ReportRow) => {
     const below = opened[row.id];
     const isOpened = below !== undefined;
     /** A row that turned out to have no rows below it loses its arrow. */
@@ -117,15 +106,13 @@ export function ReportTable({
 
     return [
       <Table.Tr key={row.id}>
-        {selection && (
-          <Table.Td w={1}>
-            <Checkbox
-              size="xs"
-              aria-label={t("filters.selectRow")}
-              checked={selection.ids.has(row.id)}
-              onChange={() => selection.onToggle(row.id)}
-            />
-          </Table.Td>
+        {renderSelectionCell(
+          <Checkbox
+            size="xs"
+            aria-label={t("pick.selectRow")}
+            checked={selection?.ids.has(row.id)}
+            onChange={() => selection?.toggle(row.id)}
+          />,
         )}
         <Table.Td>
           <Group gap={6} wrap="nowrap">
@@ -141,18 +128,18 @@ export function ReportTable({
               </ActionIcon>
             )}
             <Text inherit pl={hasExpandable && !expandable ? 28 : undefined}>
-              {labelOf(row)}
+              {renderLabel(row)}
             </Text>
           </Group>
         </Table.Td>
-        {cells(row)}
+        {renderCells(row)}
       </Table.Tr>,
       ...(Array.isArray(below)
         ? below.map((child) => (
             <Table.Tr key={`${row.id}-${child.id}`} className={classes.child}>
-              {selection && <Table.Td />}
-              <Table.Td pl={44}>{labelOf(child)}</Table.Td>
-              {cells(child)}
+              {renderSelectionCell()}
+              <Table.Td pl={44}>{renderLabel(child)}</Table.Td>
+              {renderCells(child)}
             </Table.Tr>
           ))
         : []),
@@ -172,24 +159,24 @@ export function ReportTable({
                   <Table.Th w={1}>
                     <Checkbox
                       size="xs"
-                      aria-label={t("filters.selectAll")}
+                      aria-label={t("pick.selectAll")}
                       checked={selection.state === "all"}
                       indeterminate={selection.state === "some"}
-                      onChange={selection.onToggleAll}
+                      onChange={selection.toggleAll}
                     />
                   </Table.Th>
                 )}
-                <Table.Th>{header("label", data.labelTitle)}</Table.Th>
+                <Table.Th>{renderHeader("label", data.labelTitle)}</Table.Th>
                 {data.columns.map((column) => (
-                  <Table.Th key={column.key} className={cellClass(column)}>
-                    {header(column.key, column.title)}
+                  <Table.Th key={column.key} className={getCellClass(column)}>
+                    {renderHeader(column.key, column.title)}
                   </Table.Th>
                 ))}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {data.before.map(fixedRow)}
-              {rows.flatMap(mainRow)}
+              {data.before.map(renderFixedRow)}
+              {rows.flatMap(renderMainRow)}
               {totalRows === 0 && (
                 <Table.Tr>
                   <Table.Td colSpan={data.columns.length + (selection ? 2 : 1)} ta="center" c="dimmed" py="xl">
@@ -197,8 +184,8 @@ export function ReportTable({
                   </Table.Td>
                 </Table.Tr>
               )}
-              {data.hasTotals && totalRows > 0 && fixedRow({ id: "totals", label: t("total"), values: totals })}
-              {data.after.map(fixedRow)}
+              {data.hasTotals && totalRows > 0 && renderFixedRow({ id: "totals", label: t("total"), values: totals })}
+              {data.after.map(renderFixedRow)}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
