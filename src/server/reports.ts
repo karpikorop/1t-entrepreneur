@@ -42,7 +42,8 @@ function getPeriodConditions(column: SQL, range: DateRange | null) {
 }
 
 /** The calendar day of a moment in the time zone, as "YYYY-MM-DD". */
-const toLocalDay = (column: SQL, timeZone: string): SQL => sql`to_char(${column} at time zone ${timeZone}, 'YYYY-MM-DD')`;
+const toLocalDay = (column: SQL, timeZone: string): SQL =>
+  sql`to_char(${column} at time zone ${timeZone}, 'YYYY-MM-DD')`;
 
 /** A ledger table, the column that groups its rows in a report, and its signed amount. */
 const ledgers = {
