@@ -12,11 +12,11 @@ import {
   Title,
   useMantineTheme,
 } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
+import { useMediaQuery, useWindowEvent } from "@mantine/hooks";
 import { Building2, Calculator, FileText, Lock, Sun, User, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, type Ref, useContext, useRef } from "react";
 import {
   findSettingsSection,
   settingsGroups,
@@ -53,10 +53,11 @@ interface SettingsFrameProps {
   isOwner: boolean;
   open: OpenSection;
   onClose: () => void;
+  ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
-function SettingsFrame({ isOwner, open, onClose, children }: SettingsFrameProps) {
+function SettingsFrame({ isOwner, open, onClose, ref, children }: SettingsFrameProps) {
   const t = useTranslations("cabinet.settings");
   const pathname = usePathname();
   const active = findSettingsSection(pathname.split("/").pop() ?? "")?.key ?? "profile";
@@ -64,7 +65,8 @@ function SettingsFrame({ isOwner, open, onClose, children }: SettingsFrameProps)
 
   return (
     <OpenSectionContext value={open}>
-      <div className={classes.frame}>
+      <div ref={ref} className={classes.frame}>
+        <FocusTrap.InitialFocus />
         <nav className={classes.sidebar}>
           <Title order={3} className={classes.sidebarTitle}>
             {t("title")}
@@ -155,6 +157,28 @@ export function SettingsModal({ isOwner, standalone = false, children }: Setting
   const open: OpenSection = (key) =>
     standalone ? window.location.assign(settingsPath(key)) : router.replace(settingsPath(key));
 
+  const frame = useRef<HTMLDivElement>(null);
+  /**
+   * Escape closes this window only when the focus is in it or on an element around it, such as the page body.
+   * A window opened from a section has its own Escape, and an open dropdown marks its input to keep the key.
+   */
+  useWindowEvent(
+    "keydown",
+    (event) => {
+      const { target } = event;
+      if (event.key !== "Escape" || event.isComposing || !(target instanceof Element)) {
+        return;
+      }
+      if (target.getAttribute("data-mantine-stop-propagation") === "true") {
+        return;
+      }
+      if (frame.current && (frame.current.contains(target) || target.contains(frame.current))) {
+        close();
+      }
+    },
+    { capture: true },
+  );
+
   return (
     <Modal
       opened
@@ -164,14 +188,15 @@ export function SettingsModal({ isOwner, standalone = false, children }: Setting
       withCloseButton={false}
       /** In place, so the server renders the section inside the window too. */
       withinPortal={false}
+      /** Escape belongs to a window opened from a section: here it would close both windows. */
+      closeOnEscape={false}
       /** Below the default layer of windows, so a window opened from a section shows over this one. */
       zIndex={150}
       fullScreen={isMobile}
       aria-label={t("title")}
       classNames={{ inner: classes.modalInner, body: classes.modalBody }}
     >
-      <FocusTrap.InitialFocus />
-      <SettingsFrame isOwner={isOwner} open={open} onClose={close}>
+      <SettingsFrame ref={frame} isOwner={isOwner} open={open} onClose={close}>
         {children}
       </SettingsFrame>
     </Modal>

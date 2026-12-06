@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -7,7 +8,11 @@ import { member } from "@/db/schema";
 import { auth, type Session } from "@/lib/auth";
 import { homePathFor } from "@/lib/routes";
 
-export const getSession = cache(async (): Promise<Session | null> => auth.api.getSession({ headers: await headers() }));
+/** The session is read at request time only: the check of its expiry time must never be prerendered. */
+export const getSession = cache(async (): Promise<Session | null> => {
+  await connection();
+  return auth.api.getSession({ headers: await headers() });
+});
 
 export async function requireUser(): Promise<Session> {
   const session = await getSession();

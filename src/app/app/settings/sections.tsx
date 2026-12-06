@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { findSettingsSection, type SettingsSectionKey } from "@/lib/settings-sections";
+import { canOpenSettingsSection, findSettingsSection, type SettingsSectionKey } from "@/lib/settings-sections";
 import { isOrganizationOwner, type OrganizationSession, requireOrganization } from "@/lib/session";
 import { AccountingSection } from "./sections/AccountingSection";
 import { AppearanceSettings } from "./sections/AppearanceSettings";
@@ -34,7 +34,7 @@ export async function SettingsSectionContent({ section }: { section: string }) {
 
   const session = await requireOrganization();
   const isOwner = await isOrganizationOwner(session.user.id, session.organizationId);
-  if (found.group === "company" && !isOwner) {
+  if (!canOpenSettingsSection(found, isOwner)) {
     notFound();
   }
 

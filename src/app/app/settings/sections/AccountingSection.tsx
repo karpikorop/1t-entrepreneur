@@ -5,8 +5,11 @@ import { withOrganization } from "@/db";
 import { DEFAULT_TIME_ZONE } from "@/lib/dates";
 import { listCurrencies } from "@/server/catalogs";
 import { getSettings, hasPostedDocuments } from "@/server/settings";
+import { type OtherCatalog, TAB_PARAM } from "../../catalogs/other/tabs";
 import type { SectionProps } from "../sections";
 import { AccountingForm } from "./AccountingForm";
+
+const currenciesTab: OtherCatalog = "currencies";
 
 export async function AccountingSection({ session }: SectionProps) {
   const t = await getTranslations("cabinet.settings");
@@ -21,7 +24,7 @@ export async function AccountingSection({ session }: SectionProps) {
       <Alert color="yellow" title={t("accounting.noCurrencyTitle")}>
         <Stack align="flex-start" gap="sm">
           {t("accounting.noCurrencyText")}
-          <LinkButton href="/app/catalogs/other" variant="light" color="yellow">
+          <LinkButton href={`/app/catalogs/other?${TAB_PARAM}=${currenciesTab}`} variant="light" color="yellow">
             {t("accounting.openCatalogs")}
           </LinkButton>
         </Stack>

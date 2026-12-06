@@ -23,6 +23,11 @@ export function findSettingsSection(key: string): SettingsSection | undefined {
   return settingsSections.find((section) => section.key === key);
 }
 
+/** Only the "account" group is open to a user who is not the owner. */
+export function canOpenSettingsSection(section: SettingsSection, isOwner: boolean): boolean {
+  return isOwner || section.group === "account";
+}
+
 export function visibleSettingsSections(isOwner: boolean): SettingsSection[] {
-  return settingsSections.filter((section) => isOwner || section.group === "account");
+  return settingsSections.filter((section) => canOpenSettingsSection(section, isOwner));
 }
