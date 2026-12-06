@@ -1,11 +1,22 @@
 "use client";
 
-import { ActionIcon, Anchor, Group, Loader, Pagination, Paper, Table, Text, UnstyledButton } from "@mantine/core";
+import {
+  ActionIcon,
+  Anchor,
+  Checkbox,
+  Group,
+  Loader,
+  Pagination,
+  Paper,
+  Table,
+  Text,
+  UnstyledButton,
+} from "@mantine/core";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { PAGE_SIZE } from "@/lib/list-params";
-import { formatReportValue, type ReportData, type ReportRow } from "@/lib/report";
+import { formatReportValue, type ReportColumn, type ReportData, type ReportRow } from "@/lib/report";
 import classes from "./Report.module.css";
 
 /** Rows below the expanded rows, by row id. "loading" until the server gives them. */
@@ -15,6 +26,15 @@ export type OpenedRows = Record<string, ReportRow[] | "loading">;
 export interface ReportSort {
   key: string;
   desc: boolean;
+}
+
+/** The rows that the user chose to print. */
+export interface RowSelection {
+  ids: ReadonlySet<string>;
+  /** How many of the found rows are chosen. */
+  state: "none" | "some" | "all";
+  onToggle: (rowId: string) => void;
+  onToggleAll: () => void;
 }
 
 interface ReportTableProps {
@@ -27,12 +47,27 @@ interface ReportTableProps {
   sort: ReportSort | null;
   page: number;
   fetching: boolean;
+  /** Shows a checkbox in each row. */
+  selection?: RowSelection;
   onSort: (key: string) => void;
   onToggle: (row: ReportRow) => void;
   onPageChange: (page: number) => void;
 }
 
-export function ReportTable({ data, rows, totalRows, totals, opened, sort, page, fetching, ...on }: ReportTableProps) {
+const cellClass = (column: ReportColumn) => (column.kind === "text" ? classes.text : classes.number);
+
+export function ReportTable({
+  data,
+  rows,
+  totalRows,
+  totals,
+  opened,
+  sort,
+  page,
+  fetching,
+  selection,
+  ...on
+}: ReportTableProps) {
   const t = useTranslations("reports");
   const hasExpandable = data.rows.some((row) => row.expandable);
 
@@ -61,13 +96,14 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
 
   const cells = (row: ReportRow) =>
     data.columns.map((column) => (
-      <Table.Td key={column.key} className={classes.number}>
+      <Table.Td key={column.key} className={cellClass(column)}>
         {formatReportValue(column, row.values)}
       </Table.Td>
     ));
 
   const fixedRow = (row: ReportRow) => (
     <Table.Tr key={row.id} className={classes.strong}>
+      {selection && <Table.Td />}
       <Table.Td pl={hasExpandable ? 44 : undefined}>{row.label}</Table.Td>
       {cells(row)}
     </Table.Tr>
@@ -81,6 +117,16 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
 
     return [
       <Table.Tr key={row.id}>
+        {selection && (
+          <Table.Td w={1}>
+            <Checkbox
+              size="xs"
+              aria-label={t("filters.selectRow")}
+              checked={selection.ids.has(row.id)}
+              onChange={() => selection.onToggle(row.id)}
+            />
+          </Table.Td>
+        )}
         <Table.Td>
           <Group gap={6} wrap="nowrap">
             {expandable && (
@@ -104,6 +150,7 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
       ...(Array.isArray(below)
         ? below.map((child) => (
             <Table.Tr key={`${row.id}-${child.id}`} className={classes.child}>
+              {selection && <Table.Td />}
               <Table.Td pl={44}>{labelOf(child)}</Table.Td>
               {cells(child)}
             </Table.Tr>
@@ -117,13 +164,24 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
   return (
     <>
       <Paper radius="md" style={{ overflow: "hidden", opacity: fetching ? 0.6 : 1 }}>
-        <Table.ScrollContainer minWidth={640}>
+        <Table.ScrollContainer minWidth={640} type="native">
           <Table withColumnBorders highlightOnHover verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
+                {selection && (
+                  <Table.Th w={1}>
+                    <Checkbox
+                      size="xs"
+                      aria-label={t("filters.selectAll")}
+                      checked={selection.state === "all"}
+                      indeterminate={selection.state === "some"}
+                      onChange={selection.onToggleAll}
+                    />
+                  </Table.Th>
+                )}
                 <Table.Th>{header("label", data.labelTitle)}</Table.Th>
                 {data.columns.map((column) => (
-                  <Table.Th key={column.key} className={classes.number}>
+                  <Table.Th key={column.key} className={cellClass(column)}>
                     {header(column.key, column.title)}
                   </Table.Th>
                 ))}
@@ -134,7 +192,7 @@ export function ReportTable({ data, rows, totalRows, totals, opened, sort, page,
               {rows.flatMap(mainRow)}
               {totalRows === 0 && (
                 <Table.Tr>
-                  <Table.Td colSpan={data.columns.length + 1} ta="center" c="dimmed" py="xl">
+                  <Table.Td colSpan={data.columns.length + (selection ? 2 : 1)} ta="center" c="dimmed" py="xl">
                     {t("empty")}
                   </Table.Td>
                 </Table.Tr>

@@ -101,7 +101,7 @@ export function AppFrame({
       header={{ height: layout.headerHeight }}
       className={classes.shell}
       style={{ "--app-navbar-collapsed-width": rem(layout.navbarCollapsedWidth) }}
-      mod={{ "navbar-collapsed": collapsed }}
+      mod={{ "navbar-collapsed": collapsed, "mobile-opened": mobileOpened }}
       navbar={{
         width: layout.navbarWidth,
         breakpoint: "sm",
@@ -126,8 +126,10 @@ export function AppFrame({
               </ActionIcon>
             </Tooltip>
             <Logo markOnMobile />
-            <Divider orientation="vertical" my="md" />
-            <Text fw={600}>{title}</Text>
+            <Divider orientation="vertical" my="md" visibleFrom="sm" />
+            <Text fw={600} visibleFrom="sm">
+              {title}
+            </Text>
           </Group>
           <Group gap="sm">
             {headerActions}

@@ -2,7 +2,7 @@ import { asc } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { Tx } from "@/db";
-import { counterparties, type DocumentType, warehouses } from "@/db/schema";
+import { counterparties, type DocumentType } from "@/db/schema";
 import { dayRange, formatCalendarDate, monthOf } from "@/lib/dates";
 import { documentHref } from "@/lib/document-sections";
 import { formatMoney, formatPrice, formatQuantity, toDecimal } from "@/lib/money";
@@ -25,9 +25,8 @@ import {
   type DocumentMove,
   salesDocuments,
   salesReport,
-  stockMoves,
+  stockLineMoves,
   stockReport,
-  stockTurnover,
   type Turnover,
 } from "@/server/reports";
 
@@ -51,6 +50,9 @@ const table = (data: Pick<ReportData, "labelTitle" | "columns" | "rows"> & Parti
   hasTotals: true,
   ...data,
 });
+
+/** Document types whose lines have a price that the user entered. */
+const goodsTypes: readonly DocumentType[] = ["sale", "purchase", "customer_return", "supplier_return"];
 
 /** Returns the text that names a document in a report row. */
 async function documentLabels() {
@@ -86,33 +88,46 @@ interface RunningKeys {
   balance: string;
 }
 
-/** One row per document: its change goes to the plus or the minus column, and the balance after it follows. */
-function runningRows(
+/** One row per move: its change goes to the plus or the minus column, and the balance after it follows. */
+function runningRows<Move extends DocumentMove>(
   opening: string,
-  moves: DocumentMove[],
+  moves: Move[],
   keys: RunningKeys,
-  row: (move: DocumentMove) => Pick<ReportRow, "label" | "expandable">,
+  row: (move: Move) => Pick<ReportRow, "label"> & Partial<ReportRow>,
 ): ReportRow[] {
   let balance = toDecimal(opening);
 
   return moves.map((move) => {
     const amount = toDecimal(move.amount);
     balance = balance.plus(amount);
+    const own = row(move);
 
     return {
       id: move.documentId,
       href: documentHref(move.documentId, null),
+      ...own,
       values: {
+        ...own.values,
         [amount.isNegative() ? keys.outcome : keys.income]: amount.abs().toString(),
         [keys.balance]: balance.toString(),
       },
-      ...row(move),
     };
   });
 }
 
 const turnoverKeys: RunningKeys = { income: "income", outcome: "outcome", balance: "closing" };
+const leftKeys: RunningKeys = { income: "income", outcome: "outcome", balance: "left" };
 const debtKeys: RunningKeys = { income: "increase", outcome: "decrease", balance: "balance" };
+
+/** Plus, minus and what is left after each row. */
+async function leftColumns(kind: "money" | "quantity"): Promise<ReportColumn[]> {
+  const t = await getTranslations("reports.columns");
+  return [
+    { key: "income", title: t("income"), kind, total: true },
+    { key: "outcome", title: t("outcome"), kind, total: true },
+    { key: "left", title: t("left"), kind },
+  ];
+}
 
 async function turnoverColumns(): Promise<ReportColumn[]> {
   const t = await getTranslations("reports.columns");
@@ -174,29 +189,38 @@ async function stockMovementData(tx: Tx, params: ReportParams, context: ReportCo
     return null;
   }
 
-  const t = await getTranslations("reports");
-  const turnover = await stockTurnover(tx, {
-    productId: params.productId,
-    warehouseId: params.warehouseId,
-    range: rangeOf(params, context),
-  });
-  const warehouseRows = await tx
-    .select({ id: warehouses.id, name: warehouses.name })
-    .from(warehouses)
-    .orderBy(asc(warehouses.name));
-  const byWarehouse = new Map(turnover.map((row) => [row.key, row]));
+  const [t, tt] = await Promise.all([getTranslations("reports"), getTranslations("documents.types")]);
+  const { opening, moves } = await stockLineMoves(
+    tx,
+    { productId: params.productId, warehouseId: params.warehouseId, range: rangeOf(params, context) },
+    context.timeZone,
+  );
+  const closing = moves.reduce((sum, move) => sum.plus(move.amount), toDecimal(opening));
+
+  const warehouse: ReportColumn = { key: "warehouse", title: t("columns.warehouse"), kind: "text" };
 
   return table({
     labelTitle: t("labels.stockMovement"),
-    columns: (await turnoverColumns()).map((column) => ({ ...column, kind: "quantity" })),
-    rows: warehouseRows.flatMap((warehouse) => {
-      const row = byWarehouse.get(warehouse.id);
-      if (!row || !hasMovement(row)) {
-        return [];
-      }
-
-      return [{ id: warehouse.id, label: warehouse.name, values: turnoverValues(row), expandable: hasTurnover(row) }];
-    }),
+    columns: [
+      { key: "number", title: t("columns.number"), kind: "text" },
+      { key: "counterparty", title: t("columns.counterparty"), kind: "text" },
+      ...(params.warehouseId ? [] : [warehouse]),
+      { key: "price", title: t("columns.price"), kind: "price" },
+      ...(await leftColumns("quantity")),
+    ],
+    before: [{ id: "opening", label: t("card.leftOpening"), values: { left: opening } }],
+    rows: runningRows(opening, moves, leftKeys, (move) => ({
+      id: move.id,
+      label: t("documentDated", { type: tt(move.type), date: formatCalendarDate(move.day) }),
+      values: {
+        number: move.number,
+        counterparty: move.counterpartyName ?? "",
+        warehouse: move.warehouseName,
+        ...(goodsTypes.includes(move.type) ? { price: move.price } : {}),
+      },
+    })),
+    after: [{ id: "closing", label: t("card.leftClosing"), values: { left: closing.toString() } }],
+    sortable: false,
   });
 }
 
@@ -299,9 +323,6 @@ async function debtsData(tx: Tx, params: ReportParams, context: ReportContext): 
   });
 }
 
-/** Document types whose goods lines the counterparty card can show. */
-const goodsTypes: readonly DocumentType[] = ["sale", "purchase", "customer_return", "supplier_return"];
-
 async function counterpartyData(tx: Tx, params: ReportParams, context: ReportContext): Promise<ReportData | null> {
   if (!params.counterpartyId) {
     return null;
@@ -346,8 +367,26 @@ async function counterpartyData(tx: Tx, params: ReportParams, context: ReportCon
 
 async function cashData(tx: Tx, params: ReportParams, context: ReportContext): Promise<ReportData> {
   const t = await getTranslations("reports");
-  const turnover = await cashTurnover(tx, rangeOf(params, context));
   const accounts = await cashAccountList(tx);
+
+  if (accounts.length === 1) {
+    const [account] = accounts;
+    const label = await documentLabels();
+    const { opening, moves } = await cashMoves(tx, account.id, rangeOf(params, context), context.timeZone);
+    const closing = moves.reduce((sum, move) => sum.plus(move.amount), toDecimal(opening));
+
+    return table({
+      labelTitle: t("labels.cashDocuments"),
+      columns: await leftColumns("money"),
+      before: [{ id: "opening", label: t("card.leftOpening"), values: { left: opening } }],
+      rows: runningRows(opening, moves, leftKeys, (move) => ({ label: label(move, true) })),
+      after: [{ id: "closing", label: t("card.leftClosing"), values: { left: closing.toString() } }],
+      sortable: false,
+      caption: t("print.cashAccount", { name: t("cashAccount", { name: account.name, currency: account.currency }) }),
+    });
+  }
+
+  const turnover = await cashTurnover(tx, rangeOf(params, context));
   const byAccount = new Map(turnover.map((row) => [row.key, row]));
 
   const shown = accounts.filter((account) => {
@@ -407,16 +446,6 @@ export async function buildReportChildren(
   const label = await documentLabels();
 
   switch (key) {
-    case "stockMovement": {
-      if (!params.productId || !isId(rowId)) {
-        return [];
-      }
-
-      const filter = { productId: params.productId, warehouseId: rowId, range };
-      const { opening, moves } = await stockMoves(tx, filter, context.timeZone);
-      return runningRows(opening, moves, turnoverKeys, (move) => ({ label: label(move, true) }));
-    }
-
     case "cash": {
       if (!isId(rowId)) {
         return [];
@@ -465,6 +494,7 @@ export async function buildReportChildren(
     }
 
     case "stock":
+    case "stockMovement":
     case "debts":
       return [];
   }

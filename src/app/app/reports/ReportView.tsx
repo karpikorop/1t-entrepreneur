@@ -1,8 +1,8 @@
 "use client";
 
-import { ActionIcon, Button, Group, Stack, Text, Title, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, Group, Popover, Stack, Text, Title, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { ChevronsDownUp, ChevronsUpDown, Printer } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Columns3, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -24,7 +24,7 @@ import { loadReportRowsAction } from "./actions";
 import { type PrintInfo, PrintSheet } from "./PrintSheet";
 import classes from "./Report.module.css";
 import { ReportFilters } from "./ReportFilters";
-import { type OpenedRows, type ReportSort, ReportTable } from "./ReportTable";
+import { type OpenedRows, type ReportSort, ReportTable, type RowSelection } from "./ReportTable";
 
 interface ReportViewProps {
   reportKey: ReportKey;
@@ -76,12 +76,15 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
   const [page, setPage] = useState(1);
   const [opened, setOpened] = useState<OpenedRows>({});
   const [printing, setPrinting] = useState(false);
+  const [shownColumns, setShownColumns] = useState<string[] | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [shownData, setShownData] = useState(data);
 
   /** New filters give a new table, so the rows opened in the old one are dropped. */
   if (data !== shownData) {
     setShownData(data);
     setOpened({});
+    setSelected(new Set());
     setPage(1);
   }
 
@@ -108,6 +111,35 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
     return sorted(found, data.columns, sort);
   }, [data, search, sort]);
   const totals = useMemo(() => (data ? reportTotals(data.columns, rows) : {}), [data, rows]);
+
+  const { pickable } = reportConfigs[reportKey];
+  /** The table without the columns that the user hid. */
+  const shown = useMemo(() => {
+    if (!data || !shownColumns) {
+      return data;
+    }
+
+    const columns = data.columns.filter((column) => shownColumns.includes(column.key));
+    return { ...data, columns, hasTotals: data.hasTotals && columns.some((column) => column.total) };
+  }, [data, shownColumns]);
+  /** The chosen rows go to print. With no chosen row, all rows go. */
+  const chosenRows = useMemo(() => rows.filter((row) => selected.has(row.id)), [rows, selected]);
+  const printRows = chosenRows.length > 0 ? chosenRows : rows;
+  const printTotals = useMemo(() => (data ? reportTotals(data.columns, printRows) : {}), [data, printRows]);
+
+  const selection: RowSelection = {
+    ids: selected,
+    state: chosenRows.length === 0 ? "none" : chosenRows.length === rows.length ? "all" : "some",
+    onToggle: (rowId) =>
+      setSelected((current) => {
+        const next = new Set(current);
+        if (!next.delete(rowId)) {
+          next.add(rowId);
+        }
+        return next;
+      }),
+    onToggleAll: () => setSelected(chosenRows.length === rows.length ? new Set() : new Set(rows.map((row) => row.id))),
+  };
 
   const navigate = (patch: Partial<ReportParams>) =>
     startTransition(() => router.push(reportHref(reportKey, { ...params, ...patch }), { scroll: false }));
@@ -178,13 +210,34 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
                 </Tooltip>
               </ActionIcon.Group>
             )}
+            {pickable && data && (
+              <Popover position="bottom-end" shadow="md">
+                <Popover.Target>
+                  <Button variant="default" leftSection={<Columns3 size={16} />}>
+                    {t("filters.columns")}
+                  </Button>
+                </Popover.Target>
+                <Popover.Dropdown>
+                  <Checkbox.Group
+                    value={shownColumns ?? data.columns.map((column) => column.key)}
+                    onChange={setShownColumns}
+                  >
+                    <Stack gap="xs">
+                      {data.columns.map((column) => (
+                        <Checkbox key={column.key} size="sm" value={column.key} label={column.title} />
+                      ))}
+                    </Stack>
+                  </Checkbox.Group>
+                </Popover.Dropdown>
+              </Popover>
+            )}
             <Button
               variant="default"
               leftSection={<Printer size={16} />}
               disabled={!data}
               onClick={() => window.print()}
             >
-              {t("filters.print")}
+              {chosenRows.length > 0 ? t("filters.printSelected", { count: chosenRows.length }) : t("filters.print")}
             </Button>
           </Group>
         </Group>
@@ -200,9 +253,10 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
           onChange={navigate}
           {...lists}
         />
-        {data ? (
+        {shown ? (
           <ReportTable
-            data={data}
+            data={shown}
+            selection={pickable ? selection : undefined}
             rows={pageRows}
             totalRows={rows.length}
             totals={totals}
@@ -223,7 +277,9 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
           <Text c="dimmed">{hint}</Text>
         )}
       </Stack>
-      {printing && data && <PrintSheet info={print} data={data} rows={rows} totals={totals} opened={opened} />}
+      {printing && shown && (
+        <PrintSheet info={print} data={shown} rows={printRows} totals={printTotals} opened={opened} />
+      )}
     </>
   );
 }

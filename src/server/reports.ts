@@ -145,14 +145,62 @@ const stockWhere = ({ productId, warehouseId }: StockFilter): SQL =>
   warehouseId ? sql`m.product_id = ${productId} and m.warehouse_id = ${warehouseId}` : sql`m.product_id = ${productId}`;
 
 /** Movement of one product by warehouse. */
-export const stockTurnover = (tx: Tx, filter: StockFilter) => turnover(tx, "stock", stockWhere(filter), filter.range);
+const stockTurnover = (tx: Tx, filter: StockFilter) => turnover(tx, "stock", stockWhere(filter), filter.range);
 
-/** The documents that moved one product on one warehouse, with the stock before them. */
-export async function stockMoves(tx: Tx, filter: StockFilter & { warehouseId: string }, timeZone: string) {
-  const where = stockWhere(filter);
+export interface StockLineMove extends DocumentMove {
+  /** The document line and its warehouse. A transfer gives two moves for one line. */
+  id: string;
+  warehouseName: string;
+  /** Price of the document line. */
+  price: string;
+}
+
+/** The document lines that moved one product in date order, with the stock before them. */
+export async function stockLineMoves(
+  tx: Tx,
+  filter: StockFilter,
+  timeZone: string,
+): Promise<{ opening: string; moves: StockLineMove[] }> {
+  const { within } = periodOf(movementDate, filter.range);
+  const opening = (await stockTurnover(tx, filter)).reduce((sum, row) => sum.plus(row.opening), toDecimal("0"));
+
+  const rows = await tx.execute<{
+    id: string;
+    type: DocumentType;
+    number: string;
+    day: string;
+    counterparty: string | null;
+    line_id: string;
+    warehouse_id: string;
+    warehouse: string;
+    price: string;
+    amount: string;
+  }>(sql`
+    select d.id, d.type, d.number, ${dayOf(sql.raw("d.date"), timeZone)} as day, c.name as counterparty,
+      dl.id as line_id, m.warehouse_id, w.name as warehouse, dl.price::text as price,
+      sum(m.quantity)::text as amount
+    from ${stockMovements} m
+      join ${documents} d on d.id = m.document_id
+      join ${documentLines} dl on dl.id = m.document_line_id
+      join ${warehouses} w on w.id = m.warehouse_id
+      left join ${counterparties} c on c.id = d.counterparty_id
+    where ${stockWhere(filter)} and ${within}
+    group by d.id, d.type, d.number, d.date, d.seq, c.name, dl.id, dl.line_no, dl.price, m.warehouse_id, w.name
+    order by d.date, d.seq, dl.line_no, sum(m.quantity)`);
+
   return {
-    opening: await openingOf(tx, "stock", where, filter.range),
-    moves: await documentMoves(tx, "stock", where, filter.range, timeZone),
+    opening: opening.toString(),
+    moves: rows.map((row) => ({
+      id: `${row.line_id}-${row.warehouse_id}`,
+      documentId: row.id,
+      type: row.type,
+      number: row.number,
+      day: row.day,
+      counterpartyName: row.counterparty,
+      warehouseName: row.warehouse,
+      price: row.price,
+      amount: row.amount,
+    })),
   };
 }
 

@@ -17,6 +17,14 @@
   margin-bottom: var(--mantine-spacing-sm);
 }
 
+/** A hidden shell of another page keeps its closed navbar in :root, so the open one sets its own value. */
+.shell[data-mobile-opened] {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    --app-shell-navbar-transform: none;
+    --app-shell-navbar-transform-rtl: none;
+  }
+}
+
 /** The icon-only mode applies only on wide screens, where the navbar is not full width. */
 @media (min-width: $mantine-breakpoint-sm) {
   /** AppShell writes its sizes to :root, so the collapsed width is set on this shell only. */
