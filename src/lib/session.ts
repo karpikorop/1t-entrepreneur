@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { member } from "@/db/schema";
 import { auth, type Session } from "@/lib/auth";
 import { homePathFor } from "@/lib/routes";
 
@@ -27,4 +30,21 @@ export async function requireOrganization(): Promise<OrganizationSession> {
   const organizationId = session.session.activeOrganizationId;
   if (!organizationId) redirect(session.user.role === "admin" ? "/admin" : "/");
   return { ...session, organizationId };
+}
+
+export const isOrganizationOwner = cache(async (userId: string, organizationId: string): Promise<boolean> => {
+  const membership = await db.query.member.findFirst({
+    where: and(eq(member.userId, userId), eq(member.organizationId, organizationId)),
+    columns: { role: true },
+  });
+  return membership?.role === "owner";
+});
+
+/** The owner changes the organization's settings and its users. Other users go to the home page. */
+export async function requireOwner(): Promise<OrganizationSession> {
+  const session = await requireOrganization();
+  if (!(await isOrganizationOwner(session.user.id, session.organizationId))) {
+    redirect("/app");
+  }
+  return session;
 }

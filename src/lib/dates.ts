@@ -9,6 +9,8 @@ declare module "luxon" {
 /** An invalid date throws instead of turning into "Invalid DateTime" text. */
 Settings.throwOnInvalid = true;
 
+export const DEFAULT_TIME_ZONE = "Europe/Kyiv";
+
 export const isTimeZone = (value: string): boolean => IANAZone.isValidZone(value);
 
 /** A moment as "07.11.2026 12:40" in the time zone. */
