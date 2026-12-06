@@ -17,8 +17,8 @@ interface ReportPageProps {
   searchParams: Promise<SearchParams>;
 }
 
-/** Reports whose printed sheet names no currency: one has no money, the other names a currency in each row. */
-const withoutCurrency: readonly ReportKey[] = ["stockMovement", "cash"];
+/** Reports whose printed sheet names no currency in its header, because they name a currency of their own. */
+const withoutCurrency: readonly ReportKey[] = ["cash"];
 
 /** One report: filters from the URL, the whole table read on the server. */
 export async function ReportPage({ reportKey, searchParams }: ReportPageProps) {
