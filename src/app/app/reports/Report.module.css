@@ -20,6 +20,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.text {
+  text-align: left;
+}
+
 .sortButton {
   display: inline-flex;
   align-items: center;
@@ -87,7 +91,6 @@
 
 .sheetChild td:first-child {
   padding-left: 14pt;
-  font-style: italic;
 }
 
 .signs {

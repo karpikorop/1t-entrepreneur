@@ -1,4 +1,4 @@
-import { Decimal, formatMoney, formatNumber, formatQuantity, toDecimal } from "./money";
+import { Decimal, formatMoney, formatNumber, formatPrice, formatQuantity, toDecimal } from "./money";
 
 export const reportKeys = ["stock", "stockMovement", "sales", "debts", "counterparty", "cash"] as const;
 export type ReportKey = (typeof reportKeys)[number];
@@ -35,21 +35,23 @@ export interface ReportConfig {
   controls: readonly ReportControl[];
   /** Shows a search field that filters the rows by their label. */
   searchable: boolean;
+  /** The user chooses the columns to show and the rows to print. */
+  pickable: boolean;
 }
 
 export const reportConfigs: Record<ReportKey, ReportConfig> = {
-  stock: { controls: ["date", "warehouse"], searchable: true },
-  stockMovement: { controls: ["product", "period", "warehouse"], searchable: false },
-  sales: { controls: ["period", "group", "customer"], searchable: true },
-  debts: { controls: ["period", "onlyDebt"], searchable: true },
-  counterparty: { controls: ["counterparty", "period"], searchable: false },
-  cash: { controls: ["period"], searchable: false },
+  stock: { controls: ["date", "warehouse"], searchable: true, pickable: true },
+  stockMovement: { controls: ["product", "period", "warehouse"], searchable: false, pickable: false },
+  sales: { controls: ["period", "group", "customer"], searchable: true, pickable: false },
+  debts: { controls: ["period", "onlyDebt"], searchable: true, pickable: false },
+  counterparty: { controls: ["counterparty", "period"], searchable: false, pickable: false },
+  cash: { controls: ["period"], searchable: false, pickable: false },
 };
 
 const ALL_TIME = "all";
 
 /** URL parameters of the report filters. Empty and default values are left out. */
-export function reportQuery(key: ReportKey, params: Partial<ReportParams>): URLSearchParams {
+export function buildReportQuery(key: ReportKey, params: Partial<ReportParams>): URLSearchParams {
   const { controls } = reportConfigs[key];
   const query = new URLSearchParams();
 
@@ -83,15 +85,16 @@ export function reportQuery(key: ReportKey, params: Partial<ReportParams>): URLS
   return query;
 }
 
-export function reportHref(key: ReportKey, params: Partial<ReportParams>): string {
-  const query = reportQuery(key, params).toString();
+export function buildReportHref(key: ReportKey, params: Partial<ReportParams>): string {
+  const query = buildReportQuery(key, params).toString();
   return query ? `${reportPaths[key]}?${query}` : reportPaths[key];
 }
 
 export interface ReportColumn {
   key: string;
   title: string;
-  kind: "quantity" | "money" | "percent";
+  /** A "text" column shows its value as it is. The other kinds hold numbers. */
+  kind: "quantity" | "money" | "price" | "percent" | "text";
   /** The totals row shows the sum of this column. */
   total?: boolean;
   /** The value is `part` ÷ `whole` × 100 of the same row, not a value of its own. */
@@ -104,7 +107,7 @@ export interface ReportRow {
   /** Sorts the row by label when the label itself does not sort well, for example a date. */
   sortKey?: string;
   href?: string;
-  /** Numbers as text by column key. A column without a value stays empty. */
+  /** Cell values by column key: numbers as text, or the text of a text column. A column without a value stays empty. */
   values: Record<string, string>;
   /** The row has rows below it, which the server gives on demand. */
   expandable?: boolean;
@@ -120,12 +123,17 @@ export interface ReportData {
   after: ReportRow[];
   sortable: boolean;
   hasTotals: boolean;
+  /** A line above the printed table. */
+  caption?: string;
   /** A sentence under the printed table. */
   note?: string;
 }
 
-/** The number in a cell, or `null` for an empty cell. */
-export function reportValue(column: ReportColumn, values: Record<string, string>): Decimal | null {
+/** The number in a cell. `null` for an empty cell and for a text column. */
+export function getReportValue(column: ReportColumn, values: Record<string, string>): Decimal | null {
+  if (column.kind === "text") {
+    return null;
+  }
   if (!column.ratio) {
     return column.key in values ? toDecimal(values[column.key]) : null;
   }
@@ -139,7 +147,11 @@ export function reportValue(column: ReportColumn, values: Record<string, string>
 }
 
 export function formatReportValue(column: ReportColumn, values: Record<string, string>): string {
-  const value = reportValue(column, values);
+  if (column.kind === "text") {
+    return values[column.key] ?? "";
+  }
+
+  const value = getReportValue(column, values);
   if (!value) {
     return "";
   }
@@ -149,13 +161,15 @@ export function formatReportValue(column: ReportColumn, values: Record<string, s
       return formatQuantity(value.toDecimalPlaces(3));
     case "money":
       return formatMoney(value);
+    case "price":
+      return formatPrice(value);
     case "percent":
       return formatNumber(value, 1);
   }
 }
 
 /** Sums of the columns that have a total. A ratio column then gets its value from these sums. */
-export function reportTotals(columns: ReportColumn[], rows: ReportRow[]): Record<string, string> {
+export function calculateReportTotals(columns: ReportColumn[], rows: ReportRow[]): Record<string, string> {
   const totals: Record<string, string> = {};
 
   for (const column of columns) {

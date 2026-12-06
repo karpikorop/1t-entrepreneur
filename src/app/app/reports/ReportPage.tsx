@@ -5,7 +5,7 @@ import type { SearchParams } from "@/lib/list-params";
 import { reportConfigs, type ReportKey, type ReportParams } from "@/lib/report";
 import { requireOrganization } from "@/lib/session";
 import { documentFilterOptions, type FilterOption } from "@/server/document-list";
-import { baseCurrencyCode, productOptions } from "@/server/reports";
+import { fetchBaseCurrencyCode, fetchProductOptions } from "@/server/reports";
 import { getOrganizationName, getOrganizationSettings, requireTimeZone } from "../queries";
 import { buildReport } from "./build";
 import { parseReportParams } from "./params";
@@ -17,8 +17,8 @@ interface ReportPageProps {
   searchParams: Promise<SearchParams>;
 }
 
-/** Reports whose printed sheet names no currency: one has no money, the other names a currency in each row. */
-const withoutCurrency: readonly ReportKey[] = ["stockMovement", "cash"];
+/** Reports whose printed sheet names no currency in its header, because they name a currency of their own. */
+const withoutCurrency: readonly ReportKey[] = ["cash"];
 
 /** One report: filters from the URL, the whole table read on the server. */
 export async function ReportPage({ reportKey, searchParams }: ReportPageProps) {
@@ -37,26 +37,26 @@ export async function ReportPage({ reportKey, searchParams }: ReportPageProps) {
   const { controls } = reportConfigs[reportKey];
 
   const { data, currency, options, products } = await withOrganization(organizationId, async (tx) => {
-    const currency = await baseCurrencyCode(tx);
+    const currency = await fetchBaseCurrencyCode(tx);
     return {
       currency,
       data: await buildReport(tx, reportKey, params, { timeZone, today, firm, currency }),
       options: await documentFilterOptions(tx),
-      products: controls.includes("product") ? await productOptions(tx) : [],
+      products: controls.includes("product") ? await fetchProductOptions(tx) : [],
     };
   });
 
-  const nameOf = (items: FilterOption[], id: string | null) => items.find((item) => item.id === id)?.name;
-  const counterparty = nameOf(options.counterparties, params.counterpartyId);
-  const warehouse = nameOf(options.warehouses, params.warehouseId);
-  const product = nameOf(products, params.productId);
+  const findName = (items: FilterOption[], id: string | null) => items.find((item) => item.id === id)?.name;
+  const counterparty = findName(options.counterparties, params.counterpartyId);
+  const warehouse = findName(options.warehouses, params.warehouseId);
+  const product = findName(products, params.productId);
 
   const print: PrintInfo = {
     firm,
     title: t(`titles.${reportKey}`),
     subtitles: [
       ...(reportKey === "counterparty" && counterparty ? [counterparty] : []),
-      periodText(params, controls.includes("date") ? "date" : "period", t),
+      formatPeriod(params, controls.includes("date") ? "date" : "period", t),
     ],
     details: [
       ...(withoutCurrency.includes(reportKey) ? [] : [t("print.currency", { currency })]),
@@ -92,7 +92,7 @@ export async function ReportPage({ reportKey, searchParams }: ReportPageProps) {
   );
 }
 
-function periodText(
+function formatPeriod(
   params: ReportParams,
   kind: "date" | "period",
   t: Awaited<ReturnType<typeof getTranslations<"reports">>>,

@@ -1,30 +1,28 @@
 "use client";
 
-import { ActionIcon, Button, Group, Stack, Text, Title, Tooltip } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { ChevronsDownUp, ChevronsUpDown, Printer } from "lucide-react";
+import { Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { flushSync } from "react-dom";
+import { useMemo, useState, useTransition } from "react";
 import { PAGE_SIZE } from "@/lib/list-params";
 import {
-  type ReportColumn,
+  buildReportHref,
+  calculateReportTotals,
   type ReportData,
   reportConfigs,
-  reportHref,
   type ReportKey,
   type ReportParams,
-  type ReportRow,
-  reportTotals,
-  reportValue,
 } from "@/lib/report";
 import type { FilterOption } from "@/server/document-list";
-import { loadReportRowsAction } from "./actions";
 import { type PrintInfo, PrintSheet } from "./PrintSheet";
 import classes from "./Report.module.css";
 import { ReportFilters } from "./ReportFilters";
-import { type OpenedRows, type ReportSort, ReportTable } from "./ReportTable";
+import { ReportTable } from "./ReportTable";
+import { ReportToolbar } from "./ReportToolbar";
+import { filterRows, hideColumns, type ReportSort, sortRows } from "./rows";
+import { useOpenedRows } from "./useOpenedRows";
+import { usePrinting } from "./usePrinting";
+import { useRowSelection } from "./useRowSelection";
 
 interface ReportViewProps {
   reportKey: ReportKey;
@@ -39,31 +37,12 @@ interface ReportViewProps {
   products: FilterOption[];
 }
 
-function withoutRow(opened: OpenedRows, rowId: string): OpenedRows {
-  return Object.fromEntries(Object.entries(opened).filter(([id]) => id !== rowId));
-}
-
-function sorted(rows: ReportRow[], columns: ReportColumn[], sort: ReportSort | null): ReportRow[] {
-  if (!sort) {
-    return rows;
+/** The next sort after a click on a column: ascending, then descending, then none. */
+function getNextSort(current: ReportSort | null, key: string): ReportSort | null {
+  if (current?.key !== key) {
+    return { key, desc: false };
   }
-
-  const column = columns.find((item) => item.key === sort.key);
-  const direction = sort.desc ? -1 : 1;
-
-  return [...rows].sort((a, b) => {
-    if (!column) {
-      return direction * (a.sortKey ?? a.label).localeCompare(b.sortKey ?? b.label, "uk");
-    }
-
-    const left = reportValue(column, a.values);
-    const right = reportValue(column, b.values);
-    /** Rows without a value go last in both directions. */
-    if (!left || !right) {
-      return left ? -1 : right ? 1 : 0;
-    }
-    return direction * left.comparedTo(right);
-  });
+  return current.desc ? null : { key, desc: true };
 }
 
 /** Filters, the table and the printed sheet of one report. */
@@ -71,123 +50,57 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
   const t = useTranslations("reports");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { controls, pickable } = reportConfigs[reportKey];
+
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ReportSort | null>(null);
   const [page, setPage] = useState(1);
-  const [opened, setOpened] = useState<OpenedRows>({});
-  const [printing, setPrinting] = useState(false);
-  const [shownData, setShownData] = useState(data);
+  const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
+  const printing = usePrinting();
+  const { opened, toggle, openAll, closeAll } = useOpenedRows(reportKey, params);
 
-  /** New filters give a new table, so the rows opened in the old one are dropped. */
-  if (data !== shownData) {
-    setShownData(data);
-    setOpened({});
+  /** All rows of the report after the search, in the chosen order. */
+  const rows = useMemo(
+    () => (data ? sortRows(filterRows(data.rows, search), data.columns, sort) : []),
+    [data, search, sort],
+  );
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const { selection, chosenRows, clear: clearSelection } = useRowSelection(rows);
+
+  /** The chosen rows go to print. With no chosen row, all rows go. */
+  const printRows = chosenRows.length > 0 ? chosenRows : rows;
+  const totals = useMemo(() => (data ? calculateReportTotals(data.columns, rows) : {}), [data, rows]);
+  const printTotals = useMemo(() => (data ? calculateReportTotals(data.columns, printRows) : {}), [data, printRows]);
+  const shownData = useMemo(() => data && hideColumns(data, hiddenColumns), [data, hiddenColumns]);
+
+  /** New filters give a new table, so what the user did with the rows of the old one is dropped. */
+  const [previousData, setPreviousData] = useState(data);
+  if (data !== previousData) {
+    setPreviousData(data);
+    closeAll();
+    clearSelection();
     setPage(1);
   }
 
-  /** The sheet is built only for printing, because a long report makes it large. */
-  useEffect(() => {
-    const show = () => flushSync(() => setPrinting(true));
-    const hide = () => setPrinting(false);
-
-    window.addEventListener("beforeprint", show);
-    window.addEventListener("afterprint", hide);
-    return () => {
-      window.removeEventListener("beforeprint", show);
-      window.removeEventListener("afterprint", hide);
-    };
-  }, []);
-
-  const rows = useMemo(() => {
-    if (!data) {
-      return [];
-    }
-
-    const text = search.trim().toLocaleLowerCase("uk");
-    const found = text ? data.rows.filter((row) => row.label.toLocaleLowerCase("uk").includes(text)) : data.rows;
-    return sorted(found, data.columns, sort);
-  }, [data, search, sort]);
-  const totals = useMemo(() => (data ? reportTotals(data.columns, rows) : {}), [data, rows]);
-
   const navigate = (patch: Partial<ReportParams>) =>
-    startTransition(() => router.push(reportHref(reportKey, { ...params, ...patch }), { scroll: false }));
-
-  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const open = async (rowIds: string[]) => {
-    setOpened((current) => ({ ...current, ...Object.fromEntries(rowIds.map((id) => [id, "loading" as const])) }));
-    const loaded = await loadReportRowsAction(reportKey, params, rowIds).catch(() => null);
-
-    if (!loaded) {
-      notifications.show({ color: "red", message: t("loadFailed") });
-    }
-    setOpened((current) => {
-      const next = { ...current };
-
-      for (const id of rowIds) {
-        /** A row that the user closed while it was loading stays closed. */
-        if (next[id] !== "loading") {
-          continue;
-        }
-
-        if (loaded?.[id]) {
-          next[id] = loaded[id];
-        } else {
-          delete next[id];
-        }
-      }
-      return next;
-    });
-  };
-
-  const toggle = (row: ReportRow) => {
-    if (opened[row.id] === undefined) {
-      void open([row.id]);
-    } else {
-      setOpened((current) => withoutRow(current, row.id));
-    }
-  };
-
-  /** Opens the rows of the shown page that are still closed. */
-  const openAll = () => {
-    const closed = pageRows.filter((row) => row.expandable && opened[row.id] === undefined);
-    if (closed.length > 0) {
-      void open(closed.map((row) => row.id));
-    }
-  };
-
-  const hint = reportConfigs[reportKey].controls.includes("product") ? t("chooseProduct") : t("chooseCounterparty");
+    startTransition(() => router.push(buildReportHref(reportKey, { ...params, ...patch }), { scroll: false }));
 
   return (
     <>
       <Stack className={classes.screen}>
-        <Group justify="space-between">
-          <Title order={2}>{title}</Title>
-          <Group gap="xs">
-            {data?.rows.some((row) => row.expandable) && (
-              <ActionIcon.Group>
-                <Tooltip label={t("expandAll")}>
-                  <ActionIcon variant="default" size="lg" aria-label={t("expandAll")} onClick={openAll}>
-                    <ChevronsUpDown size={16} />
-                  </ActionIcon>
-                </Tooltip>
-                <Tooltip label={t("collapseAll")}>
-                  <ActionIcon variant="default" size="lg" aria-label={t("collapseAll")} onClick={() => setOpened({})}>
-                    <ChevronsDownUp size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </ActionIcon.Group>
-            )}
-            <Button
-              variant="default"
-              leftSection={<Printer size={16} />}
-              disabled={!data}
-              onClick={() => window.print()}
-            >
-              {t("filters.print")}
-            </Button>
-          </Group>
-        </Group>
+        <ReportToolbar
+          title={title}
+          printable={data !== null}
+          chosenCount={chosenRows.length}
+          expandable={data?.rows.some((row) => row.expandable) ?? false}
+          onOpenAll={() => openAll(pageRows)}
+          onCloseAll={closeAll}
+          columns={
+            pickable && data
+              ? { columns: data.columns, hiddenKeys: hiddenColumns, onChange: setHiddenColumns }
+              : undefined
+          }
+        />
         <ReportFilters
           reportKey={reportKey}
           params={params}
@@ -200,30 +113,31 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
           onChange={navigate}
           {...lists}
         />
-        {data ? (
+        {shownData ? (
           <ReportTable
-            data={data}
+            data={shownData}
             rows={pageRows}
             totalRows={rows.length}
             totals={totals}
             opened={opened}
+            selection={pickable ? selection : undefined}
             sort={sort}
             page={page}
             fetching={pending}
             onSort={(key) => {
-              setSort((current) =>
-                current?.key === key ? (current.desc ? null : { key, desc: true }) : { key, desc: false },
-              );
+              setSort((current) => getNextSort(current, key));
               setPage(1);
             }}
             onToggle={toggle}
             onPageChange={setPage}
           />
         ) : (
-          <Text c="dimmed">{hint}</Text>
+          <Text c="dimmed">{controls.includes("product") ? t("chooseProduct") : t("chooseCounterparty")}</Text>
         )}
       </Stack>
-      {printing && data && <PrintSheet info={print} data={data} rows={rows} totals={totals} opened={opened} />}
+      {printing && shownData && (
+        <PrintSheet info={print} data={shownData} rows={printRows} totals={printTotals} opened={opened} />
+      )}
     </>
   );
 }

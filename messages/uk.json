@@ -561,11 +561,16 @@
       "print": "Друк",
       "nothingFound": "Нічого не знайдено"
     },
+    "pick": {
+      "columns": "Колонки",
+      "printSelected": "Друк вибраних ({count})",
+      "selectRow": "Вибрати рядок для друку",
+      "selectAll": "Вибрати всі рядки для друку"
+    },
     "labels": {
       "stock": "Товар",
-      "stockMovement": "Склад / документ",
+      "document": "Документ",
       "debts": "Контрагент",
-      "counterparty": "Документ",
       "cash": "Каса / документ",
       "sales": {
         "product": "Товар / документ",
@@ -590,9 +595,15 @@
       "debtDown": "Зменшення боргу контрагента",
       "owedToUs": "Винні нам",
       "weOwe": "Винні ми",
-      "balance": "Сальдо"
+      "balance": "Сальдо",
+      "left": "Залишок",
+      "warehouse": "Склад",
+      "number": "№",
+      "counterparty": "Контрагент",
+      "price": "Ціна"
     },
     "document": "{type} № {number} від {date}",
+    "documentDated": "{type} від {date}",
     "documentWith": "{type} № {number} від {date} · {counterparty}",
     "line": "{product} · {quantity} {unit} × {price}",
     "cashAccount": "{name}, {currency}",
@@ -604,6 +615,10 @@
     "collapse": "Згорнути рядок",
     "loadFailed": "Не вдалося завантажити рядки",
     "pagination": "{from}–{to} з {total}",
+    "statement": {
+      "opening": "Залишок на початок періоду",
+      "closing": "Залишок на кінець періоду"
+    },
     "card": {
       "opening": "Сальдо на початок періоду",
       "closing": "Сальдо на кінець періоду",
@@ -616,6 +631,7 @@
       "allTime": "за весь час",
       "onDate": "станом на {date}",
       "currency": "Валюта: {currency}",
+      "cashAccount": "Каса: {name}",
       "warehouse": "Склад: {name}",
       "product": "Товар: {name}",
       "customer": "Покупець: {name}",

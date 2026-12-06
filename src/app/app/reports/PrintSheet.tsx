@@ -5,7 +5,7 @@ import { useTimeZone } from "@/components/TimeZoneProvider";
 import { formatDateTime } from "@/lib/dates";
 import { formatReportValue, type ReportData, type ReportRow } from "@/lib/report";
 import classes from "./Report.module.css";
-import type { OpenedRows } from "./ReportTable";
+import type { OpenedRows } from "./useOpenedRows";
 
 /** The texts around the printed table. */
 export interface PrintInfo {
@@ -37,7 +37,7 @@ export function PrintSheet({ info, data, rows, totals, opened }: PrintSheetProps
     <tr key={row.id} className={className}>
       <td>{row.label}</td>
       {data.columns.map((column) => (
-        <td key={column.key} className={classes.number}>
+        <td key={column.key} className={column.kind === "text" ? undefined : classes.number}>
           {formatReportValue(column, row.values)}
         </td>
       ))}
@@ -56,6 +56,7 @@ export function PrintSheet({ info, data, rows, totals, opened }: PrintSheetProps
       {info.details.map((line) => (
         <div key={line}>{line}</div>
       ))}
+      {data.caption && <div>{data.caption}</div>}
 
       <table className={classes.sheetTable}>
         <thead>
