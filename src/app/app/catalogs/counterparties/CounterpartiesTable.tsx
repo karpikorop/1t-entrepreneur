@@ -72,6 +72,9 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
     { accessor: "isSupplier", title: t("supplier"), kind: "boolean", inTable: false },
     { accessor: "phone", title: t("phone"), kind: "text", width: 170, centered: true, placeholder: tp("phone") },
     { accessor: "address", title: t("address"), kind: "text", width: 260, centered: true, placeholder: tp("address") },
+    { accessor: "edrpou", title: t("edrpou"), kind: "text", inTable: false },
+    { accessor: "ipn", title: t("ipn"), kind: "text", inTable: false },
+    { accessor: "bankDetails", title: t("bankDetails"), kind: "text", inTable: false, placeholder: tp("bankDetails") },
     {
       accessor: "customerPriceCategoryId",
       title: t("customerPriceCategory"),

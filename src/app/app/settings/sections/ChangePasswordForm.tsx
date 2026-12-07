@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Fieldset, PasswordInput, Stack } from "@mantine/core";
+import { Button, Group, PasswordInput, SimpleGrid, Stack, Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
@@ -25,8 +25,11 @@ export function ChangePasswordForm() {
   const submit = form.onSubmit(async (values) => {
     const { error } = await authClient.changePassword({ ...values, revokeOtherSessions: true });
     if (error) {
-      if (error.code === "INVALID_PASSWORD") form.setFieldError("currentPassword", t("wrongPassword"));
-      else notifications.show({ color: "red", message: ta("unknownError") });
+      if (error.code === "INVALID_PASSWORD") {
+        form.setFieldError("currentPassword", t("wrongPassword"));
+      } else {
+        notifications.show({ color: "red", message: ta("unknownError") });
+      }
       return;
     }
     notifications.show({ color: "green", message: t("passwordSaved") });
@@ -34,9 +37,10 @@ export function ChangePasswordForm() {
   });
 
   return (
-    <Fieldset legend={t("passwordSection")}>
-      <form onSubmit={submit}>
-        <Stack>
+    <form onSubmit={submit}>
+      <Stack>
+        <Title order={4}>{t("passwordSection")}</Title>
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
           <PasswordInput
             label={t("currentPassword")}
             placeholder={tp("currentPassword")}
@@ -49,11 +53,13 @@ export function ChangePasswordForm() {
             autoComplete="new-password"
             {...form.getInputProps("newPassword")}
           />
-          <Button type="submit" loading={form.submitting} w="fit-content">
-            {t("save")}
+        </SimpleGrid>
+        <Group justify="flex-end">
+          <Button type="submit" loading={form.submitting}>
+            {t("changePassword")}
           </Button>
-        </Stack>
-      </form>
-    </Fieldset>
+        </Group>
+      </Stack>
+    </form>
   );
 }

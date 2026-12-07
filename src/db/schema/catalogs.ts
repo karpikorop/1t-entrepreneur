@@ -153,6 +153,9 @@ export const counterparties = pgTable(
     kind: counterpartyKind().notNull().default("organization"),
     phone: text(),
     address: text(),
+    edrpou: text(),
+    ipn: text(),
+    bankDetails: text(),
     customerPriceCategoryId: uuid(),
     supplierPriceCategoryId: uuid(),
     /** Days of credit for a sale; empty means no payment due date. */

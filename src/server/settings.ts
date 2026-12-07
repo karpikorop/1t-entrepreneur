@@ -62,7 +62,16 @@ export async function saveSettings(tx: Tx, input: z.input<typeof settingsInput>)
     .onConflictDoUpdate({ target: organizationSettings.organizationId, set: values });
 }
 
-async function hasPostedDocuments(tx: Tx): Promise<boolean> {
+/** Changes some settings and keeps the rest. The organization must already have its settings. */
+export async function updateSettings(tx: Tx, changes: Partial<z.input<typeof settingsInput>>): Promise<void> {
+  const current = await getSettings(tx);
+  if (!current) {
+    throw new PostingError("SETTINGS_MISSING", { field: "timeZone" });
+  }
+  await saveSettings(tx, { ...current, ...changes });
+}
+
+export async function hasPostedDocuments(tx: Tx): Promise<boolean> {
   const rows = await tx.select({ id: documents.id }).from(documents).where(eq(documents.status, "posted")).limit(1);
   return rows.length > 0;
 }

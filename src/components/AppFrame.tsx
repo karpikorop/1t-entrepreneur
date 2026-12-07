@@ -32,6 +32,8 @@ export interface NavItem {
   icon: ReactNode;
   /** Active only on its own URL, not on pages below it. */
   exact?: boolean;
+  /** Active on every URL below this path, when the link itself leads to one of them. */
+  activeBelow?: string;
 }
 
 export interface NavSection {
@@ -86,7 +88,7 @@ export function AppFrame({
         href={item.href}
         label={item.label}
         leftSection={item.icon}
-        active={pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`))}
+        active={pathname === item.href || (!item.exact && pathname.startsWith(`${item.activeBelow ?? item.href}/`))}
         onClick={closeMobile}
         mod={{ collapsed }}
         className={classes.item}
