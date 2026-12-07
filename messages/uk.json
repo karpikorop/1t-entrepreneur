@@ -384,7 +384,8 @@
       "cancel": "Скасувати",
       "posted": "Документ проведено",
       "unposted": "Проведення скасовано",
-      "deleted": "Документ видалено"
+      "deleted": "Документ видалено",
+      "print": "Друк"
     },
     "fields": {
       "customer": "Покупець",
@@ -460,6 +461,42 @@
       "amount": "Сума",
       "cashAccount": "Каса",
       "empty": "Рухів немає"
+    },
+    "print": {
+      "title": "{type} № {number}",
+      "titleDated": "{type} № {number} від {date}",
+      "types": {
+        "sale": "Видаткова накладна",
+        "purchase": "Прихідна накладна",
+        "customer_return": "Накладна на повернення від покупця",
+        "supplier_return": "Накладна на повернення постачальнику",
+        "transfer": "Накладна на переміщення",
+        "write_off": "Акт списання",
+        "surplus": "Акт оприбуткування"
+      },
+      "roles": {
+        "supplier": "Постачальник",
+        "buyer": "Покупець",
+        "sender": "Відправник",
+        "recipient": "Одержувач",
+        "organization": "Організація"
+      },
+      "edrpou": "ЄДРПОУ {value}",
+      "ipn": "ІПН {value}",
+      "phone": "тел. {value}",
+      "base": "Підстава",
+      "baseValue": "{type} № {number}",
+      "count": "Всього найменувань: {count}",
+      "countWithTotal": "Всього найменувань: {count}, на суму {total} {currency}",
+      "inWords": "Сума прописом",
+      "signers": {
+        "released": "Відвантажив",
+        "received": "Отримав",
+        "handedOver": "Здав",
+        "accepted": "Прийняв",
+        "responsible": "Відповідальна особа"
+      },
+      "signerNamed": "{role}: {name}"
     }
   },
   "documentForm": {
@@ -746,10 +783,12 @@
       "group": "Групування: {name}",
       "responsible": "Відповідальний",
       "from": "Від {name}",
-      "signature": "(підпис, прізвище)",
       "generated": "Сформовано {date}"
     },
     "expandAll": "Розгорнути всі рядки",
     "collapseAll": "Згорнути всі рядки"
+  },
+  "print": {
+    "signature": "(підпис, прізвище)"
   }
 }

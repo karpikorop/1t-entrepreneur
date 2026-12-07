@@ -4,6 +4,8 @@ import { Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
+import { sheetClasses } from "@/components/print/Sheet";
+import { usePrinting } from "@/components/print/usePrinting";
 import { PAGE_SIZE } from "@/lib/list-params";
 import {
   buildReportHref,
@@ -15,13 +17,11 @@ import {
 } from "@/lib/report";
 import type { FilterOption } from "@/server/document-list";
 import { type PrintInfo, PrintSheet } from "./PrintSheet";
-import classes from "./Report.module.css";
 import { ReportFilters } from "./ReportFilters";
 import { ReportTable } from "./ReportTable";
 import { ReportToolbar } from "./ReportToolbar";
 import { filterRows, hideColumns, type ReportSort, sortRows } from "./rows";
 import { useOpenedRows } from "./useOpenedRows";
-import { usePrinting } from "./usePrinting";
 import { useRowSelection } from "./useRowSelection";
 
 interface ReportViewProps {
@@ -87,7 +87,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
 
   return (
     <>
-      <Stack className={classes.screen}>
+      <Stack className={sheetClasses.screen}>
         <ReportToolbar
           title={title}
           printable={data !== null}

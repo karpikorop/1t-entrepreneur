@@ -2,37 +2,80 @@ import { Stack } from "@mantine/core";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
-import { withOrganization } from "@/db";
+import { sheetClasses } from "@/components/print/Sheet";
+import { type Tx, withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
+import { getDocumentPrintForm } from "@/lib/document-print";
 import { safeBackHref } from "@/lib/document-sections";
 import { requireOrganization } from "@/lib/session";
-import { getDocumentView } from "@/server/document-view";
-import { requireTimeZone } from "../../queries";
+import { fetchCounterpartyParty } from "@/server/document-print";
+import { type DocumentView, getDocumentView } from "@/server/document-view";
+import { fetchBaseCurrencyCode } from "@/server/reports";
+import { getOrganizationName, getOrganizationSettings, requireTimeZone } from "../../queries";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentLines } from "./DocumentLines";
 import { DocumentMovements } from "./DocumentMovements";
+import { type DocumentPrint, DocumentPrintSheet } from "./DocumentPrintSheet";
 import { DocumentTabs } from "./DocumentTabs";
 import { RelatedDocuments } from "./RelatedDocuments";
+
+/** What the printed sheet of the document needs. `null` when the document cannot be printed. */
+async function loadDocumentPrint(tx: Tx, organizationId: string, view: DocumentView): Promise<DocumentPrint | null> {
+  const form = getDocumentPrintForm(view.document);
+  const settings = await getOrganizationSettings(organizationId);
+  if (!form || !settings) {
+    return null;
+  }
+
+  const { counterpartyId } = view.document;
+  const [organizationName, counterparty, currency] = await Promise.all([
+    getOrganizationName(organizationId),
+    counterpartyId ? fetchCounterpartyParty(tx, counterpartyId) : null,
+    fetchBaseCurrencyCode(tx),
+  ]);
+
+  return {
+    form,
+    firm: {
+      name: settings.legalName ?? organizationName ?? "",
+      edrpou: settings.edrpou,
+      ipn: settings.ipn,
+      address: settings.address,
+      phone: settings.phone,
+      bankDetails: settings.bankDetails,
+    },
+    counterparty,
+    currency,
+    timeZone: settings.timeZone,
+  };
+}
 
 export default async function DocumentPage({ params, searchParams }: PageProps<"/app/documents/[id]">) {
   const { organizationId } = await requireOrganization();
   const [{ id }, query, timeZone] = await Promise.all([params, searchParams, requireTimeZone(organizationId)]);
 
   if (!z.uuid().safeParse(id).success) notFound();
-  const view = await withOrganization(organizationId, (tx) => getDocumentView(tx, id));
-  if (!view) notFound();
+  const loaded = await withOrganization(organizationId, async (tx) => {
+    const view = await getDocumentView(tx, id);
+    return view && { view, print: await loadDocumentPrint(tx, organizationId, view) };
+  });
+  if (!loaded) notFound();
 
+  const { view, print } = loaded;
   const back = safeBackHref(Array.isArray(query.back) ? query.back[0] : query.back);
 
   return (
-    <Stack>
-      <BackLink back={back} />
-      <DocumentHeader view={view} back={back} today={localDate(new Date(), timeZone)} />
-      {view.lines.length > 0 && <DocumentLines lines={view.lines} />}
-      <DocumentTabs
-        related={<RelatedDocuments base={view.base} dependents={view.dependents} back={back} />}
-        movements={view.movements && <DocumentMovements movements={view.movements} back={back} />}
-      />
-    </Stack>
+    <>
+      <Stack className={print ? sheetClasses.screen : undefined}>
+        <BackLink back={back} />
+        <DocumentHeader view={view} back={back} today={localDate(new Date(), timeZone)} />
+        {view.lines.length > 0 && <DocumentLines lines={view.lines} />}
+        <DocumentTabs
+          related={<RelatedDocuments base={view.base} dependents={view.dependents} back={back} />}
+          movements={view.movements && <DocumentMovements movements={view.movements} back={back} />}
+        />
+      </Stack>
+      {print && <DocumentPrintSheet view={view} print={print} />}
+    </>
   );
 }
