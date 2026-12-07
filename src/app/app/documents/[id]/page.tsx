@@ -59,7 +59,9 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     const view = await getDocumentView(tx, id);
     return view && { view, print: await loadDocumentPrint(tx, organizationId, view) };
   });
-  if (!loaded) notFound();
+  if (!loaded) {
+    notFound();
+  }
 
   const { view, print } = loaded;
   const back = safeBackHref(Array.isArray(query.back) ? query.back[0] : query.back);

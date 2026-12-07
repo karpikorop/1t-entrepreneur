@@ -15,6 +15,7 @@ interface ColumnsMenuProps {
 function ColumnsMenu({ columns, hiddenKeys, onChange }: ColumnsMenuProps) {
   const t = useTranslations("reports.pick");
   const keys = columns.map((column) => column.key);
+  const shownKeys = keys.filter((key) => !hiddenKeys.includes(key));
 
   return (
     <Popover position="bottom-end" shadow="md">
@@ -27,13 +28,13 @@ function ColumnsMenu({ columns, hiddenKeys, onChange }: ColumnsMenuProps) {
         <Checkbox
           size="sm"
           label={t("allColumns")}
-          checked={hiddenKeys.length === 0}
-          indeterminate={hiddenKeys.length > 0 && hiddenKeys.length < keys.length}
-          onChange={() => onChange(hiddenKeys.length === 0 ? keys : [])}
+          checked={shownKeys.length === keys.length}
+          indeterminate={shownKeys.length > 0 && shownKeys.length < keys.length}
+          onChange={() => onChange(shownKeys.length === keys.length ? keys : [])}
         />
         <Divider my="xs" />
         <Checkbox.Group
-          value={keys.filter((key) => !hiddenKeys.includes(key))}
+          value={shownKeys}
           onChange={(shownKeys) => onChange(keys.filter((key) => !shownKeys.includes(key)))}
         >
           <Stack gap="xs">
