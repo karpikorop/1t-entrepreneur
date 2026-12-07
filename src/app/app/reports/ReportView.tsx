@@ -50,7 +50,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
   const t = useTranslations("reports");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const { controls, pickable } = reportConfigs[reportKey];
+  const { controls, columnsPickable, rowsPickable } = reportConfigs[reportKey];
 
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ReportSort | null>(null);
@@ -96,7 +96,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
           onOpenAll={() => openAll(pageRows)}
           onCloseAll={closeAll}
           columns={
-            pickable && data
+            columnsPickable && data
               ? { columns: data.columns, hiddenKeys: hiddenColumns, onChange: setHiddenColumns }
               : undefined
           }
@@ -120,7 +120,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
             totalRows={rows.length}
             totals={totals}
             opened={opened}
-            selection={pickable ? selection : undefined}
+            selection={rowsPickable ? selection : undefined}
             sort={sort}
             page={page}
             fetching={pending}

@@ -35,17 +35,29 @@ export interface ReportConfig {
   controls: readonly ReportControl[];
   /** Shows a search field that filters the rows by their label. */
   searchable: boolean;
-  /** The user chooses the columns to show and the rows to print. */
-  pickable: boolean;
+  /** The user chooses the columns to show. */
+  columnsPickable: boolean;
+  /** The user chooses the rows to print. */
+  rowsPickable: boolean;
 }
 
 export const reportConfigs: Record<ReportKey, ReportConfig> = {
-  stock: { controls: ["date", "warehouse"], searchable: true, pickable: true },
-  stockMovement: { controls: ["product", "period", "warehouse"], searchable: false, pickable: false },
-  sales: { controls: ["period", "group", "customer"], searchable: true, pickable: false },
-  debts: { controls: ["period", "onlyDebt"], searchable: true, pickable: false },
-  counterparty: { controls: ["counterparty", "period"], searchable: false, pickable: false },
-  cash: { controls: ["period"], searchable: false, pickable: false },
+  stock: { controls: ["date", "warehouse"], searchable: true, columnsPickable: true, rowsPickable: true },
+  stockMovement: {
+    controls: ["product", "period", "warehouse"],
+    searchable: false,
+    columnsPickable: true,
+    rowsPickable: false,
+  },
+  sales: { controls: ["period", "group", "customer"], searchable: true, columnsPickable: false, rowsPickable: false },
+  debts: { controls: ["period", "onlyDebt"], searchable: true, columnsPickable: false, rowsPickable: false },
+  counterparty: {
+    controls: ["counterparty", "period"],
+    searchable: false,
+    columnsPickable: false,
+    rowsPickable: false,
+  },
+  cash: { controls: ["period"], searchable: false, columnsPickable: false, rowsPickable: false },
 };
 
 const ALL_TIME = "all";

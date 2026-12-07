@@ -25,12 +25,21 @@
 }
 
 .sortButton {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: 100%;
   gap: 4px;
   font-weight: inherit;
   font-size: inherit;
   white-space: nowrap;
+}
+
+.number .sortButton {
+  justify-content: flex-end;
+}
+
+.sortIdle {
+  opacity: 0.4;
 }
 
 /* The printed sheet: black on white in a serif font, whatever the color scheme of the screen is. */

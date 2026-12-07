@@ -670,6 +670,7 @@
     },
     "pick": {
       "columns": "Колонки",
+      "allColumns": "Усі колонки",
       "printSelected": "Друк вибраних ({count})",
       "selectRow": "Вибрати рядок для друку",
       "selectAll": "Вибрати всі рядки для друку"
@@ -705,12 +706,12 @@
       "balance": "Сальдо",
       "left": "Залишок",
       "warehouse": "Склад",
+      "date": "Дата",
       "number": "№",
       "counterparty": "Контрагент",
       "price": "Ціна"
     },
     "document": "{type} № {number} від {date}",
-    "documentDated": "{type} від {date}",
     "documentWith": "{type} № {number} від {date} · {counterparty}",
     "line": "{product} · {quantity} {unit} × {price}",
     "cashAccount": "{name}, {currency}",

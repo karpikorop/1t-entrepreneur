@@ -28,6 +28,7 @@ export const stockMovementReport: ReportBuilder = {
     return createReport({
       labelTitle: t("labels.document"),
       columns: [
+        { key: "date", title: t("columns.date"), kind: "text" },
         { key: "number", title: t("columns.number"), kind: "text" },
         { key: "counterparty", title: t("columns.counterparty"), kind: "text" },
         /** One chosen warehouse is the same in every row. */
@@ -46,8 +47,9 @@ export const stockMovementReport: ReportBuilder = {
         closingLabel: t("statement.closing"),
         describe: (move) => ({
           id: move.id,
-          label: t("documentDated", { type: tt(move.type), date: formatCalendarDate(move.day) }),
+          label: tt(move.type),
           values: {
+            date: formatCalendarDate(move.day),
             number: move.number,
             counterparty: move.counterpartyName ?? "",
             warehouse: move.warehouseName,

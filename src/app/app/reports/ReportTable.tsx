@@ -12,7 +12,7 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -65,11 +65,12 @@ export function ReportTable({
       return title;
     }
 
-    const Icon = sort?.key === key ? (sort.desc ? ChevronDown : ChevronUp) : null;
+    const isSorted = sort?.key === key;
+    const Icon = isSorted ? (sort.desc ? ChevronDown : ChevronUp) : ChevronsUpDown;
     return (
       <UnstyledButton className={classes.sortButton} onClick={() => on.onSort(key)}>
         {title}
-        {Icon && <Icon size={14} />}
+        <Icon size={14} className={isSorted ? undefined : classes.sortIdle} />
       </UnstyledButton>
     );
   };
