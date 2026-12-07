@@ -1,9 +1,3 @@
-.screen {
-  @media print {
-    display: none;
-  }
-}
-
 /* Rows that are not plain data: balances at the ends of the period and totals. */
 .strong td {
   font-weight: 600;
@@ -25,108 +19,28 @@
 }
 
 .sortButton {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: 100%;
   gap: 4px;
   font-weight: inherit;
   font-size: inherit;
   white-space: nowrap;
 }
 
-/* The printed sheet: black on white in a serif font, whatever the color scheme of the screen is. */
-.sheet {
-  display: none;
-  font-family: "Times New Roman", Times, serif;
-  font-size: 11pt;
-  line-height: 1.3;
-  color: #000;
-
-  @media print {
-    display: block;
-  }
+.number .sortButton {
+  justify-content: flex-end;
 }
 
-.sheetTitle {
-  margin: 12pt 0 8pt;
-  text-align: center;
-}
-
-.sheetTitle b {
-  display: block;
-  font-size: 14pt;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.sheetTitle span {
-  display: block;
-}
-
-.sheetTable {
-  width: 100%;
-  margin: 8pt 0;
-  border-collapse: collapse;
-  font-size: 10pt;
-}
-
-.sheetTable th,
-.sheetTable td {
-  padding: 2pt 4pt;
-  border: 0.5pt solid #000;
-  vertical-align: top;
-}
-
-.sheetTable th {
-  font-weight: 700;
-  text-align: center;
-}
-
-.sheetTable tr {
-  break-inside: avoid;
-}
-
-.sheetStrong td {
-  font-weight: 700;
+.sortIdle {
+  opacity: 0.4;
 }
 
 .sheetChild td:first-child {
   padding-left: 14pt;
 }
 
-.signs {
-  display: flex;
-  gap: 40pt;
-  margin-top: 28pt;
-  break-inside: avoid;
-}
-
-.sign {
-  flex: 1;
-}
-
-.signLine {
-  height: 22pt;
-  border-bottom: 0.5pt solid #000;
-}
-
-.signHint {
-  display: block;
-  font-size: 8pt;
-  text-align: center;
-}
-
 .generated {
   margin-top: 18pt;
   font-size: 9pt;
-}
-
-@page {
-  size: A4;
-  margin: 15mm 15mm 15mm 20mm;
-
-  @bottom-right {
-    font-family: "Times New Roman", Times, serif;
-    font-size: 9pt;
-    content: counter(page) " / " counter(pages);
-  }
 }

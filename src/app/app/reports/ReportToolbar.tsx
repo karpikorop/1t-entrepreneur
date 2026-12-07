@@ -1,6 +1,6 @@
 "use client";
 
-import { ActionIcon, Button, Checkbox, Group, Popover, Stack, Title, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, Divider, Group, Popover, Stack, Title, Tooltip } from "@mantine/core";
 import { ChevronsDownUp, ChevronsUpDown, Columns3, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReportColumn } from "@/lib/report";
@@ -11,10 +11,11 @@ interface ColumnsMenuProps {
   onChange: (hiddenKeys: string[]) => void;
 }
 
-/** A button with a checkbox for each column. A column without a check is hidden. */
+/** A button with a checkbox for each column and one for all of them. A column without a check is hidden. */
 function ColumnsMenu({ columns, hiddenKeys, onChange }: ColumnsMenuProps) {
   const t = useTranslations("reports.pick");
   const keys = columns.map((column) => column.key);
+  const shownKeys = keys.filter((key) => !hiddenKeys.includes(key));
 
   return (
     <Popover position="bottom-end" shadow="md">
@@ -24,8 +25,16 @@ function ColumnsMenu({ columns, hiddenKeys, onChange }: ColumnsMenuProps) {
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
+        <Checkbox
+          size="sm"
+          label={t("allColumns")}
+          checked={shownKeys.length === keys.length}
+          indeterminate={shownKeys.length > 0 && shownKeys.length < keys.length}
+          onChange={() => onChange(shownKeys.length === keys.length ? keys : [])}
+        />
+        <Divider my="xs" />
         <Checkbox.Group
-          value={keys.filter((key) => !hiddenKeys.includes(key))}
+          value={shownKeys}
           onChange={(shownKeys) => onChange(keys.filter((key) => !shownKeys.includes(key)))}
         >
           <Stack gap="xs">

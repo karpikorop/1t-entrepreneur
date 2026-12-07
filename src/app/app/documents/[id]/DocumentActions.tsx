@@ -3,10 +3,12 @@
 import { Button, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
+import { Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useState } from "react";
 import { LinkButton } from "@/components/LinkButton";
 import { isFormDocumentType, paymentTypeOf, refundTypeOf, returnTypeOf } from "@/lib/document-form";
+import { getDocumentPrintForm } from "@/lib/document-print";
 import { editDocumentHref, newDocumentHref } from "@/lib/document-sections";
 import { toDecimal } from "@/lib/money";
 import type { DocumentActionError } from "@/server/document-errors";
@@ -102,6 +104,11 @@ export function DocumentActions({ view, back }: { view: DocumentView; back: stri
           <LinkButton href={newDocumentHref(refundType, { base: document.id, back })} variant="light">
             {t("createRefund")}
           </LinkButton>
+        )}
+        {getDocumentPrintForm(document) && (
+          <Button variant="default" leftSection={<Printer size={16} />} onClick={() => window.print()}>
+            {t("print")}
+          </Button>
         )}
         <Button variant="subtle" color="red" loading={running === "delete"} disabled={disabled} onClick={confirmDelete}>
           {t("delete")}

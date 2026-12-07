@@ -384,7 +384,8 @@
       "cancel": "Скасувати",
       "posted": "Документ проведено",
       "unposted": "Проведення скасовано",
-      "deleted": "Документ видалено"
+      "deleted": "Документ видалено",
+      "print": "Друк"
     },
     "fields": {
       "customer": "Покупець",
@@ -460,6 +461,42 @@
       "amount": "Сума",
       "cashAccount": "Каса",
       "empty": "Рухів немає"
+    },
+    "print": {
+      "title": "{type} № {number}",
+      "titleDated": "{type} № {number} від {date}",
+      "types": {
+        "sale": "Видаткова накладна",
+        "purchase": "Прихідна накладна",
+        "customer_return": "Накладна на повернення від покупця",
+        "supplier_return": "Накладна на повернення постачальнику",
+        "transfer": "Накладна на переміщення",
+        "write_off": "Акт списання",
+        "surplus": "Акт оприбуткування"
+      },
+      "roles": {
+        "supplier": "Постачальник",
+        "buyer": "Покупець",
+        "sender": "Відправник",
+        "recipient": "Одержувач",
+        "organization": "Організація"
+      },
+      "edrpou": "ЄДРПОУ {value}",
+      "ipn": "ІПН {value}",
+      "phone": "тел. {value}",
+      "base": "Підстава",
+      "baseValue": "{type} № {number}",
+      "count": "Всього найменувань: {count}",
+      "countWithTotal": "Всього найменувань: {count}, на суму {total} {currency}",
+      "inWords": "Сума прописом",
+      "signers": {
+        "released": "Відвантажив",
+        "received": "Отримав",
+        "handedOver": "Здав",
+        "accepted": "Прийняв",
+        "responsible": "Відповідальна особа"
+      },
+      "signerNamed": "{role}: {name}"
     }
   },
   "documentForm": {
@@ -670,6 +707,7 @@
     },
     "pick": {
       "columns": "Колонки",
+      "allColumns": "Усі колонки",
       "printSelected": "Друк вибраних ({count})",
       "selectRow": "Вибрати рядок для друку",
       "selectAll": "Вибрати всі рядки для друку"
@@ -705,12 +743,12 @@
       "balance": "Сальдо",
       "left": "Залишок",
       "warehouse": "Склад",
+      "date": "Дата",
       "number": "№",
       "counterparty": "Контрагент",
       "price": "Ціна"
     },
     "document": "{type} № {number} від {date}",
-    "documentDated": "{type} від {date}",
     "documentWith": "{type} № {number} від {date} · {counterparty}",
     "line": "{product} · {quantity} {unit} × {price}",
     "cashAccount": "{name}, {currency}",
@@ -745,10 +783,12 @@
       "group": "Групування: {name}",
       "responsible": "Відповідальний",
       "from": "Від {name}",
-      "signature": "(підпис, прізвище)",
       "generated": "Сформовано {date}"
     },
     "expandAll": "Розгорнути всі рядки",
     "collapseAll": "Згорнути всі рядки"
+  },
+  "print": {
+    "signature": "(підпис, прізвище)"
   }
 }

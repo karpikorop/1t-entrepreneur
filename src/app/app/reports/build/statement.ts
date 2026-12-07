@@ -85,6 +85,7 @@ export function createStatement<M extends Move>({
     before: [{ id: "opening", label: openingLabel, values: { [BALANCE]: opening } }],
     rows: createRunningRows(opening, moves, BALANCE, describe),
     after: [{ id: "closing", label: closingLabel, values: { [BALANCE]: closing } }],
+    /** Each balance is the balance after its row, so another order makes the balance column wrong. */
     sortable: false,
   };
 }
