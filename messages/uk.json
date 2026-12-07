@@ -368,6 +368,8 @@
   "document": {
     "title": "{type} № {number}",
     "dated": "від {date}",
+    "createdOn": "створено {date}",
+    "postedOn": "проведено {date}",
     "deletedNotice": "Документ видалено, рухів немає",
     "negativeCash": "Каса «{account}» мінусова після цього документа: {amount}.",
     "actions": {
@@ -375,9 +377,9 @@
       "post": "Провести",
       "unpost": "Скасувати проведення",
       "delete": "Видалити",
-      "createPayment": "Створити оплату",
-      "createReturn": "Створити повернення",
-      "createRefund": "Повернути кошти",
+      "createPayment": "Оплату",
+      "createReturn": "Повернення товару",
+      "createRefund": "Повернення коштів",
       "noDate": "Щоб провести документ, вкажіть у ньому дату",
       "deleteTitle": "Видалити документ?",
       "deleteText": "Документ отримає статус «Видалено», а його рухи зникнуть.",
@@ -385,7 +387,9 @@
       "posted": "Документ проведено",
       "unposted": "Проведення скасовано",
       "deleted": "Документ видалено",
-      "print": "Друк"
+      "print": "Друк",
+      "createFrom": "Створити на основі",
+      "more": "Інші дії"
     },
     "fields": {
       "customer": "Покупець",
@@ -401,8 +405,6 @@
       "base": "Основа",
       "cashAccount": "Каса",
       "comment": "Коментар",
-      "createdAt": "Створено",
-      "postedAt": "Проведено",
       "debt": "Борг"
     },
     "debtSign": {
@@ -417,11 +419,14 @@
       "unpaid": "Не оплачено",
       "weOwe": "Ми винні",
       "owedToUs": "Нам винні",
-      "cost": "Собівартість",
+      "costNote": "собівартість {amount}",
       "profit": "Прибуток",
+      "paidShare": "Оплачено {percent}%",
       "overdue": "прострочено {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
     },
     "lines": {
+      "title": "Товари",
+      "count": "{count, plural, one {# позиція} few {# позиції} many {# позицій} other {# позиції}}",
       "no": "№",
       "product": "Товар",
       "unit": "Од.",
@@ -436,11 +441,6 @@
       "movements": "Рухи"
     },
     "related": {
-      "link": "Зв'язок",
-      "document": "Документ",
-      "date": "Дата",
-      "total": "Сума",
-      "status": "Статус",
       "base": "Основа",
       "dependent": "На основі цього",
       "empty": "Пов'язаних документів немає"

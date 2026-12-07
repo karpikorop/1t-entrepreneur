@@ -1,4 +1,4 @@
-import { Stack } from "@mantine/core";
+import { Container, Stack } from "@mantine/core";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
@@ -68,15 +68,18 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 
   return (
     <>
-      <Stack className={print ? sheetClasses.screen : undefined}>
-        <BackLink back={back} />
-        <DocumentHeader view={view} back={back} today={localDate(new Date(), timeZone)} />
-        {view.lines.length > 0 && <DocumentLines lines={view.lines} />}
-        <DocumentTabs
-          related={<RelatedDocuments base={view.base} dependents={view.dependents} back={back} />}
-          movements={view.movements && <DocumentMovements movements={view.movements} back={back} />}
-        />
-      </Stack>
+      <Container size="md" px={0} className={print ? sheetClasses.screen : undefined}>
+        <Stack>
+          <BackLink back={back} />
+          <DocumentHeader view={view} back={back} today={localDate(new Date(), timeZone)} />
+          {view.lines.length > 0 && <DocumentLines lines={view.lines} />}
+          <DocumentTabs
+            relatedCount={(view.base ? 1 : 0) + view.dependents.length}
+            related={<RelatedDocuments base={view.base} dependents={view.dependents} back={back} />}
+            movements={view.movements && <DocumentMovements movements={view.movements} back={back} />}
+          />
+        </Stack>
+      </Container>
       {print && <DocumentPrintSheet view={view} print={print} />}
     </>
   );

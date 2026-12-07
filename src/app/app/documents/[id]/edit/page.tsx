@@ -14,7 +14,10 @@ import { DocumentForm } from "../../form/DocumentForm";
 export default async function EditDocumentPage({ params, searchParams }: PageProps<"/app/documents/[id]/edit">) {
   const { organizationId } = await requireOrganization();
   const [{ id }, query, timeZone] = await Promise.all([params, searchParams, requireTimeZone(organizationId)]);
-  if (!z.uuid().safeParse(id).success) notFound();
+
+  if (!z.uuid().safeParse(id).success) {
+    notFound();
+  }
 
   const { document, options } = await withOrganization(organizationId, async (tx) => ({
     document: await editDocumentValues(tx, id, timeZone),

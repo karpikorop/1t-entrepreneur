@@ -1,27 +1,47 @@
 "use client";
 
-import { Tabs } from "@mantine/core";
+import { Badge, Paper, Tabs } from "@mantine/core";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-/** `movements` is `null` for documents that are not posted: they have no movements. */
-export function DocumentTabs({ related, movements }: { related: ReactNode; movements: ReactNode | null }) {
+interface DocumentTabsProps {
+  relatedCount: number;
+  related: ReactNode;
+  /** `null` for documents that are not posted: they have no movements. */
+  movements: ReactNode | null;
+}
+
+export function DocumentTabs({ relatedCount, related, movements }: DocumentTabsProps) {
   const t = useTranslations("document.tabs");
 
   return (
-    <Tabs defaultValue="related" keepMounted={false}>
-      <Tabs.List>
-        <Tabs.Tab value="related">{t("related")}</Tabs.Tab>
-        {movements && <Tabs.Tab value="movements">{t("movements")}</Tabs.Tab>}
-      </Tabs.List>
-      <Tabs.Panel value="related" pt="md">
-        {related}
-      </Tabs.Panel>
-      {movements && (
-        <Tabs.Panel value="movements" pt="md">
-          {movements}
+    <Paper style={{ overflow: "hidden" }}>
+      <Tabs defaultValue="related" keepMounted={false}>
+        <Tabs.List px="md">
+          <Tabs.Tab
+            value="related"
+            py="md"
+            rightSection={
+              relatedCount > 0 && (
+                <Badge size="sm" variant="light" color="gray" circle>
+                  {relatedCount}
+                </Badge>
+              )
+            }
+          >
+            {t("related")}
+          </Tabs.Tab>
+          {movements && (
+            <Tabs.Tab value="movements" py="md">
+              {t("movements")}
+            </Tabs.Tab>
+          )}
+        </Tabs.List>
+        <Tabs.Panel value="related" p="sm">
+          {related}
         </Tabs.Panel>
-      )}
-    </Tabs>
+        {movements && <Tabs.Panel value="movements">{movements}</Tabs.Panel>}
+      </Tabs>
+    </Paper>
   );
 }
