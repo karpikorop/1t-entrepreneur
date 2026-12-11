@@ -6,9 +6,9 @@ import classes from "./DataTable.module.css";
 
 /**
  * Columns can be resized by dragging their border.
- * The browser remembers the widths under `storeColumnsKey`, so each table needs its own key.
+ * The browser remembers the widths under `storeColumnsKey`, so each table needs its own key. Without a key, the widths are not kept.
  */
-export function DataTable<T>({ defaultColumnProps, ...props }: DataTableProps<T> & { storeColumnsKey: string }) {
+export function DataTable<T>({ defaultColumnProps, ...props }: DataTableProps<T>) {
   const t = useTranslations("frame");
   return (
     <MantineDataTable<T>
