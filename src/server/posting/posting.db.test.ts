@@ -94,15 +94,15 @@ describe("posting with a real database", () => {
     const org = await createTestOrganization();
     const { warehouseId, productId, customerId, supplierId } = org;
 
-    const purchase = (date: Date, price: string): DocumentInput => ({
+    const buildPurchase = (date: Date, price: string): DocumentInput => ({
       type: "purchase",
       date,
       counterpartyId: supplierId,
       warehouseId,
       lines: [{ productId, quantity: "10", price }],
     });
-    const firstPurchase = purchase(getDay(2), "5");
-    const backdatedPurchase = purchase(getDay(1), "7");
+    const firstPurchase = buildPurchase(getDay(2), "5");
+    const backdatedPurchase = buildPurchase(getDay(1), "7");
 
     const { firstPurchaseId, saleId } = await org.run(async (tx) => ({
       firstPurchaseId: await createPostedDocument(tx, firstPurchase),
@@ -153,7 +153,7 @@ describe("posting with a real database", () => {
       }),
     }));
 
-    const customerReturn = (quantity: string): DocumentInput => ({
+    const buildCustomerReturn = (quantity: string): DocumentInput => ({
       type: "customer_return",
       date: getDay(3),
       counterpartyId: customerId,
@@ -161,9 +161,9 @@ describe("posting with a real database", () => {
       baseDocumentId: saleId,
       lines: [{ productId, quantity, price: "10" }],
     });
-    const returnId = await org.run((tx) => createPostedDocument(tx, customerReturn("1")));
+    const returnId = await org.run((tx) => createPostedDocument(tx, buildCustomerReturn("1")));
 
-    await expect(org.run((tx) => createPostedDocument(tx, customerReturn("4")))).rejects.toMatchObject({
+    await expect(org.run((tx) => createPostedDocument(tx, buildCustomerReturn("4")))).rejects.toMatchObject({
       code: "RETURN_EXCEEDS_BASE",
     });
 
@@ -183,7 +183,7 @@ describe("posting with a real database", () => {
       });
     });
 
-    const refund = (total: string): DocumentInput => ({
+    const buildRefund = (total: string): DocumentInput => ({
       type: "customer_refund",
       date: getDay(5),
       counterpartyId: customerId,
@@ -191,13 +191,13 @@ describe("posting with a real database", () => {
       baseDocumentId: saleId,
       total,
     });
-    await expect(org.run((tx) => createPostedDocument(tx, refund("25")))).rejects.toMatchObject({
+    await expect(org.run((tx) => createPostedDocument(tx, buildRefund("25")))).rejects.toMatchObject({
       code: "REFUND_EXCEEDS_OVERPAYMENT",
       details: { amount: "20.00" },
     });
 
     await org.run(async (tx) => {
-      await createPostedDocument(tx, refund("20"));
+      await createPostedDocument(tx, buildRefund("20"));
       await createPostedDocument(tx, {
         type: "supplier_return",
         date: getDay(6),
@@ -283,7 +283,7 @@ describe("posting with a real database", () => {
     const org = await createTestOrganization();
     const { cashAccountId, customerId, supplierId } = org;
 
-    const supplierPayment = (date: Date, total: string): DocumentInput => ({
+    const buildSupplierPayment = (date: Date, total: string): DocumentInput => ({
       type: "supplier_payment",
       date,
       counterpartyId: supplierId,
@@ -301,16 +301,20 @@ describe("posting with a real database", () => {
       }),
     );
 
-    await expect(org.run((tx) => createPostedDocument(tx, supplierPayment(getDay(3), "150")))).rejects.toMatchObject({
+    await expect(
+      org.run((tx) => createPostedDocument(tx, buildSupplierPayment(getDay(3), "150"))),
+    ).rejects.toMatchObject({
       code: "NEGATIVE_CASH",
     });
-    await expect(org.run((tx) => createPostedDocument(tx, supplierPayment(getDay(1), "50")))).rejects.toMatchObject({
+    await expect(
+      org.run((tx) => createPostedDocument(tx, buildSupplierPayment(getDay(1), "50"))),
+    ).rejects.toMatchObject({
       code: "NEGATIVE_CASH",
     });
 
     await org.run(async (tx) => {
       await updateSettings(tx, { allowNegativeCashAccounts: true });
-      await createPostedDocument(tx, supplierPayment(getDay(3), "150"));
+      await createPostedDocument(tx, buildSupplierPayment(getDay(3), "150"));
 
       expect((await readBalances(tx)).cash).toEqual({ [cashAccountId]: "-50.00" });
       await expectValidLedgers(tx);
@@ -321,7 +325,7 @@ describe("posting with a real database", () => {
     const org = await createTestOrganization();
     const { warehouseId, productId, customerId, supplierId } = org;
 
-    const sale = (hour: number): DocumentInput => ({
+    const buildSale = (hour: number): DocumentInput => ({
       type: "sale",
       date: getDay(2, hour),
       counterpartyId: customerId,
@@ -337,7 +341,7 @@ describe("posting with a real database", () => {
         warehouseId,
         lines: [{ productId, quantity: "10", price: "5" }],
       });
-      return [(await saveDocument(tx, sale(10))).id, (await saveDocument(tx, sale(11))).id];
+      return [(await saveDocument(tx, buildSale(10))).id, (await saveDocument(tx, buildSale(11))).id];
     });
 
     const results = await Promise.allSettled(draftIds.map((id) => org.run((tx) => postDocument(tx, id))));
@@ -347,7 +351,7 @@ describe("posting with a real database", () => {
     });
 
     const created = await Promise.all(
-      Array.from({ length: 5 }, (_, hour) => org.run((tx) => saveDocument(tx, sale(12 + hour)))),
+      Array.from({ length: 5 }, (_, hour) => org.run((tx) => saveDocument(tx, buildSale(12 + hour)))),
     );
     expect(new Set(created.map((document) => document.number)).size).toBe(5);
 
