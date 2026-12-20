@@ -43,7 +43,8 @@ Emails (password reset, email change) are not sent yet. Their text and links are
 | `pnpm build`                        | Production build (`output: standalone`)                               |
 | `pnpm lint` / `pnpm typecheck`      | ESLint / type check                                                   |
 | `pnpm format` / `pnpm format:check` | Format the code with Prettier / check formatting                      |
-| `pnpm test`                         | Vitest                                                                |
+| `pnpm test`                         | Unit tests (Vitest)                                                   |
+| `pnpm test:db`                      | Database tests: recreate `entrepreneur_test` and run posting checks   |
 | `pnpm db:up`                        | Start the local Postgres in Docker                                    |
 | `pnpm db:generate`                  | Create an SQL migration from changes in `src/db/schema`               |
 | `pnpm db:migrate`                   | Apply migrations to `MIGRATION_DATABASE_URL`                          |

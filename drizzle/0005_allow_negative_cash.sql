@@ -1,1 +1,0 @@
-ALTER TABLE "organization_settings" ADD COLUMN "allow_negative_cash_accounts" boolean DEFAULT false NOT NULL;
