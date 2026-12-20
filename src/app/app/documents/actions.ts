@@ -26,7 +26,9 @@ async function change(run: (tx: Tx, userId: string) => Promise<string>): Promise
     refresh();
     return { ok: true, id };
   } catch (error) {
-    if (!(error instanceof PostingError)) throw error;
+    if (!(error instanceof PostingError)) {
+      throw error;
+    }
     return { ok: false, error: await withOrganization(organizationId, (tx) => describePostingError(tx, error)) };
   }
 }
