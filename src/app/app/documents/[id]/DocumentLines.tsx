@@ -67,8 +67,12 @@ export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
       align: "right",
       card: "subtitle",
       render: (row) => row.quantity && <Amount value={row.quantity} kind="quantity" />,
-      renderCard: (row) =>
-        !isTotals(row) && `${formatQuantity(row.quantity)} ${row.unitName} × ${formatPrice(row.price)}`,
+      renderCard: (row) => {
+        if (isTotals(row)) {
+          return row.quantity && `${t("quantity")}: ${formatQuantity(row.quantity)}`;
+        }
+        return `${formatQuantity(row.quantity)} ${row.unitName} × ${formatPrice(row.price)}`;
+      },
     },
     {
       key: "price",
