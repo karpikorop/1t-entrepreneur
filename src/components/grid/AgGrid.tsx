@@ -23,6 +23,7 @@ import { isOnControl } from "./is-on-control";
 import { focusFirstControl, isNativeCellKey, isNativeHeaderKey, skipScrollbars } from "./keyboard";
 import { SelectEditor } from "./SelectEditor";
 import type { RowTone } from "./types";
+import { useDoubleClickEdit } from "./use-double-click-edit";
 
 ModuleRegistry.registerModules([
   CellStyleModule,
@@ -183,6 +184,8 @@ export default function AgGrid({
   const [widths] = useState(() => readWidths(storageKey));
   const hasEditors = columns.some((column) => column.editable);
   const containerRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<AgGridReact<GridRowRef>>(null);
+  const { rememberEditedCell, countClick } = useDoubleClickEdit();
 
   /** The page makes new column objects on every render. The grid gets new ones only when a column changes. */
   const signature = JSON.stringify(columns);
@@ -240,8 +243,13 @@ export default function AgGrid({
 
   return (
     <RenderersContext value={renderers}>
-      <div ref={containerRef} className={cn("w-full", fill && "h-full [--grid-edge:1.5rem]")}>
+      <div
+        ref={containerRef}
+        className={cn("w-full", fill && "h-full [--grid-edge:1.5rem]")}
+        onPointerDownCapture={() => rememberEditedCell(gridRef.current?.api)}
+      >
         <AgGridReact<GridRowRef>
+          ref={gridRef}
           theme={gridTheme}
           themeCssLayer="ag-grid"
           themeStyleContainer={document.body}
@@ -266,6 +274,8 @@ export default function AgGrid({
           onColumnResized={rememberWidths}
           onGridReady={() => skipScrollbars(containerRef.current)}
           readOnlyEdit
+          suppressClickEdit
+          onCellClicked={hasEditors ? countClick : undefined}
           stopEditingWhenCellsLoseFocus
           onCellEditingStopped={({ data, column, newValue }: CellEditingStoppedEvent<GridRowRef, string | null>) => {
             if (data) {
