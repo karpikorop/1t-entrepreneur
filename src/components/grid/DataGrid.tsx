@@ -28,7 +28,6 @@ const AgGrid = dynamic(() => import("./AgGrid"), { ssr: false, loading: GridSkel
 
 interface DataGridProps<T> {
   rows: T[];
-  getRowId: (row: T) => string;
   columns: GridColumn<T>[];
   rowTone?: (row: T) => RowTone | undefined;
   /** Rows that stay above and below the others when the table scrolls. */
@@ -52,9 +51,8 @@ interface DataGridProps<T> {
 }
 
 /** A table: a grid on wide screens and a list of cards on phones. */
-export function DataGrid<T>({
+export function DataGrid<T extends { id: string }>({
   rows,
-  getRowId,
   columns,
   rowTone,
   pinnedTop = [],
@@ -79,8 +77,8 @@ export function DataGrid<T>({
   useEffect(() => () => setGridVersion((version) => version + 1), []);
 
   const byId = useMemo(
-    () => new Map([...pinnedTop, ...rows, ...pinnedBottom].map((row) => [getRowId(row), row])),
-    [pinnedTop, rows, pinnedBottom, getRowId],
+    () => new Map([...pinnedTop, ...rows, ...pinnedBottom].map((row) => [row.id, row])),
+    [pinnedTop, rows, pinnedBottom],
   );
   const byKey = useMemo(() => new Map(columns.map((column) => [column.key, column])), [columns]);
 
@@ -100,7 +98,7 @@ export function DataGrid<T>({
   );
 
   const toRef = (row: T): GridRowRef => ({
-    id: getRowId(row),
+    id: row.id,
     tone: rowTone?.(row),
     values: Object.fromEntries(columns.flatMap(({ key, edit }) => (edit ? [[key, edit.value(row)]] : []))),
   });
@@ -125,7 +123,6 @@ export function DataGrid<T>({
         <div className={cn("flex flex-col gap-2 transition-opacity md:hidden print:hidden", fetching && "opacity-50")}>
           <GridCards
             rows={[...pinnedTop, ...rows, ...pinnedBottom]}
-            getRowId={getRowId}
             columns={columns}
             rowTone={rowTone}
             onCardClick={onCardClick}
@@ -193,12 +190,7 @@ export function DataGrid<T>({
       )}
 
       {printing && (
-        <GridPrintTable
-          rows={[...pinnedTop, ...rows, ...pinnedBottom]}
-          getRowId={getRowId}
-          columns={columns}
-          rowTone={rowTone}
-        />
+        <GridPrintTable rows={[...pinnedTop, ...rows, ...pinnedBottom]} columns={columns} rowTone={rowTone} />
       )}
 
       {paging && paging.total > 0 && (

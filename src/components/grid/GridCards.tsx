@@ -7,7 +7,6 @@ import type { GridColumn, RowTone } from "./types";
 
 interface GridCardsProps<T> {
   rows: T[];
-  getRowId: (row: T) => string;
   columns: GridColumn<T>[];
   rowTone?: (row: T) => RowTone | undefined;
   onCardClick?: (row: T) => void;
@@ -53,7 +52,7 @@ function CardValues<T>({ lines }: CardValuesProps<T>) {
 }
 
 /** The rows of a table as cards, for screens that are too narrow for columns. */
-export function GridCards<T>({ rows, getRowId, columns, rowTone, onCardClick }: GridCardsProps<T>) {
+export function GridCards<T extends { id: string }>({ rows, columns, rowTone, onCardClick }: GridCardsProps<T>) {
   const getColumnsInPlace = (place: GridColumn<T>["card"]) => columns.filter((column) => column.card === place);
   const titles = getColumnsInPlace("title");
   const asides = getColumnsInPlace("aside");
@@ -76,7 +75,7 @@ export function GridCards<T>({ rows, getRowId, columns, rowTone, onCardClick }: 
 
         return (
           <li
-            key={getRowId(row)}
+            key={row.id}
             onClick={
               onCardClick &&
               ((event) => {

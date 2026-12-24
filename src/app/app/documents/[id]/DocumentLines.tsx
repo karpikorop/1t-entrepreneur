@@ -23,8 +23,6 @@ const isTotals = (row: LineRow): row is TotalsRow => !("lineNo" in row);
 
 const sumValues = (values: string[]): string => sum(values).toString();
 
-const getRowId = (row: LineRow): string => row.id;
-
 export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
   const t = useTranslations("document.lines");
   const hasCost = lines.some((line) => line.cost !== null);
@@ -113,7 +111,6 @@ export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
     <Panel title={t("title")} note={t("count", { count: lines.length })}>
       <DataGrid<LineRow>
         rows={lines}
-        getRowId={getRowId}
         columns={columns}
         pinnedBottom={[totals]}
         rowTone={(row) => (isTotals(row) ? "strong" : undefined)}

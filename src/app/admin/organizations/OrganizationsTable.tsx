@@ -12,8 +12,6 @@ interface OrganizationsTableProps {
   rows: OrganizationRow[];
 }
 
-const getRowId = (row: OrganizationRow): string => row.id;
-
 export function OrganizationsTable({ rows }: OrganizationsTableProps) {
   const t = useTranslations("admin.organizations");
   const timeZone = useBrowserTimeZone();
@@ -47,14 +45,5 @@ export function OrganizationsTable({ rows }: OrganizationsTableProps) {
     },
   ];
 
-  return (
-    <DataGrid
-      fill
-      storageKey="admin-organizations"
-      rows={rows}
-      getRowId={getRowId}
-      columns={columns}
-      empty={t("empty")}
-    />
-  );
+  return <DataGrid fill storageKey="admin-organizations" rows={rows} columns={columns} empty={t("empty")} />;
 }

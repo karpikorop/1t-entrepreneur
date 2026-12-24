@@ -19,8 +19,6 @@ interface UsersTableProps {
   currentUserId: string;
 }
 
-const getRowId = (row: UserRow): string => row.id;
-
 export function UsersTable({ rows, currentUserId }: UsersTableProps) {
   const t = useTranslations("admin.users");
   const ta = useTranslations("auth");
@@ -118,7 +116,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
 
   return (
     <>
-      <DataGrid fill storageKey="admin-users" rows={rows} getRowId={getRowId} columns={columns} empty={t("empty")} />
+      <DataGrid fill storageKey="admin-users" rows={rows} columns={columns} empty={t("empty")} />
       <SetPasswordModal user={passwordUser} onClose={() => setPasswordUser(null)} />
     </>
   );

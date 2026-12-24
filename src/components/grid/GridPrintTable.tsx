@@ -3,13 +3,12 @@ import type { GridColumn, RowTone } from "./types";
 
 interface GridPrintTableProps<T> {
   rows: T[];
-  getRowId: (row: T) => string;
   columns: GridColumn<T>[];
   rowTone?: (row: T) => RowTone | undefined;
 }
 
 /** All rows of a table on paper. The grid itself draws only the rows that are in view. */
-export function GridPrintTable<T>({ rows, getRowId, columns, rowTone }: GridPrintTableProps<T>) {
+export function GridPrintTable<T extends { id: string }>({ rows, columns, rowTone }: GridPrintTableProps<T>) {
   const printed = columns.filter((column) => !column.screenOnly);
   const getAlignClass = (column: GridColumn<T>) => cn(column.align === "right" && "text-right");
 
@@ -30,7 +29,7 @@ export function GridPrintTable<T>({ rows, getRowId, columns, rowTone }: GridPrin
 
           return (
             <tr
-              key={getRowId(row)}
+              key={row.id}
               className={cn(
                 "break-inside-avoid align-top",
                 tone === "strong" && "font-semibold",

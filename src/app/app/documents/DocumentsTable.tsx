@@ -37,8 +37,6 @@ const getCounterpartyText = (row: DocumentListRow): string | null =>
 const getWarehouseText = (row: DocumentListRow): string | null =>
   row.type === "transfer" ? `${row.warehouseName} → ${row.targetWarehouseName}` : row.warehouseName;
 
-const getRowId = (row: DocumentListRow): string => row.id;
-
 const renderText = (text: string | null) => text && <TruncatedText text={text} />;
 
 export function DocumentsTable({
@@ -132,7 +130,6 @@ export function DocumentsTable({
       fill
       storageKey={`documents-${section.key}`}
       rows={rows}
-      getRowId={getRowId}
       columns={columns}
       rowTone={(row) => (row.status === "posted" ? undefined : row.status)}
       fetching={fetching}

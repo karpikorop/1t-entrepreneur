@@ -409,7 +409,6 @@ export function CatalogTable<T extends { id: string }>({
         fill
         storageKey={columnsKey}
         rows={rows}
-        getRowId={(row) => row.id}
         columns={gridColumns}
         empty={t("empty")}
         fetching={fetching || pending}

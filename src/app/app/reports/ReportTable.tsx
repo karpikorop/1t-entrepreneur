@@ -53,8 +53,6 @@ const SELECTION_KEY = "selection";
 /** The last column has more space at the edge of the table. */
 const LAST_COLUMN_SPACE = 10;
 
-const getLineId = (line: TableLine): string => line.id;
-
 const toFixedLine = (row: ReportRow): TableLine => ({ id: `fixed-${row.id}`, kind: "fixed", row });
 
 /** The next sort after a click on a column: ascending, then descending, then none. */
@@ -260,7 +258,6 @@ export function ReportTable({
         className={fill ? undefined : "md:overflow-hidden md:rounded-xl md:border"}
         storageKey={storageKey}
         rows={lines}
-        getRowId={getLineId}
         columns={columns}
         pinnedTop={data.before.map(toFixedLine)}
         pinnedBottom={pinnedBottom}

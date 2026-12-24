@@ -23,8 +23,6 @@ type MovementRow<Key extends Register> = DocumentMovementRows[Key][number];
 
 const registers: Register[] = ["stock", "batches", "debts", "cash"];
 
-const getRowId = (row: { id: string }): string => row.id;
-
 const renderName = (name: string) => <TruncatedText text={name} />;
 
 /** What the document wrote to each ledger. Only one ledger is shown at a time; ledgers without movements are not offered. */
@@ -157,10 +155,10 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
       </div>
 
       <div className="md:border-t">
-        {active === "stock" && <DataGrid rows={movements.stock} getRowId={getRowId} columns={stockColumns} />}
-        {active === "batches" && <DataGrid rows={movements.batches} getRowId={getRowId} columns={batchColumns} />}
-        {active === "debts" && <DataGrid rows={movements.debts} getRowId={getRowId} columns={debtColumns} />}
-        {active === "cash" && <DataGrid rows={movements.cash} getRowId={getRowId} columns={cashColumns} />}
+        {active === "stock" && <DataGrid rows={movements.stock} columns={stockColumns} />}
+        {active === "batches" && <DataGrid rows={movements.batches} columns={batchColumns} />}
+        {active === "debts" && <DataGrid rows={movements.debts} columns={debtColumns} />}
+        {active === "cash" && <DataGrid rows={movements.cash} columns={cashColumns} />}
       </div>
     </div>
   );
