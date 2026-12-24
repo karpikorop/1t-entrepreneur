@@ -7,7 +7,7 @@ import { Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { FormLine, LineValue } from "@/lib/document-form";
-import { lineAmount, sum, toDecimal } from "@/lib/money";
+import { lineAmount, sum, toDecimal, toPrice, toQuantity } from "@/lib/money";
 import { isDecimal, toDecimalText } from "@/lib/numbers";
 import { cn } from "@/lib/utils";
 import type { ProductOption } from "@/server/document-form";
@@ -29,12 +29,12 @@ export function withEmptyLine(lines: FormLine[]): FormLine[] {
   return lines.at(-1)?.productId === null ? lines : [...lines, createEmptyLine()];
 }
 
-/** Amount of a line, or `null` while its quantity or price is not a number. */
+/** Amount of a line as the server saves it, or `null` while its quantity or price is not a number. */
 function calculateAmount(line: FormLine): string | null {
   if (!isDecimal(line.quantity) || !isDecimal(line.price)) {
     return null;
   }
-  return lineAmount(line.quantity, line.price).toString();
+  return lineAmount(toQuantity(line.quantity), toPrice(line.price)).toString();
 }
 
 type NumberField = "quantity" | "price";
