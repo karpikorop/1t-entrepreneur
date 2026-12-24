@@ -130,7 +130,7 @@ export function DateTimeField({ value, onChange, placeholder, ...field }: DateTi
               mode="single"
               selected={date ? toCalendarDay(date) : undefined}
               defaultMonth={date ? toCalendarDay(date) : undefined}
-              onDayClick={(day) => onChange(`${fromCalendarDay(day)} ${time}`)}
+              onSelect={(_, day) => onChange(`${fromCalendarDay(day)} ${time}`)}
             />
             <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
               <span className="text-sm text-muted-foreground">{t("time")}</span>

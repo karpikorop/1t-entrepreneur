@@ -70,7 +70,7 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
           numberOfMonths={isDesktop ? 2 : 1}
           defaultMonth={value ? toCalendarDay(value.from) : undefined}
           selected={shown ? { from: toCalendarDay(shown.from), to: toCalendarDay(shown.to) } : undefined}
-          onDayClick={(day) => pick(fromCalendarDay(day))}
+          onSelect={(_, day) => pick(fromCalendarDay(day))}
         />
       </PopoverContent>
     </Popover>
