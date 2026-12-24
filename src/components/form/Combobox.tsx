@@ -4,7 +4,7 @@ import { Check, ChevronsUpDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Command, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { controlClass } from "@/components/ui/input";
+import { inputClass } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { type ControlProps, Field, type FieldProps } from "./Field";
@@ -84,8 +84,8 @@ export function Combobox({
             disabled={disabled}
             {...control}
             className={cn(
-              controlClass,
-              "flex h-10 items-center gap-1.5 pr-9 pl-3 text-left md:h-9",
+              inputClass,
+              "flex items-center gap-1.5 pr-9 text-left",
               open && "border-ring ring-[3px] ring-ring/25",
             )}
           >

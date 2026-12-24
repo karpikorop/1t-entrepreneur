@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Hint } from "@/components/Hint";
 import { isFormDocumentType, paymentTypeOf, refundTypeOf, returnTypeOf } from "@/lib/document-form";
 import { getDocumentPrintForm } from "@/lib/document-print";
 import { editDocumentHref, newDocumentHref } from "@/lib/document-sections";
@@ -145,13 +145,13 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
             </DropdownMenu>
           )}
           {!posted && (
-            <Tooltip label={t("noDate")} disabled={document.date !== null}>
+            <Hint label={t("noDate")} disabled={document.date !== null}>
               <span>
                 <Button loading={running === "post"} disabled={disabled || !document.date} onClick={() => run("post")}>
                   {t("post")}
                 </Button>
               </span>
-            </Tooltip>
+            </Hint>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -170,7 +170,7 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
                   {t("unpost")}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem destructive onSelect={confirmDelete}>
+              <DropdownMenuItem variant="destructive" onSelect={confirmDelete}>
                 <Trash2 />
                 {t("delete")}
               </DropdownMenuItem>

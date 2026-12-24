@@ -45,7 +45,7 @@ export function MembersTable({ members }: { members: MemberRow[] }) {
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 font-medium">
                 <span className="truncate">{member.name}</span>
-                <Badge tone={member.isOwner ? "blue" : "gray"}>
+                <Badge variant={member.isOwner ? "blue" : "gray"}>
                   {t(member.isOwner ? "roles.owner" : "roles.user")}
                 </Badge>
               </p>

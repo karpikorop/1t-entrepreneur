@@ -34,7 +34,8 @@
     "search": "Пошук",
     "chosen": "Вибрано: {count}",
     "account": "Акаунт",
-    "time": "Час"
+    "time": "Час",
+    "loading": "Завантаження"
   },
   "auth": {
     "email": "Email",

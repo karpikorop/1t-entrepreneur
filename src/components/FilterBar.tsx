@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, use, useState } from "react";
 import { Combobox, type ComboboxProps, SelectField } from "@/components/form/Combobox";
 import { Button } from "@/components/ui/button";
-import { FormDialog } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/FormDialog";
 import { cn } from "@/lib/utils";
 
 /** `true` when the filters stand one below another in the window that a phone shows. */
@@ -29,7 +29,7 @@ export function FilterBar({ search, children, extra, quick, activeCount }: Filte
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5 print:hidden">
       <div className="flex flex-wrap items-center gap-2">
         {search && <div className="min-w-0 flex-1 md:w-72 md:flex-none">{search}</div>}
         <div className="hidden flex-wrap items-center gap-2 md:contents">{children}</div>

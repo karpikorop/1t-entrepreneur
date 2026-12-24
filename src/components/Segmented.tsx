@@ -1,7 +1,7 @@
 "use client";
 
-import { ToggleGroup } from "radix-ui";
 import type { ReactNode } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 interface SegmentedProps<Value extends string> {
@@ -17,7 +17,7 @@ interface SegmentedProps<Value extends string> {
 }
 
 /** A row of buttons where exactly one is chosen. */
-function Segmented<Value extends string>({
+export function Segmented<Value extends string>({
   value,
   onChange,
   options,
@@ -28,10 +28,12 @@ function Segmented<Value extends string>({
   className,
 }: SegmentedProps<Value>) {
   return (
-    <ToggleGroup.Root
+    <ToggleGroup
       type="single"
       id={id}
       aria-label={label}
+      size={size}
+      spacing={0.5}
       value={value}
       onValueChange={(next) => {
         const option = options.find((item) => item.value === next);
@@ -40,27 +42,21 @@ function Segmented<Value extends string>({
         }
       }}
       className={cn(
-        "scrollbar-none inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-secondary p-0.5",
+        "scrollbar-none max-w-full overflow-x-auto rounded-lg bg-secondary p-0.5",
         size === "sm" ? "h-9 md:h-8" : "h-10 md:h-9",
-        fullWidth && "flex w-full",
+        fullWidth && "w-full",
         className,
       )}
     >
       {options.map((option) => (
-        <ToggleGroup.Item
+        <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className={cn(
-            "flex h-full shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-white/12",
-            size === "sm" && "px-2.5 text-[0.8125rem]",
-            fullWidth && "flex-1",
-          )}
+          className={cn("h-full min-w-auto", size === "sm" && "px-2.5", fullWidth && "flex-1")}
         >
           {option.label}
-        </ToggleGroup.Item>
+        </ToggleGroupItem>
       ))}
-    </ToggleGroup.Root>
+    </ToggleGroup>
   );
 }
-
-export { Segmented };

@@ -7,7 +7,7 @@ import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
-import { Segmented } from "@/components/ui/segmented";
+import { Segmented } from "@/components/Segmented";
 import { formatDate } from "@/lib/dates";
 import { documentHref } from "@/lib/document-sections";
 import type { DocumentMovementRows, DocumentRef } from "@/server/document-view";

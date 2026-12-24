@@ -6,8 +6,8 @@ import { use } from "react";
 import { StackedFiltersContext } from "@/components/FilterBar";
 import { Field } from "@/components/form/Field";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
-import { controlClass } from "@/components/ui/input";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { inputClass } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DocumentType } from "@/db/schema";
 import { typeGroup, typeGroups } from "@/lib/document-sections";
@@ -36,11 +36,7 @@ export function TypesFilter({ types, value, onChange }: TypesFilterProps) {
         <button
           type="button"
           id={id}
-          className={cn(
-            controlClass,
-            "flex h-10 items-center gap-1.5 pr-2.5 pl-3 text-left md:h-9",
-            !stacked && "w-auto max-w-72",
-          )}
+          className={cn(inputClass, "flex items-center gap-1.5 pr-2.5 text-left", !stacked && "w-auto max-w-72")}
         >
           {!stacked && <span className="text-muted-foreground">{t("types")}</span>}
           <span className="min-w-0 flex-1 truncate">

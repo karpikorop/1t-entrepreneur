@@ -12,7 +12,7 @@ export function GridFooter({ page, pageSize, total, text, onChange }: GridPaging
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
 
   return (
-    <div className="flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground tabular-nums">
+    <div className="flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
       <span>{text({ from, to: Math.min(page * pageSize, total), total })}</span>
       {pages > 1 && (
         <div className="flex items-center gap-1">

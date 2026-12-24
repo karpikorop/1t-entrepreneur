@@ -5,20 +5,27 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, startTransition, useOptimistic, useState } from "react";
 import { toast } from "sonner";
 import { Amount } from "@/components/Amount";
-import { SelectField } from "@/components/form/Combobox";
+import { FormDialog } from "@/components/FormDialog";
 import { ColumnHeader } from "@/components/grid/ColumnHeader";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
-import { Badge, type Tone } from "@/components/ui/badge";
+import { TruncatedText } from "@/components/TruncatedText";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FormDialog } from "@/components/ui/dialog";
-import { Segmented } from "@/components/ui/segmented";
-import { Tooltip } from "@/components/ui/tooltip";
 import { toDecimal } from "@/lib/money";
 import { isDecimal, toDecimalText } from "@/lib/numbers";
-import { type ColumnKind, filterParam, SORT_PARAM, sortValue, type TableState } from "@/lib/table-params";
+import {
+  type ColumnKind,
+  filterParam,
+  SORT_PARAM,
+  sortValue,
+  type TableSort,
+  type TableState,
+} from "@/lib/table-params";
 import { useListNavigation } from "@/lib/use-list-navigation";
 import { ColumnFilter } from "./ColumnFilter";
+import { FailedValue } from "./FailedValue";
+import { PhoneFilters } from "./PhoneFilters";
 import { type RowAction, RowActions } from "./RowActions";
 
 export interface CatalogColumn<T> {
@@ -33,7 +40,7 @@ export interface CatalogColumn<T> {
    * The choices of a `select` column. A choice with a color shows as a badge in a read-only cell.
    * A hidden choice only names the value that a record has: the form does not offer it for a new choice.
    */
-  options?: { value: string; label: string; color?: Tone; hidden?: boolean }[];
+  options?: { value: string; label: string; color?: BadgeVariant; hidden?: boolean }[];
   /** How a `number` column shows its value. Without it the number shows as it is. */
   format?: "money" | "price" | "quantity";
   width?: number;
@@ -96,6 +103,14 @@ type Drafts = Record<string, string>;
 
 const noDrafts: Drafts = {};
 
+/** A typed value that is not saved. The cell keeps it, so the user can correct it. */
+interface FailedEdit {
+  text: string;
+  error: string;
+  /** The value of the record at that moment. After another change of the record the typed value is old. */
+  saved: string | null;
+}
+
 /**
  * A catalog list with cells that are edited in place, row buttons, and sorting and filters in the URL.
  * The table only reports what the user chose: the page loads the rows for that choice.
@@ -126,9 +141,11 @@ export function CatalogTable<T extends { id: string }>({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [drafts, addDraft] = useOptimistic(noDrafts, (current: Drafts, added: Drafts) => ({ ...current, ...added }));
 
-  const draftKey = (row: T, accessor: string) => `${row.id}:${accessor}`;
+  const [failedEdits, setFailedEdits] = useState<Record<string, FailedEdit | undefined>>({});
+
+  const cellKey = (row: T, accessor: string) => `${row.id}:${accessor}`;
   const getValue = (row: T, column: CatalogColumn<T>): string | null =>
-    drafts[draftKey(row, column.accessor)] ?? column.value(row);
+    drafts[cellKey(row, column.accessor)] ?? column.value(row);
 
   const isEditable = (column: CatalogColumn<T>): boolean =>
     onCellSave !== undefined && column.editable !== false && column.kind !== "date" && column.kind !== "boolean";
@@ -140,34 +157,58 @@ export function CatalogTable<T extends { id: string }>({
     return column.kind === "number" && !isDecimal(toDecimalText(text)) ? tv("invalidNumber") : null;
   };
 
-  const saveCell = (row: T, accessor: string, text: string) => {
+  const getFailedEdit = (row: T, column: CatalogColumn<T>): FailedEdit | undefined => {
+    const failed = failedEdits[cellKey(row, column.accessor)];
+    return failed?.saved === column.value(row) ? failed : undefined;
+  };
+
+  const setFailedEdit = (key: string, failed: FailedEdit | undefined) =>
+    setFailedEdits((current) => ({ ...current, [key]: failed }));
+
+  const saveCell = (row: T, accessor: string, text: string | null) => {
     const column = columns.find((item) => item.accessor === accessor);
-    if (!column || !onCellSave || validate(column, text)) {
+    if (!column || !onCellSave) {
       return;
     }
 
-    const current = column.value(row) ?? "";
+    const key = cellKey(row, accessor);
+    const saved = column.value(row);
+    const error = text === null ? null : validate(column, text);
+
+    if (text === null || error) {
+      setFailedEdit(key, text !== null && error ? { text, error, saved } : undefined);
+      return;
+    }
+
     const value = column.kind === "number" ? toDecimalText(text) : text.trim();
-    const isSame = column.kind === "number" && value && current ? toDecimal(current).eq(value) : value === current;
+    const isSame = column.kind === "number" && value && saved ? toDecimal(saved).eq(value) : value === (saved ?? "");
+    setFailedEdit(key, undefined);
     if (isSame) {
       return;
     }
 
     startTransition(async () => {
-      addDraft({ [draftKey(row, accessor)]: value });
+      addDraft({ [key]: value });
 
-      const saved = await onCellSave(row, accessor, value).catch(() => false);
-      if (!saved) {
+      const isSaved = await onCellSave(row, accessor, value).catch(() => false);
+      if (!isSaved) {
+        setFailedEdit(key, { text, error: t("saveFailed"), saved });
         toast.error(t("saveFailed"));
       }
     });
   };
 
   const renderValue = (row: T, column: CatalogColumn<T>): ReactNode => {
+    const failed = getFailedEdit(row, column);
+    if (failed) {
+      const option = column.options?.find((item) => item.value === failed.text);
+      return <FailedValue text={option?.label ?? failed.text} error={failed.error} />;
+    }
+
     const value = getValue(row, column);
 
     if (column.kind === "boolean") {
-      return <Badge tone={value === "true" ? "green" : "gray"}>{t(value === "true" ? "yes" : "no")}</Badge>;
+      return <Badge variant={value === "true" ? "green" : "gray"}>{t(value === "true" ? "yes" : "no")}</Badge>;
     }
 
     if (column.kind === "number") {
@@ -183,7 +224,7 @@ export function CatalogTable<T extends { id: string }>({
 
     const option = column.kind === "select" ? column.options?.find((item) => item.value === value) : undefined;
     if (option?.color) {
-      return <Badge tone={option.color}>{option.label}</Badge>;
+      return <Badge variant={option.color}>{option.label}</Badge>;
     }
 
     const text = column.kind === "select" ? option?.label : value;
@@ -191,12 +232,8 @@ export function CatalogTable<T extends { id: string }>({
       return null;
     }
 
-    const tooltip = isEditable(column) ? null : (column.tooltip?.(row) ?? column.readOnlyHint);
-    return (
-      <Tooltip label={tooltip} disabled={!tooltip}>
-        <span className="block truncate">{text}</span>
-      </Tooltip>
-    );
+    const hint = isEditable(column) ? null : (column.tooltip?.(row) ?? column.readOnlyHint);
+    return <TruncatedText text={text} hint={hint} />;
   };
 
   const yesNo = [
@@ -204,35 +241,46 @@ export function CatalogTable<T extends { id: string }>({
     { value: "false", label: t("no") },
   ];
 
-  const applyFilter = (column: CatalogColumn<T>, value: string | null) =>
-    setParams({ [filterParam(column.accessor)]: value });
-  const applySort = (accessor: string, desc: boolean) => setParams({ [SORT_PARAM]: sortValue({ accessor, desc }) });
+  const applyFilters = (filters: Record<string, string | null>) =>
+    setParams(Object.fromEntries(Object.entries(filters).map(([accessor, value]) => [filterParam(accessor), value])));
+  const applySort = (sort: TableSort) => setParams({ [SORT_PARAM]: sortValue(sort) });
 
   const isFilterable = (column: CatalogColumn<T>): boolean => column.filterable !== false && column.kind !== "date";
   const isSortable = (column: CatalogColumn<T>): boolean => column.sortable !== false;
 
-  const filterForm = (column: CatalogColumn<T>, onDone: () => void) => (
-    <ColumnFilter
-      kind={column.kind}
-      value={state.filters[column.accessor]}
-      options={column.kind === "boolean" ? yesNo : column.options}
-      onApply={(value) => {
-        applyFilter(column, value);
-        onDone();
-      }}
-    />
-  );
+  const getSort = (column: CatalogColumn<T>): "asc" | "desc" | null => {
+    if (state.sort?.accessor !== column.accessor) {
+      return null;
+    }
+    return state.sort.desc ? "desc" : "asc";
+  };
+  const getFilterOptions = (column: CatalogColumn<T>) => (column.kind === "boolean" ? yesNo : column.options);
 
   const header = (column: CatalogColumn<T>) => {
-    const isSorted = state.sort?.accessor === column.accessor;
+    const { accessor } = column;
+    const sort = getSort(column);
 
     return (
       <ColumnHeader
         title={column.title}
-        sort={isSorted ? (state.sort?.desc ? "desc" : "asc") : null}
-        onSort={isSortable(column) ? () => applySort(column.accessor, isSorted && !state.sort?.desc) : undefined}
-        isFiltered={column.accessor in state.filters}
-        filter={isFilterable(column) ? (close) => filterForm(column, close) : undefined}
+        sort={sort}
+        onSort={isSortable(column) ? () => applySort({ accessor, desc: sort === "asc" }) : undefined}
+        isFiltered={accessor in state.filters}
+        filter={
+          isFilterable(column)
+            ? (close) => (
+                <ColumnFilter
+                  kind={column.kind}
+                  value={state.filters[accessor]}
+                  options={getFilterOptions(column)}
+                  onApply={(value) => {
+                    applyFilters({ [accessor]: value });
+                    close();
+                  }}
+                />
+              )
+            : undefined
+        }
       />
     );
   };
@@ -263,6 +311,7 @@ export function CatalogTable<T extends { id: string }>({
     key: column.accessor,
     title: column.title,
     header: header(column),
+    sort: getSort(column),
     width: index === 0 ? 300 : column.width,
     minWidth: column === widest ? column.width : undefined,
     align: column.kind === "number" ? "right" : "left",
@@ -272,11 +321,15 @@ export function CatalogTable<T extends { id: string }>({
     edit: isEditable(column)
       ? {
           value: (row) => {
+            const failed = getFailedEdit(row, column);
+            if (failed) {
+              return failed.text;
+            }
+
             const value = getValue(row, column);
             return value && column.kind === "number" ? toDecimal(value).toString() : (value ?? "");
           },
           options: column.kind === "select" ? column.options : undefined,
-          validate: (text) => validate(column, text),
         }
       : undefined,
     render: (row) =>
@@ -299,6 +352,7 @@ export function CatalogTable<T extends { id: string }>({
       align: "center",
       pinned: "right",
       resizable: false,
+      screenOnly: true,
       card: "aside",
       header: <span className="sr-only">{t("actions.title")}</span>,
       render: (row) => <RowActions actions={getActions(row)} />,
@@ -306,14 +360,14 @@ export function CatalogTable<T extends { id: string }>({
   }
 
   const filtered = Object.keys(state.filters);
-  const resetFilters = () => setParams(Object.fromEntries(filtered.map((accessor) => [filterParam(accessor), null])));
+  const resetFilters = () => applyFilters(Object.fromEntries(filtered.map((accessor) => [accessor, null])));
 
   /** The saved widths belong to one set of columns: a changed set starts with fresh widths. */
   const columnsKey = `${storeColumnsKey}:${columns.map((column) => column.accessor).join(",")}`;
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 md:gap-4">
+      <div className="flex flex-wrap items-center gap-2 md:gap-4 print:hidden">
         <div className="min-w-0 flex-1 md:w-72 md:flex-none">{search}</div>
         {options && <div className="hidden md:block">{options}</div>}
 
@@ -354,58 +408,15 @@ export function CatalogTable<T extends { id: string }>({
       />
 
       <FormDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} title={tf("filters")}>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <SelectField
-              label={t("sort")}
-              options={columns.filter(isSortable).map((column) => ({ value: column.accessor, label: column.title }))}
-              value={state.sort?.accessor ?? null}
-              onChange={(accessor) => accessor && applySort(accessor, false)}
-            />
-            <Segmented
-              fullWidth
-              label={t("sort")}
-              value={state.sort?.desc ? "desc" : "asc"}
-              onChange={(direction) => state.sort && applySort(state.sort.accessor, direction === "desc")}
-              options={[
-                { value: "asc", label: t("sortAscending") },
-                { value: "desc", label: t("sortDescending") },
-              ]}
-            />
-          </div>
-
-          {options}
-
-          <div>
-            <p className="pb-1 text-[0.8125rem] font-medium text-foreground/80">{t("filter.columns")}</p>
-            <div className="divide-y rounded-xl border">
-              {columns.filter(isFilterable).map((column) => (
-                <details key={column.accessor} className="group px-3.5">
-                  <summary className="flex h-11 cursor-pointer list-none items-center justify-between text-sm font-medium">
-                    {column.title}
-                    <ListFilter
-                      className={
-                        column.accessor in state.filters ? "size-4 text-brand" : "size-4 text-muted-foreground/60"
-                      }
-                    />
-                  </summary>
-                  <div className="pb-3.5">{filterForm(column, () => setFiltersOpen(false))}</div>
-                </details>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex gap-2 *:flex-1">
-            {filtered.length > 0 && (
-              <Button variant="outline" size="lg" onClick={resetFilters}>
-                {t("filter.resetAll")}
-              </Button>
-            )}
-            <Button size="lg" onClick={() => setFiltersOpen(false)}>
-              {tf("showResults")}
-            </Button>
-          </div>
-        </div>
+        <PhoneFilters
+          state={state}
+          sortable={columns.filter(isSortable)}
+          filterable={columns.filter(isFilterable).map((column) => ({ ...column, options: getFilterOptions(column) }))}
+          options={options}
+          onSort={applySort}
+          onFilter={applyFilters}
+          onClose={() => setFiltersOpen(false)}
+        />
       </FormDialog>
     </>
   );

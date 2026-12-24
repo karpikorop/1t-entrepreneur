@@ -9,6 +9,8 @@ export interface GridColumn<T> {
   render: (row: T) => ReactNode;
   /** The content of the header cell. Without it the header shows the title. */
   header?: ReactNode;
+  /** The order of the rows by this column. The page sorts the rows, the grid only tells it to screen readers. */
+  sort?: "asc" | "desc" | null;
   align?: "left" | "center" | "right";
   width?: number;
   minWidth?: number;
@@ -17,6 +19,8 @@ export interface GridColumn<T> {
   /** The column stays in place when the table scrolls sideways. */
   pinned?: "left" | "right";
   resizable?: boolean;
+  /** The column has only buttons, so it is not printed. */
+  screenOnly?: boolean;
   edit?: GridEdit<T>;
   /**
    * The place of the value in the card of a row on a phone. The title is the first line, "aside" is on its right,
@@ -33,8 +37,6 @@ export interface GridEdit<T> {
   value: (row: T) => string;
   /** With options the editor is a list, without them it is a text field. */
   options?: { value: string; label: string }[];
-  /** Returns the text of an error, or `null` when the typed text can be saved. */
-  validate?: (text: string) => string | null;
 }
 
 export interface GridPaging {

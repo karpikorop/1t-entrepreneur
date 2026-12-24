@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormTextField } from "@/components/form/FormFields";
 import { TextLink } from "@/components/TextLink";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
@@ -33,7 +33,7 @@ export function ForgotPasswordForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       {sent ? (
-        <Alert tone="green">{t("linkSent")}</Alert>
+        <Notice tone="green">{t("linkSent")}</Notice>
       ) : (
         <>
           <p className="text-sm text-pretty text-muted-foreground">{t("forgotPasswordHint")}</p>

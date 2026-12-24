@@ -67,11 +67,10 @@ export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: Othe
 
   return (
     <CatalogSection
-      key={tab}
       title={t("title")}
       tabs={
         <Tabs value={tab} onValueChange={(next) => router.push(`${pathname}?${TAB_PARAM}=${next}`)}>
-          <TabsList className="max-md:-mx-4 max-md:px-4">
+          <TabsList variant="line" className="max-md:-mx-4 max-md:px-4">
             {otherCatalogs.map((item) => (
               <TabsTrigger key={item} value={item}>
                 {t(`tabs.${item}`)}

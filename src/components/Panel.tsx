@@ -15,7 +15,7 @@ export function Panel({ title, note, className, children }: PanelProps) {
       {title && (
         <header className="flex items-baseline gap-2.5 pb-3 md:border-b md:px-5 md:py-3.5">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-          {note && <span className="text-sm text-muted-foreground tabular-nums">{note}</span>}
+          {note && <span className="text-sm text-muted-foreground">{note}</span>}
         </header>
       )}
       {children}

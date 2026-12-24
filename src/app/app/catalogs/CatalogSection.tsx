@@ -10,7 +10,7 @@ import { useConfirm } from "@/components/ConfirmProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import type { TableState } from "@/lib/table-params";
 import { useListNavigation } from "@/lib/use-list-navigation";
 import type { CatalogKey, CatalogRecord } from "@/server/catalogs";
@@ -56,7 +56,7 @@ export function CatalogSection({
   showArchived,
 }: CatalogSectionProps) {
   const t = useTranslations("catalogs");
-  const [form, setForm] = useState<{ record?: CatalogRecord } | null>(null);
+  const [form, setForm] = useState<{ catalog: CatalogKey; record?: CatalogRecord } | null>(null);
   const { pending, setParams } = useListNavigation();
   const confirm = useConfirm();
 
@@ -109,7 +109,7 @@ export function CatalogSection({
   return (
     <div className="page-fill">
       <PageHeader title={title} note={total}>
-        <Button onClick={() => setForm({})}>
+        <Button onClick={() => setForm({ catalog })}>
           <Plus />
           {t("create")}
         </Button>
@@ -118,6 +118,7 @@ export function CatalogSection({
       {tabs}
 
       <CatalogTable
+        key={catalog}
         storeColumnsKey={`catalog-${catalog}`}
         rows={rows}
         total={total}
@@ -144,12 +145,12 @@ export function CatalogSection({
         }
         fetching={pending}
         isArchived={(row) => row.archived}
-        onEdit={(record) => setForm({ record })}
+        onEdit={(record) => setForm({ catalog, record })}
         onDelete={confirmDelete}
         onRestore={(row) => run(archiveCatalogAction(catalog, row.id, false), t("restored"))}
       />
 
-      {form && (
+      {form?.catalog === catalog && (
         <CatalogFormModal
           title={t(form.record ? "editTitle" : "newTitle")}
           fields={formFields}

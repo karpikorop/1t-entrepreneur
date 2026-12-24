@@ -6,7 +6,7 @@ import { FilterBar, FilterSelect, StackedFiltersContext } from "@/components/Fil
 import { DateField, DateInput } from "@/components/form/DateField";
 import { PeriodPicker, QuickPeriods } from "@/components/PeriodFilter";
 import { SearchInput } from "@/components/SearchInput";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import {
   reportConfigs,
   type ReportControl,

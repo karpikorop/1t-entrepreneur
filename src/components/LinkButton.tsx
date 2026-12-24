@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Button, type ButtonProps } from "@/components/ui/button";
+import type { ComponentProps, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
-interface LinkButtonProps extends Pick<ButtonProps, "variant" | "size" | "className" | "aria-label"> {
+interface LinkButtonProps extends Pick<ComponentProps<typeof Button>, "variant" | "size" | "className" | "aria-label"> {
   href: string;
   children: ReactNode;
 }

@@ -4,7 +4,7 @@ import { VenetianMask } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Hint } from "@/components/Hint";
 import { authClient } from "@/lib/auth-client";
 
 interface ImpersonationButtonProps {
@@ -23,10 +23,10 @@ export function ImpersonationButton({ userName }: ImpersonationButtonProps) {
   };
 
   return (
-    <Tooltip label={label} side="right">
+    <Hint label={label} side="right">
       <Button variant="warning" size="icon-sm" onClick={stop} aria-label={label}>
         <VenetianMask />
       </Button>
-    </Tooltip>
+    </Hint>
   );
 }

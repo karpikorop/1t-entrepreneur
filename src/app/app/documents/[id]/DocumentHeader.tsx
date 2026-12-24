@@ -8,7 +8,7 @@ import { DocumentTypeIcon } from "@/components/DocumentTypeIcon";
 import { Panel } from "@/components/Panel";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { Badge } from "@/components/ui/badge";
 import type { DocumentType } from "@/db/schema";
 import { daysBetween, formatCalendarDate, formatDateTime } from "@/lib/dates";
@@ -140,7 +140,7 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
           </div>
         }
         meta={
-          <p className="flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted-foreground tabular-nums">
+          <p className="flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted-foreground">
             {meta.map((item, index) => (
               <span key={item} className="whitespace-nowrap">
                 {index > 0 && "· "}
@@ -151,12 +151,12 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
         }
       />
 
-      {document.status === "deleted" && <Alert tone="amber">{t("deletedNotice")}</Alert>}
+      {document.status === "deleted" && <Notice tone="amber">{t("deletedNotice")}</Notice>}
 
       {view.negativeCash && (
-        <Alert tone="amber">
+        <Notice tone="amber">
           {t("negativeCash", { account: document.cashAccountName ?? "", amount: formatMoney(view.negativeCash) })}
-        </Alert>
+        </Notice>
       )}
 
       <Panel className="rounded-xl border">
@@ -191,7 +191,7 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
                 )}
                 <Stat
                   label={t("summary.unpaid")}
-                  note={overdueDays > 0 && <Badge tone="red">{t("summary.overdue", { days: overdueDays })}</Badge>}
+                  note={overdueDays > 0 && <Badge variant="red">{t("summary.overdue", { days: overdueDays })}</Badge>}
                 >
                   <Amount
                     value={payment.unpaid}

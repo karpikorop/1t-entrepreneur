@@ -9,8 +9,8 @@ import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
+import { TruncatedText } from "@/components/TruncatedText";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
 import { formatDateTime } from "@/lib/dates";
 import { type DocumentSection, documentHref } from "@/lib/document-sections";
 import { PAGE_SIZE } from "@/lib/list-params";
@@ -39,7 +39,7 @@ const getWarehouseText = (row: DocumentListRow): string | null =>
 
 const getRowId = (row: DocumentListRow): string => row.id;
 
-const renderText = (text: string | null) => text && <span className="block truncate">{text}</span>;
+const renderText = (text: string | null) => text && <TruncatedText text={text} />;
 
 export function DocumentsTable({
   section,
@@ -63,9 +63,7 @@ export function DocumentsTable({
       title: t("columns.date"),
       width: 172,
       card: "subtitle",
-      render: (row) => (
-        <span className="tabular-nums">{row.date ? formatDateTime(row.date, timeZone) : td("noDate")}</span>
-      ),
+      render: (row) => (row.date ? formatDateTime(row.date, timeZone) : td("noDate")),
     },
     {
       key: "number",
@@ -125,11 +123,7 @@ export function DocumentsTable({
       title: t("columns.comment"),
       width: 200,
       render: (row) =>
-        row.comment && (
-          <Tooltip label={row.comment}>
-            <span className="block truncate text-muted-foreground">{row.comment}</span>
-          </Tooltip>
-        ),
+        row.comment && <TruncatedText text={row.comment} hint={row.comment} className="text-muted-foreground" />,
     },
   );
 

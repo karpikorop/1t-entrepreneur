@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormPasswordField, FormTextField } from "@/components/form/FormFields";
 import { TextLink } from "@/components/TextLink";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
@@ -41,7 +41,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      {error && <Alert tone="red">{error}</Alert>}
+      {error && <Notice tone="red">{error}</Notice>}
       <FormTextField
         control={control}
         name="email"

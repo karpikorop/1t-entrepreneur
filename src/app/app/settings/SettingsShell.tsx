@@ -3,10 +3,17 @@
 import { Building2, Calculator, FileText, Lock, Sun, User, Users, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Dialog } from "radix-ui";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { InDialogContext, keepOpenForToasts, overlayClass } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogOverlay,
+  DialogTitle,
+  InDialogContext,
+  keepOpenForToasts,
+} from "@/components/ui/dialog";
 import {
   findSettingsSection,
   settingsGroups,
@@ -136,9 +143,9 @@ export function SettingsModal({ isOwner, standalone = false, children }: Setting
 
   return (
     /* Not in a portal, so the server renders the section inside the window too. */
-    <Dialog.Root open onOpenChange={(next) => !next && close()}>
-      <Dialog.Overlay className={cn(overlayClass, "z-40")} />
-      <Dialog.Content
+    <Dialog open onOpenChange={(next) => !next && close()}>
+      <DialogOverlay className="z-40" />
+      <DialogPrimitive.Content
         ref={windowRef}
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
@@ -154,15 +161,15 @@ export function SettingsModal({ isOwner, standalone = false, children }: Setting
 
             <div className="flex min-w-0 flex-1 flex-col">
               <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 md:px-8 md:pt-6 md:pb-4">
-                <Dialog.Title className="text-xl font-semibold tracking-tight">
+                <DialogTitle className="text-xl font-semibold tracking-tight">
                   <span className="md:hidden">{t("title")}</span>
                   <span className="max-md:hidden">{t(`nav.${active}`)}</span>
-                </Dialog.Title>
-                <Dialog.Close asChild>
+                </DialogTitle>
+                <DialogClose asChild>
                   <Button variant="ghost" size="icon" aria-label={t("close")} className="-mr-2">
                     <X />
                   </Button>
-                </Dialog.Close>
+                </DialogClose>
               </header>
 
               <SettingsTabs isOwner={isOwner} active={active} />
@@ -173,7 +180,7 @@ export function SettingsModal({ isOwner, standalone = false, children }: Setting
             </div>
           </OpenSectionContext>
         </InDialogContext>
-      </Dialog.Content>
-    </Dialog.Root>
+      </DialogPrimitive.Content>
+    </Dialog>
   );
 }

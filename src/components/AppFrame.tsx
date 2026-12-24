@@ -5,10 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { Dialog } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { overlayClass } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +15,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Hint } from "@/components/Hint";
 import { authClient } from "@/lib/auth-client";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
@@ -84,7 +83,7 @@ function NavLink({
   const active = isActive(item, usePathname());
 
   return (
-    <Tooltip label={item.label} side="right" disabled={!collapsed}>
+    <Hint label={item.label} side="right" disabled={!collapsed}>
       <Link
         href={item.href}
         aria-current={active ? "page" : undefined}
@@ -100,7 +99,7 @@ function NavLink({
         {item.icon}
         {!collapsed && <span className="truncate">{item.label}</span>}
       </Link>
-    </Tooltip>
+    </Hint>
   );
 }
 
@@ -187,32 +186,29 @@ function MobileMenu({ title, sections }: { title: string; sections: NavSection[]
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="flex flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted-foreground outline-none [&_svg]:size-5.5">
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger className="flex flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted-foreground outline-none [&_svg]:size-5.5">
         <Menu />
         {t("menu")}
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className={overlayClass} />
-        <Dialog.Content
-          aria-describedby={undefined}
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,86vw)] flex-col border-l bg-background shadow-2xl duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right"
-        >
-          <header className="flex items-center justify-between gap-3 px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1">
-            <Dialog.Title className="truncate text-base font-semibold tracking-tight">{title}</Dialog.Title>
-            <Dialog.Close asChild>
-              <Button variant="ghost" size="icon" aria-label={t("close")} className="-mr-2">
-                <X />
-              </Button>
-            </Dialog.Close>
-          </header>
-          <nav className="flex-1 overflow-y-auto overscroll-contain p-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-            <NavList sections={sections} onNavigate={() => setOpen(false)} />
-          </nav>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </SheetTrigger>
+      <SheetContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <header className="flex items-center justify-between gap-3 px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1">
+          <SheetTitle>{title}</SheetTitle>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon" aria-label={t("close")} className="-mr-2">
+              <X />
+            </Button>
+          </SheetClose>
+        </header>
+        <nav className="flex-1 overflow-y-auto overscroll-contain p-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <NavList sections={sections} onNavigate={() => setOpen(false)} />
+        </nav>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -249,11 +245,11 @@ export function AppFrame({
       >
         <div className={cn("flex h-15 items-center px-3", collapsed ? "justify-center" : "justify-between pl-5")}>
           {!collapsed && <Logo height={19} />}
-          <Tooltip label={collapseLabel} side="right">
+          <Hint label={collapseLabel} side="right">
             <Button variant="ghost" size="icon-sm" onClick={toggleCollapsed} aria-label={collapseLabel}>
               {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
-          </Tooltip>
+          </Hint>
         </div>
         <nav className="scrollbar-none flex-1 overflow-y-auto px-3 pb-3">
           <NavList sections={sections} collapsed={collapsed} />
@@ -277,7 +273,7 @@ export function AppFrame({
       </header>
 
       <main className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2 print:p-0">
-        <div className="flex-1 bg-card p-4 pb-[calc(var(--tabbar-height)+1rem)] md:overflow-clip md:rounded-2xl md:border md:p-6 md:shadow-(--shadow-panel) print:border-0 print:bg-white print:p-0 print:shadow-none">
+        <div className="flex-1 bg-card p-4 pb-[calc(var(--tabbar-height)+1rem)] md:overflow-clip md:rounded-2xl md:border md:p-6 md:shadow-(--shadow-panel) print:overflow-visible print:border-0 print:bg-white print:p-0 print:shadow-none">
           {children}
         </div>
       </main>

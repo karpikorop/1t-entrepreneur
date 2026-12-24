@@ -4,9 +4,9 @@ import { ChevronsDownUp, ChevronsUpDown, Columns3, Printer } from "lucide-react"
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Hint } from "@/components/Hint";
 import type { ReportColumn } from "@/lib/report";
 
 interface ColumnsMenuProps {
@@ -84,16 +84,16 @@ export function ReportToolbar({
     <PageHeader title={title}>
       {expandable && (
         <div className="flex">
-          <Tooltip label={t("expandAll")}>
+          <Hint label={t("expandAll")}>
             <Button variant="ghost" size="icon" aria-label={t("expandAll")} onClick={onOpenAll}>
               <ChevronsUpDown />
             </Button>
-          </Tooltip>
-          <Tooltip label={t("collapseAll")}>
+          </Hint>
+          <Hint label={t("collapseAll")}>
             <Button variant="ghost" size="icon" aria-label={t("collapseAll")} onClick={onCloseAll}>
               <ChevronsDownUp />
             </Button>
-          </Tooltip>
+          </Hint>
         </div>
       )}
       {columns && <ColumnsMenu {...columns} />}

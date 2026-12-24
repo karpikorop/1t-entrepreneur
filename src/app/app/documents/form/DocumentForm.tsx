@@ -17,8 +17,8 @@ import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Segmented } from "@/components/ui/segmented";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Segmented } from "@/components/Segmented";
+import { Hint } from "@/components/Hint";
 import type { DocumentStatus } from "@/db/schema";
 import { addDays, fromLocalDateTime } from "@/lib/dates";
 import {
@@ -412,7 +412,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
         <LinkButton href={cancelHref} variant="ghost" size="icon" aria-label={t("cancel")} className="md:hidden">
           <X />
         </LinkButton>
-        <Tooltip label={t("dateNeeded")} disabled={!posted || values.date !== null}>
+        <Hint label={t("dateNeeded")} disabled={!posted || values.date !== null}>
           <span className="flex max-md:flex-1">
             <Button
               variant={posted ? "default" : "outline"}
@@ -424,9 +424,9 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
               {t("save")}
             </Button>
           </span>
-        </Tooltip>
+        </Hint>
         {!posted && (
-          <Tooltip label={t("dateNeeded")} disabled={values.date !== null}>
+          <Hint label={t("dateNeeded")} disabled={values.date !== null}>
             <span className="flex max-md:flex-1">
               <Button
                 loading={saving === "post"}
@@ -437,7 +437,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
                 {t("saveAndPost")}
               </Button>
             </span>
-          </Tooltip>
+          </Hint>
         )}
       </div>
     </>

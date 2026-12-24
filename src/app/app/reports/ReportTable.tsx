@@ -8,7 +8,8 @@ import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { TextLink } from "@/components/TextLink";
 import { Button } from "@/components/ui/button";
-import { Checkbox, LabeledCheckbox } from "@/components/ui/checkbox";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { PAGE_SIZE } from "@/lib/list-params";
 import { formatReportValue, type ReportColumn, type ReportData, type ReportRow } from "@/lib/report";
@@ -100,10 +101,17 @@ export function ReportTable({
     ];
   });
 
+  const getColumnSort = (key: string): "asc" | "desc" | null => {
+    if (sort?.key !== key) {
+      return null;
+    }
+    return sort.desc ? "desc" : "asc";
+  };
+
   const renderHeader = (key: string, title: string) => (
     <ColumnHeader
       title={title}
-      sort={sort?.key === key ? (sort.desc ? "desc" : "asc") : null}
+      sort={getColumnSort(key)}
       onSort={data.sortable ? () => onSort(getNextSort(sort, key)) : undefined}
       isFiltered={false}
     />
@@ -137,6 +145,7 @@ export function ReportTable({
       key: LABEL_KEY,
       title: data.labelTitle,
       header: renderHeader(LABEL_KEY, data.labelTitle),
+      sort: getColumnSort(LABEL_KEY),
       width: hasExpandable ? 400 : getLabelWidth(data.rows),
       pinned: "left",
       card: "title",
@@ -157,6 +166,7 @@ export function ReportTable({
       key: column.key,
       title: column.title,
       header: renderHeader(column.key, column.title),
+      sort: getColumnSort(column.key),
       align: column.kind === "text" ? "left" : "right",
       minWidth: getColumnWidth(column, data.rows),
       grow: true,
@@ -183,6 +193,7 @@ export function ReportTable({
       align: "center",
       pinned: "left",
       resizable: false,
+      screenOnly: true,
       card: "aside",
       render: ({ kind, row }) =>
         kind === "main" && (

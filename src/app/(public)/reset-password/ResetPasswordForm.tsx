@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormPasswordField } from "@/components/form/FormFields";
 import { TextLink } from "@/components/TextLink";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
@@ -37,8 +37,8 @@ export function ResetPasswordForm() {
 
   return (
     <div className="flex flex-col gap-4">
-      {status === "done" && <Alert tone="green">{t("passwordChanged")}</Alert>}
-      {status === "invalid" && <Alert tone="red">{t("invalidToken")}</Alert>}
+      {status === "done" && <Notice tone="green">{t("passwordChanged")}</Notice>}
+      {status === "invalid" && <Notice tone="red">{t("invalidToken")}</Notice>}
       {status === "idle" && (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <FormPasswordField

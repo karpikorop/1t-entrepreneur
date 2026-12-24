@@ -4,7 +4,7 @@ import { CalendarDays, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
-import { controlClass, Input } from "@/components/ui/input";
+import { inputClass, Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fromCalendarDay, parseTypedDate, toCalendarDay } from "@/lib/calendar-days";
 import { formatCalendarDate } from "@/lib/dates";
@@ -56,7 +56,7 @@ export function DateInput({ value, onChange, clearable = false, className, ...co
           onChange={(event) => setTyped(event.currentTarget.value)}
           onBlur={commit}
           onKeyDown={(event) => event.key === "Enter" && commit()}
-          className="pr-9 tabular-nums"
+          className="pr-9"
         />
         <PopoverTrigger aria-label={t("openCalendar")} className={sideButtonClass}>
           <CalendarDays className="size-4" />
@@ -109,11 +109,7 @@ export function DateTimeField({ value, onChange, placeholder, ...field }: DateTi
         <Popover open={open} onOpenChange={setOpen}>
           <div className="relative">
             <PopoverTrigger asChild>
-              <button
-                type="button"
-                {...control}
-                className={cn(controlClass, "flex h-10 items-center pr-9 pl-3 text-left tabular-nums md:h-9")}
-              >
+              <button type="button" {...control} className={cn(inputClass, "flex items-center pr-9 text-left")}>
                 {date ? (
                   `${formatCalendarDate(date)} ${time.slice(0, 5)}`
                 ) : (
@@ -148,7 +144,7 @@ export function DateTimeField({ value, onChange, placeholder, ...field }: DateTi
                     onChange(`${date} ${event.currentTarget.value}:00`);
                   }
                 }}
-                className="w-28 tabular-nums"
+                className="w-28"
               />
             </div>
           </PopoverContent>

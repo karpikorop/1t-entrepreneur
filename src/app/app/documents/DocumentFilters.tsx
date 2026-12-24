@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { FilterBar, FilterSelect } from "@/components/FilterBar";
 import { PeriodPicker, QuickPeriods } from "@/components/PeriodFilter";
 import { SearchInput } from "@/components/SearchInput";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
-import { Segmented } from "@/components/ui/segmented";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { Segmented } from "@/components/Segmented";
 import type { DocumentSection } from "@/lib/document-sections";
 import type { DocumentFilter, FilterOption } from "@/server/document-list";
 import { TypesFilter } from "./TypesFilter";
@@ -56,7 +56,7 @@ export function DocumentFilters({
         <>
           <Segmented
             size="sm"
-            className="max-md:flex max-md:*:flex-1"
+            className="max-md:w-full max-md:*:flex-1"
             value={filter.status ?? "all"}
             onChange={(value) => onChange({ status: value === "all" ? null : value })}
             options={[

@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { formatDateTime } from "@/lib/dates";
 import { priceAccessor, priceCategoryOf } from "@/lib/product-list";
 import type { TableState } from "@/lib/table-params";

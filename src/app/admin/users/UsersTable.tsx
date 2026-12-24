@@ -64,7 +64,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
       width: 140,
       card: "aside",
       render: ({ role }) => (
-        <Badge tone={role === "admin" ? "violet" : "blue"}>{t(role === "admin" ? "roleAdmin" : "roleUser")}</Badge>
+        <Badge variant={role === "admin" ? "violet" : "blue"}>{t(role === "admin" ? "roleAdmin" : "roleUser")}</Badge>
       ),
     },
     {
@@ -93,6 +93,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
       align: "right",
       pinned: "right",
       card: "footer",
+      screenOnly: true,
       render: (row) => (
         <div className="flex flex-wrap gap-1.5 max-md:[&>button]:h-9 max-md:[&>button]:flex-1">
           <Button size="xs" variant="outline" onClick={() => setPasswordUser(row)}>

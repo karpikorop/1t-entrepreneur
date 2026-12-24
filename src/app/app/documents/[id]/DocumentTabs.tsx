@@ -19,7 +19,7 @@ export function DocumentTabs({ relatedCount, related, movements }: DocumentTabsP
   return (
     <Panel>
       <Tabs defaultValue="related">
-        <TabsList className="md:px-5">
+        <TabsList variant="line" className="md:px-5">
           <TabsTrigger value="related">
             {t("related")}
             {relatedCount > 0 && <Badge>{relatedCount}</Badge>}

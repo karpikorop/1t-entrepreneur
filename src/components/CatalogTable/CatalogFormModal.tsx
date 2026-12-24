@@ -5,8 +5,9 @@ import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormSelectField, FormTextField } from "@/components/form/FormFields";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/ui/checkbox";
-import { DialogActions, FormDialog } from "@/components/ui/dialog";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { FormDialog } from "@/components/FormDialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import { translatedResolver } from "@/lib/form";
 import { cn } from "@/lib/utils";
 import type { CatalogField } from "./CatalogTable";
@@ -112,14 +113,14 @@ export function CatalogFormModal({
           </div>
         )}
 
-        <DialogActions>
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
           <Button type="submit" loading={formState.isSubmitting}>
             {t("save")}
           </Button>
-        </DialogActions>
+        </DialogFooter>
       </form>
     </FormDialog>
   );

@@ -43,11 +43,11 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
             <MonitorSmartphone className="size-4.5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">{device ?? t("sessions.unknownDevice")}</span>
             {isCurrent ? (
-              <Badge tone="green" dot>
+              <Badge variant="green" dot>
                 {t("sessions.current")}
               </Badge>
             ) : (
-              <span className="text-[0.8125rem] text-muted-foreground tabular-nums">{lastSeen}</span>
+              <span className="text-[0.8125rem] text-muted-foreground">{lastSeen}</span>
             )}
           </li>
         ))}

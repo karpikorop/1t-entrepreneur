@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useId } from "react";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 export interface FieldProps {
@@ -36,10 +37,10 @@ export function Field({
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {label && (
-        <label htmlFor={id} className="text-[0.8125rem] leading-5 font-medium text-foreground/80">
+        <Label htmlFor={id}>
           {label}
-          {required && <span className="text-brand"> *</span>}
-        </label>
+          {required && <span className="text-brand">*</span>}
+        </Label>
       )}
       {children({
         id,

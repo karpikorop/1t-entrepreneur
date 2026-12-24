@@ -6,7 +6,7 @@ import { use, useState } from "react";
 import { StackedFiltersContext } from "@/components/FilterBar";
 import { Field } from "@/components/form/Field";
 import { Calendar } from "@/components/ui/calendar";
-import { controlClass } from "@/components/ui/input";
+import { inputClass } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDayRange, fromCalendarDay, toCalendarDay } from "@/lib/calendar-days";
 import { monthOf, yearOf } from "@/lib/dates";
@@ -58,11 +58,7 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
         <button
           type="button"
           id={id}
-          className={cn(
-            controlClass,
-            "flex h-10 items-center gap-2 px-3 text-left whitespace-nowrap tabular-nums md:h-9",
-            !stacked && "w-auto",
-          )}
+          className={cn(inputClass, "flex items-center gap-2 text-left whitespace-nowrap", !stacked && "w-auto")}
         >
           <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
           {value ? formatDayRange(value.from, value.to) : t("allTime")}

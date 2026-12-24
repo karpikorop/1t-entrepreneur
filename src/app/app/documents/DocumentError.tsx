@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { TextLink } from "@/components/TextLink";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { documentHref } from "@/lib/document-sections";
 import { formatMoney, formatQuantity } from "@/lib/money";
 import type { DocumentActionError } from "@/server/document-errors";
@@ -22,7 +22,7 @@ export function DocumentError({ error }: { error: DocumentActionError }) {
       : t(error.code, { product: error.productName ?? "", amount: formatMoney(error.amount ?? "0") });
 
   return (
-    <Alert tone="red">
+    <Notice tone="red">
       {text}
       {shortages.length > 0 && (
         <ul className={listClass}>
@@ -57,6 +57,6 @@ export function DocumentError({ error }: { error: DocumentActionError }) {
           ))}
         </ul>
       )}
-    </Alert>
+    </Notice>
   );
 }

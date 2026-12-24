@@ -1,14 +1,13 @@
 "use client";
 
 import {
-  type CellEditRequestEvent,
+  type CellEditingStoppedEvent,
   CellStyleModule,
   type ColDef,
   ClientSideRowModelModule,
   ColumnApiModule,
   ColumnAutoSizeModule,
   type ColumnResizedEvent,
-  type ICellEditorParams,
   ModuleRegistry,
   PinnedRowModule,
   RowStyleModule,
@@ -18,9 +17,10 @@ import {
   themeQuartz,
 } from "ag-grid-community";
 import { AgGridReact, type CustomCellRendererProps, type CustomHeaderProps } from "ag-grid-react";
-import { createContext, type ReactNode, use, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { isOnControl } from "./is-on-control";
+import { focusFirstControl, isNativeCellKey, isNativeHeaderKey, skipScrollbars } from "./keyboard";
 import { SelectEditor } from "./SelectEditor";
 import type { RowTone } from "./types";
 
@@ -80,6 +80,7 @@ export interface GridColumnSpec {
   pinned?: "left" | "right";
   resizable: boolean;
   editable: boolean;
+  sort: "asc" | "desc" | null;
   options?: { value: string; label: string }[];
 }
 
@@ -90,8 +91,8 @@ export interface AgGridProps {
   pinnedBottom: GridRowRef[];
   renderCell: (rowId: string, key: string) => ReactNode;
   renderHeader: (key: string) => ReactNode;
-  validate: (key: string, text: string) => string | null;
-  onEdit: (rowId: string, key: string, text: string) => void;
+  /** The user left the editor of a cell. The text is `null` when Escape closed it. */
+  onEdit: (rowId: string, key: string, text: string | null) => void;
   onRowClick?: (rowId: string) => void;
   /** The grid takes the height of its parent and scrolls inside. Otherwise it is as tall as its rows. */
   fill: boolean;
@@ -174,7 +175,6 @@ export default function AgGrid({
   pinnedBottom,
   renderCell,
   renderHeader,
-  validate,
   onEdit,
   onRowClick,
   fill,
@@ -182,6 +182,7 @@ export default function AgGrid({
 }: AgGridProps) {
   const [widths] = useState(() => readWidths(storageKey));
   const hasEditors = columns.some((column) => column.editable);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   /** The page makes new column objects on every render. The grid gets new ones only when a column changes. */
   const signature = JSON.stringify(columns);
@@ -202,7 +203,10 @@ export default function AgGrid({
           minWidth: column.minWidth ?? 60,
           initialPinned: column.pinned,
           resizable: column.resizable,
-          sortable: false,
+          sort: column.sort,
+          comparator: () => 0,
+          suppressHeaderKeyboardEvent: (params) => isNativeHeaderKey(params, !hasEditors),
+          suppressKeyboardEvent: (params) => isNativeCellKey(params, !hasEditors),
           suppressMovable: true,
           ...(column.editable && {
             editable: true,
@@ -212,16 +216,10 @@ export default function AgGrid({
             cellEditorPopupPosition: "under",
             singleClickEdit: Boolean(column.options),
             /** The list handles Enter itself. The grid would close it before the choice is made. */
-            suppressKeyboardEvent: ({ editing, event }) =>
-              editing && column.options !== undefined && event.key === "Enter",
-            cellEditorParams: column.options
-              ? { options: column.options }
-              : {
-                  getValidationErrors: ({ value }: ICellEditorParams<GridRowRef, string>) => {
-                    const error = validate(column.key, value ?? "");
-                    return error ? [error] : null;
-                  },
-                },
+            suppressKeyboardEvent: (params) =>
+              (params.editing && column.options !== undefined && params.event.key === "Enter") ||
+              isNativeCellKey(params, false),
+            cellEditorParams: column.options && { options: column.options },
           }),
         };
       }),
@@ -243,7 +241,7 @@ export default function AgGrid({
 
   return (
     <RenderersContext value={renderers}>
-      <div className={cn("w-full", fill && "h-full [--grid-edge:1.5rem]")}>
+      <div ref={containerRef} className={cn("w-full", fill && "h-full [--grid-edge:1.5rem]")}>
         <AgGridReact<GridRowRef>
           theme={gridTheme}
           themeCssLayer="ag-grid"
@@ -267,12 +265,20 @@ export default function AgGrid({
               : undefined
           }
           onColumnResized={rememberWidths}
+          onGridReady={() => skipScrollbars(containerRef.current)}
           readOnlyEdit
           stopEditingWhenCellsLoseFocus
-          invalidEditValueMode="block"
-          onCellEditRequest={({ data, column, newValue }: CellEditRequestEvent<GridRowRef, string | null>) =>
-            onEdit(data.id, column.getColId(), newValue ?? "")
-          }
+          onCellEditingStopped={({ data, column, newValue }: CellEditingStoppedEvent<GridRowRef, string | null>) => {
+            if (data) {
+              onEdit(data.id, column.getColId(), newValue === undefined ? null : (newValue ?? ""));
+            }
+          }}
+          ensureDomOrder
+          /* The Tab key finds only the links and buttons that are drawn. */
+          suppressColumnVirtualisation
+          /* Rows of a read-only grid are not stops of the Tab key: only the links and buttons in them are. */
+          tabIndex={hasEditors ? 0 : -1}
+          focusGridInnerElement={(params) => !params.fromBottom && focusFirstControl(containerRef.current)}
           suppressCellFocus={!hasEditors}
           tooltipShowDelay={0}
           enableCellTextSelection={!hasEditors}

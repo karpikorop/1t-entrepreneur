@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { LinkButton } from "@/components/LinkButton";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { withOrganization } from "@/db";
 import { DEFAULT_TIME_ZONE } from "@/lib/dates";
 import { listCurrencies } from "@/server/catalogs";
@@ -21,12 +21,12 @@ export async function AccountingSection({ session }: SectionProps) {
 
   if (currencies.length === 0) {
     return (
-      <Alert tone="amber" title={t("accounting.noCurrencyTitle")}>
+      <Notice tone="amber" title={t("accounting.noCurrencyTitle")}>
         <p>{t("accounting.noCurrencyText")}</p>
         <LinkButton href={`/app/catalogs/other?${TAB_PARAM}=${currenciesTab}`} size="sm" className="mt-3">
           {t("accounting.openCatalogs")}
         </LinkButton>
-      </Alert>
+      </Notice>
     );
   }
 

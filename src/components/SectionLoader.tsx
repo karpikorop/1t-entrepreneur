@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** The shape of a page while its content loads: a title, a row of filters and lines of a table. */
 export function SectionLoader() {

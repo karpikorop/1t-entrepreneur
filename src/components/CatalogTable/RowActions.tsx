@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Hint } from "@/components/Hint";
 
 export interface RowAction {
   label: string;
@@ -27,7 +27,7 @@ export function RowActions({ actions }: { actions: RowAction[] }) {
     <>
       <div className="hidden items-center md:flex">
         {actions.map((action) => (
-          <Tooltip key={action.label} label={action.label}>
+          <Hint key={action.label} label={action.label}>
             <Button
               variant={action.destructive ? "destructive-ghost" : "ghost"}
               size="icon-xs"
@@ -36,7 +36,7 @@ export function RowActions({ actions }: { actions: RowAction[] }) {
             >
               {action.icon}
             </Button>
-          </Tooltip>
+          </Hint>
         ))}
       </div>
 
@@ -50,7 +50,11 @@ export function RowActions({ actions }: { actions: RowAction[] }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {actions.map((action) => (
-              <DropdownMenuItem key={action.label} destructive={action.destructive} onSelect={action.onClick}>
+              <DropdownMenuItem
+                key={action.label}
+                variant={action.destructive ? "destructive" : "default"}
+                onSelect={action.onClick}
+              >
                 {action.icon}
                 {action.label}
               </DropdownMenuItem>

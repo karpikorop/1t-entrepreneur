@@ -48,7 +48,7 @@ export function RelatedDocuments({ base, dependents, back }: RelatedDocumentsPro
                     <span className="truncate font-medium md:flex-1">
                       {td(`types.${row.type}`)} № {row.number}
                     </span>
-                    <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
+                    <span className="text-[0.8125rem] text-muted-foreground">
                       {row.date ? formatDateTime(row.date, timeZone) : td("noDate")}
                     </span>
                   </span>

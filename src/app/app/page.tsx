@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { DocumentTypeIcon } from "@/components/DocumentTypeIcon";
 import { LinkButton } from "@/components/LinkButton";
 import { PageHeader } from "@/components/PageHeader";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import type { FormDocumentType } from "@/lib/document-form";
 import { newDocumentHref } from "@/lib/document-sections";
 import { reportKeys, reportPaths } from "@/lib/report";
@@ -37,14 +37,14 @@ export default async function CabinetHomePage() {
     return (
       <div className="flex flex-col gap-5">
         <PageHeader title={t("title")} />
-        <Alert tone="amber" title={t("setupTitle")} className="max-w-2xl">
+        <Notice tone="amber" title={t("setupTitle")} className="max-w-2xl">
           <p>{isOwner ? t("setupText") : `${t("setupText")} ${t("setupOwnerText")}`}</p>
           {isOwner && (
             <LinkButton href={settingsPath("accounting")} size="sm" className="mt-3">
               {t("setupOpen")}
             </LinkButton>
           )}
-        </Alert>
+        </Notice>
       </div>
     );
   }

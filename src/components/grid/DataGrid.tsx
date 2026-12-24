@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useMemo } from "react";
-import { Skeleton } from "@/components/ui/spinner";
+import { usePrinting } from "@/components/print/usePrinting";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { cn } from "@/lib/utils";
 import type { GridRowRef } from "./AgGrid";
 import { GridCards } from "./GridCards";
 import { GridFooter } from "./GridFooter";
+import { GridPrintTable } from "./GridPrintTable";
 import type { GridColumn, GridPaging, RowTone } from "./types";
 
 function GridSkeleton() {
@@ -39,7 +41,8 @@ interface DataGridProps<T> {
   onRowClick?: (row: T) => void;
   /** A tap on the card of a row on a phone, when it does not do the same as a click on the row. */
   onCardClick?: (row: T) => void;
-  onCellEdit?: (row: T, key: string, text: string) => void;
+  /** The user left the editor of a cell. The text is `null` when Escape closed it. */
+  onCellEdit?: (row: T, key: string, text: string | null) => void;
   paging?: GridPaging;
   /** The grid takes the rest of the page height and scrolls inside. The page has to use `page-fill`. */
   fill?: boolean;
@@ -68,6 +71,7 @@ export function DataGrid<T>({
 }: DataGridProps<T>) {
   const t = useTranslations("frame");
   const isDesktop = useIsDesktop();
+  const printing = usePrinting();
 
   const byId = useMemo(
     () => new Map([...pinnedTop, ...rows, ...pinnedBottom].map((row) => [getRowId(row), row])),
@@ -113,7 +117,7 @@ export function DataGrid<T>({
       )}
     >
       {isDesktop !== true && (
-        <div className={cn("flex flex-col gap-2 transition-opacity md:hidden", fetching && "opacity-50")}>
+        <div className={cn("flex flex-col gap-2 transition-opacity md:hidden print:hidden", fetching && "opacity-50")}>
           <GridCards
             rows={[...pinnedTop, ...rows, ...pinnedBottom]}
             getRowId={getRowId}
@@ -126,7 +130,7 @@ export function DataGrid<T>({
       )}
 
       {isDesktop !== false && (
-        <div className={cn("relative hidden min-w-0 md:block", fill && "md:min-h-0 md:flex-1")}>
+        <div className={cn("relative hidden min-w-0 md:block print:hidden", fill && "md:min-h-0 md:flex-1")}>
           {fetching && (
             <div className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-brand/15">
               <div className="h-full w-1/3 animate-[grid-loading_1s_ease-in-out_infinite] bg-brand" />
@@ -144,6 +148,7 @@ export function DataGrid<T>({
                 pinned: column.pinned,
                 resizable: column.resizable ?? true,
                 editable: column.edit !== undefined,
+                sort: column.sort ?? null,
                 options: column.edit?.options,
               }))}
               rows={rows.map(toRef)}
@@ -151,7 +156,6 @@ export function DataGrid<T>({
               pinnedBottom={pinnedBottom.map(toRef)}
               renderCell={renderCell}
               renderHeader={renderHeader}
-              validate={(key, text) => byKey.get(key)?.edit?.validate?.(text) ?? null}
               onEdit={(rowId, key, text) => {
                 const row = byId.get(rowId);
                 if (row !== undefined) {
@@ -181,8 +185,17 @@ export function DataGrid<T>({
         </div>
       )}
 
+      {printing && (
+        <GridPrintTable
+          rows={[...pinnedTop, ...rows, ...pinnedBottom]}
+          getRowId={getRowId}
+          columns={columns}
+          rowTone={rowTone}
+        />
+      )}
+
       {paging && paging.total > 0 && (
-        <div className={cn("py-1", fill && "md:border-t md:px-6 md:py-2")}>
+        <div className={cn("py-1 print:hidden", fill && "md:border-t md:px-6 md:py-2")}>
           <GridFooter {...paging} />
         </div>
       )}

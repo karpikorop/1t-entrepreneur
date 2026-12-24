@@ -16,7 +16,7 @@ export async function ProfileSection({ session, isOwner }: SectionProps) {
           <p className="text-sm font-medium">{t("role")}</p>
           <p className="text-xs text-muted-foreground">{t("roleHint")}</p>
         </div>
-        <Badge tone="blue">{t(isOwner ? "roles.owner" : "roles.user")}</Badge>
+        <Badge variant="blue">{t(isOwner ? "roles.owner" : "roles.user")}</Badge>
       </div>
     </div>
   );

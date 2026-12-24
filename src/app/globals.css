@@ -177,6 +177,11 @@
     height: calc(100dvh - 4rem - 2px);
     min-height: 34rem;
   }
+
+  @media print {
+    height: auto;
+    min-height: 0;
+  }
 }
 
 /* Moves a block to the edges of the content panel. */

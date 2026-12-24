@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormSelectField, FormTextareaField, FormTextField } from "@/components/form/FormFields";
 import { Button } from "@/components/ui/button";
-import { DialogActions, FormDialog } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/FormDialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import { translatedResolver } from "@/lib/form";
 import { toDecimal } from "@/lib/money";
 import type { ProductRow } from "@/server/catalogs";
@@ -129,14 +130,14 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
           {isEdit && <p className="text-xs text-muted-foreground">{t("products.pricesHint")}</p>}
         </fieldset>
 
-        <DialogActions>
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
           <Button type="submit" loading={formState.isSubmitting}>
             {t("save")}
           </Button>
-        </DialogActions>
+        </DialogFooter>
       </form>
     </FormDialog>
   );

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { FormSelectField, FormSwitchField } from "@/components/form/FormFields";
 import { TextField } from "@/components/form/TextField";
-import { Alert } from "@/components/ui/alert";
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/button";
 import { translatedResolver } from "@/lib/form";
 import { saveAccountingAction } from "../actions";
@@ -47,7 +47,7 @@ export function AccountingForm({ values, currencies, locked, isNew }: Accounting
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-      {isNew && <Alert tone="amber">{t("accounting.newHint")}</Alert>}
+      {isNew && <Notice tone="amber">{t("accounting.newHint")}</Notice>}
       <div className="grid gap-5 sm:grid-cols-2">
         <FormSelectField
           control={control}
