@@ -242,9 +242,13 @@ export function CatalogTable<T extends { id: string }>({
     { value: "false", label: t("no") },
   ];
 
-  const applyFilters = (filters: Record<string, string | null>) =>
-    setParams(Object.fromEntries(Object.entries(filters).map(([accessor, value]) => [filterParam(accessor), value])));
-  const applySort = (sort: TableSort) => setParams({ [SORT_PARAM]: sortValue(sort) });
+  const applyState = (filters: Record<string, string | null>, sort: TableSort | null) =>
+    setParams({
+      ...Object.fromEntries(Object.entries(filters).map(([accessor, value]) => [filterParam(accessor), value])),
+      ...(sort && { [SORT_PARAM]: sortValue(sort) }),
+    });
+  const applyFilters = (filters: Record<string, string | null>) => applyState(filters, null);
+  const applySort = (sort: TableSort) => applyState({}, sort);
 
   const isFilterable = (column: CatalogColumn<T>): boolean => column.filterable !== false && column.kind !== "date";
   const isSortable = (column: CatalogColumn<T>): boolean => column.sortable !== false;
@@ -414,8 +418,7 @@ export function CatalogTable<T extends { id: string }>({
           sortable={columns.filter(isSortable)}
           filterable={columns.filter(isFilterable).map((column) => ({ ...column, options: getFilterOptions(column) }))}
           options={options}
-          onSort={applySort}
-          onFilter={applyFilters}
+          onApply={applyState}
           onClose={() => setFiltersOpen(false)}
         />
       </FormDialog>

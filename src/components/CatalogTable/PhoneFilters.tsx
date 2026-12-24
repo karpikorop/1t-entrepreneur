@@ -23,16 +23,16 @@ interface PhoneFiltersProps {
   filterable: PhoneFilterColumn[];
   /** More choices about what the table shows. */
   options?: ReactNode;
-  onSort: (sort: TableSort) => void;
-  /** Gets the filters of all columns. `null` removes a filter. */
-  onFilter: (filters: Record<string, string | null>) => void;
+  /** Gets the filters of all columns and the order. `null` removes a filter, and leaves the order as it is. */
+  onApply: (filters: Record<string, string | null>, sort: TableSort | null) => void;
   onClose: () => void;
 }
 
-/** The order and the filters of a table in one window. The filters work together after the button at the end. */
-export function PhoneFilters({ state, sortable, filterable, options, onSort, onFilter, onClose }: PhoneFiltersProps) {
+/** The order and the filters of a table in one window. They work together after the button at the end. */
+export function PhoneFilters({ state, sortable, filterable, options, onApply, onClose }: PhoneFiltersProps) {
   const t = useTranslations("catalogs");
   const tf = useTranslations("frame");
+  const [sort, setSort] = useState(state.sort);
   const [drafts, setDrafts] = useState<Record<string, FilterDraft>>(() =>
     Object.fromEntries(filterable.map(({ accessor }) => [accessor, readFilterDraft(state.filters[accessor])])),
   );
@@ -44,13 +44,13 @@ export function PhoneFilters({ state, sortable, filterable, options, onSort, onF
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
-    onFilter(values);
+    onApply(values, sort);
     onClose();
   };
 
   const reset = () => {
     setDrafts(Object.fromEntries(filterable.map(({ accessor }) => [accessor, readFilterDraft()])));
-    onFilter(Object.fromEntries(filterable.map(({ accessor }) => [accessor, null])));
+    onApply(Object.fromEntries(filterable.map(({ accessor }) => [accessor, null])), sort);
   };
 
   return (
@@ -59,14 +59,14 @@ export function PhoneFilters({ state, sortable, filterable, options, onSort, onF
         <SelectField
           label={t("sort")}
           options={sortable.map(({ accessor, title }) => ({ value: accessor, label: title }))}
-          value={state.sort?.accessor ?? null}
-          onChange={(accessor) => accessor && onSort({ accessor, desc: false })}
+          value={sort?.accessor ?? null}
+          onChange={(accessor) => accessor && setSort({ accessor, desc: false })}
         />
         <Segmented
           fullWidth
           label={t("sort")}
-          value={state.sort?.desc ? "desc" : "asc"}
-          onChange={(direction) => state.sort && onSort({ ...state.sort, desc: direction === "desc" })}
+          value={sort?.desc ? "desc" : "asc"}
+          onChange={(direction) => sort && setSort({ ...sort, desc: direction === "desc" })}
           options={[
             { value: "asc", label: t("sortAscending") },
             { value: "desc", label: t("sortDescending") },
