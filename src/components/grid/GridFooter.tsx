@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { GridPaging } from "./types";
@@ -19,6 +19,15 @@ export function GridFooter({ page, pageSize, total, text, onChange }: GridPaging
           <Button
             variant="ghost"
             size="icon-sm"
+            aria-label={t("firstPage")}
+            disabled={page <= 1}
+            onClick={() => onChange(1)}
+          >
+            <ChevronsLeft />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
             aria-label={t("previousPage")}
             disabled={page <= 1}
             onClick={() => onChange(page - 1)}
@@ -34,6 +43,15 @@ export function GridFooter({ page, pageSize, total, text, onChange }: GridPaging
             onClick={() => onChange(page + 1)}
           >
             <ChevronRight />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("lastPage")}
+            disabled={page >= pages}
+            onClick={() => onChange(pages)}
+          >
+            <ChevronsRight />
           </Button>
         </div>
       )}

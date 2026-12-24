@@ -27,6 +27,8 @@
     "moreActions": "Інші дії",
     "previousPage": "Попередня сторінка",
     "nextPage": "Наступна сторінка",
+    "firstPage": "Перша сторінка",
+    "lastPage": "Остання сторінка",
     "page": "{page} з {pages}",
     "showPassword": "Показати пароль",
     "hidePassword": "Сховати пароль",
