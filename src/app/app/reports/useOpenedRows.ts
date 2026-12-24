@@ -1,6 +1,6 @@
-import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import type { ReportKey, ReportParams, ReportRow } from "@/lib/report";
 import { loadReportRowsAction } from "./actions";
 
@@ -21,7 +21,7 @@ export function useOpenedRows(reportKey: ReportKey, params: ReportParams) {
     const loaded = await loadReportRowsAction(reportKey, params, rowIds).catch(() => null);
 
     if (!loaded) {
-      notifications.show({ color: "red", message: t("loadFailed") });
+      toast.error(t("loadFailed"));
     }
     setOpened((current) => {
       const next = { ...current };

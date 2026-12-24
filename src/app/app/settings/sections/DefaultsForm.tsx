@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Group, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
+import { FormSelectField } from "@/components/form/FormFields";
+import { Button } from "@/components/ui/button";
 import { saveDefaultsAction } from "../actions";
 import type { DefaultsValues } from "../schemas";
 import { useSettingsAction } from "../useSettingsAction";
@@ -23,43 +24,39 @@ interface DefaultsFormProps {
 export function DefaultsForm({ values, options }: DefaultsFormProps) {
   const t = useTranslations("cabinet.settings");
   const run = useSettingsAction();
-  const form = useForm<DefaultsValues>({ initialValues: values });
+  const { control, handleSubmit, reset, formState } = useForm<DefaultsValues>({ defaultValues: values });
 
-  const submit = form.onSubmit(async (changed) => {
+  const submit = handleSubmit(async (changed) => {
     const result = await run(() => saveDefaultsAction(changed));
     if (result?.ok) {
-      form.resetDirty();
+      reset(changed);
     }
   });
 
   return (
-    <form onSubmit={submit}>
-      <Stack>
-        <div>
-          <Title order={4}>{t("defaults.title")}</Title>
-          <Text size="sm" c="dimmed">
-            {t("defaults.hint")}
-          </Text>
-        </div>
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          {fields.map((field) => (
-            <Select
-              key={field}
-              label={t(`defaults.${field}`)}
-              placeholder={t("defaults.notChosen")}
-              data={options[field]}
-              searchable
-              clearable
-              {...form.getInputProps(field)}
-            />
-          ))}
-        </SimpleGrid>
-        <Group justify="flex-end">
-          <Button type="submit" loading={form.submitting} disabled={!form.isDirty()}>
-            {t("save")}
-          </Button>
-        </Group>
-      </Stack>
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div>
+        <h3 className="text-base font-semibold tracking-tight">{t("defaults.title")}</h3>
+        <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{t("defaults.hint")}</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {fields.map((field) => (
+          <FormSelectField
+            key={field}
+            control={control}
+            name={field}
+            label={t(`defaults.${field}`)}
+            placeholder={t("defaults.notChosen")}
+            options={options[field]}
+            searchable
+            clearable
+            limit={100}
+          />
+        ))}
+      </div>
+      <Button type="submit" loading={formState.isSubmitting} disabled={!formState.isDirty} className="sm:self-end">
+        {t("save")}
+      </Button>
     </form>
   );
 }

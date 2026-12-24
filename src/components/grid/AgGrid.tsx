@@ -1,0 +1,286 @@
+"use client";
+
+import {
+  type CellEditRequestEvent,
+  CellStyleModule,
+  type ColDef,
+  ClientSideRowModelModule,
+  ColumnApiModule,
+  ColumnAutoSizeModule,
+  type ColumnResizedEvent,
+  type ICellEditorParams,
+  ModuleRegistry,
+  PinnedRowModule,
+  RowStyleModule,
+  CustomEditorModule,
+  TextEditorModule,
+  TooltipModule,
+  themeQuartz,
+} from "ag-grid-community";
+import { AgGridReact, type CustomCellRendererProps, type CustomHeaderProps } from "ag-grid-react";
+import { createContext, type ReactNode, use, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+import { isOnControl } from "./is-on-control";
+import { SelectEditor } from "./SelectEditor";
+import type { RowTone } from "./types";
+
+ModuleRegistry.registerModules([
+  CellStyleModule,
+  ClientSideRowModelModule,
+  ColumnApiModule,
+  ColumnAutoSizeModule,
+  PinnedRowModule,
+  RowStyleModule,
+  CustomEditorModule,
+  TextEditorModule,
+  TooltipModule,
+]);
+
+const gridTheme = themeQuartz.withParams({
+  browserColorScheme: "inherit",
+  fontFamily: "inherit",
+  fontSize: 13.5,
+  headerFontSize: 12,
+  headerFontWeight: 500,
+  backgroundColor: "var(--card)",
+  foregroundColor: "var(--foreground)",
+  accentColor: "var(--brand)",
+  borderColor: "var(--border)",
+  headerBackgroundColor: "var(--muted)",
+  headerTextColor: "var(--muted-foreground)",
+  headerColumnResizeHandleColor: "var(--input)",
+  rowHoverColor: "var(--accent)",
+  wrapperBorder: false,
+  wrapperBorderRadius: 0,
+  cellHorizontalPadding: 14,
+  headerHeight: 38,
+  rowHeight: 44,
+  pinnedRowBackgroundColor: "var(--muted)",
+  pinnedRowBorder: true,
+  autoHeightMinBodyHeight: 0,
+  cellEditingBorder: { color: "var(--brand)", width: 1.5 },
+  popupShadow: "0 10px 30px -10px rgb(0 0 0 / 0.25)",
+});
+
+/** What the grid keeps for a row. The content of the cells comes from the page, not from here. */
+export interface GridRowRef {
+  id: string;
+  tone?: RowTone;
+  /** The values that the editors start with, by column key. */
+  values: Record<string, string>;
+}
+
+export interface GridColumnSpec {
+  key: string;
+  title: string;
+  align: "left" | "center" | "right";
+  width?: number;
+  minWidth?: number;
+  grow: boolean;
+  pinned?: "left" | "right";
+  resizable: boolean;
+  editable: boolean;
+  options?: { value: string; label: string }[];
+}
+
+export interface AgGridProps {
+  columns: GridColumnSpec[];
+  rows: GridRowRef[];
+  pinnedTop: GridRowRef[];
+  pinnedBottom: GridRowRef[];
+  renderCell: (rowId: string, key: string) => ReactNode;
+  renderHeader: (key: string) => ReactNode;
+  validate: (key: string, text: string) => string | null;
+  onEdit: (rowId: string, key: string, text: string) => void;
+  onRowClick?: (rowId: string) => void;
+  /** The grid takes the height of its parent and scrolls inside. Otherwise it is as tall as its rows. */
+  fill: boolean;
+  /** The browser remembers column widths under this key. */
+  storageKey?: string;
+}
+
+type Renderers = Pick<AgGridProps, "renderCell" | "renderHeader">;
+
+/** Cells read their content from here, so new data from the page shows without a refresh of the grid. */
+const RenderersContext = createContext<Renderers>({ renderCell: () => null, renderHeader: () => null });
+
+const alignClass = {
+  left: "justify-start text-left",
+  center: "justify-center text-center",
+  right: "justify-end text-right",
+};
+
+function getAlign(colDef: ColDef<GridRowRef> | undefined): keyof typeof alignClass {
+  const align: unknown = colDef?.context;
+  return align === "center" || align === "right" ? align : "left";
+}
+
+function CellContent({ data, column, colDef }: CustomCellRendererProps<GridRowRef>) {
+  const { renderCell } = use(RenderersContext);
+
+  return (
+    <div className={cn("flex h-full w-full min-w-0 items-center leading-normal", alignClass[getAlign(colDef)])}>
+      {data && column && renderCell(data.id, column.getColId())}
+    </div>
+  );
+}
+
+function HeaderContent({ column }: CustomHeaderProps<GridRowRef>) {
+  const { renderHeader } = use(RenderersContext);
+
+  return (
+    <div className={cn("flex h-full w-full min-w-0 items-center", alignClass[getAlign(column.getColDef())])}>
+      {renderHeader(column.getColId())}
+    </div>
+  );
+}
+
+const WIDTHS_PREFIX = "grid-widths:";
+
+function readWidths(storageKey: string | undefined): Record<string, number> {
+  if (!storageKey) {
+    return {};
+  }
+
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(WIDTHS_PREFIX + storageKey) ?? "{}");
+    return typeof saved === "object" && saved !== null
+      ? Object.fromEntries(Object.entries(saved).filter(([, width]) => typeof width === "number"))
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveWidths(storageKey: string, widths: Record<string, number>): void {
+  try {
+    window.localStorage.setItem(WIDTHS_PREFIX + storageKey, JSON.stringify(widths));
+  } catch {
+    /* Without storage the widths live until the page closes. */
+  }
+}
+
+const rowClassRules = {
+  "grid-row-draft": ({ data }: { data?: GridRowRef }) => data?.tone === "draft",
+  "grid-row-deleted": ({ data }: { data?: GridRowRef }) => data?.tone === "deleted",
+  "grid-row-strong": ({ data }: { data?: GridRowRef }) => data?.tone === "strong",
+  "grid-row-child": ({ data }: { data?: GridRowRef }) => data?.tone === "child",
+};
+
+export default function AgGrid({
+  columns,
+  rows,
+  pinnedTop,
+  pinnedBottom,
+  renderCell,
+  renderHeader,
+  validate,
+  onEdit,
+  onRowClick,
+  fill,
+  storageKey,
+}: AgGridProps) {
+  const [widths] = useState(() => readWidths(storageKey));
+  const hasEditors = columns.some((column) => column.editable);
+
+  /** The page makes new column objects on every render. The grid gets new ones only when a column changes. */
+  const signature = JSON.stringify(columns);
+  const columnDefs = useMemo(
+    () =>
+      columns.map((column): ColDef<GridRowRef> => {
+        const saved = widths[column.key];
+
+        return {
+          colId: column.key,
+          headerName: column.title,
+          context: column.align,
+          cellClass: column.align === "right" ? "ag-right-aligned-cell" : undefined,
+          headerComponent: HeaderContent,
+          cellRenderer: CellContent,
+          initialWidth: saved ?? column.width,
+          initialFlex: column.grow && saved === undefined ? 1 : undefined,
+          minWidth: column.minWidth ?? 60,
+          initialPinned: column.pinned,
+          resizable: column.resizable,
+          sortable: false,
+          suppressMovable: true,
+          ...(column.editable && {
+            editable: true,
+            valueGetter: ({ data }) => data?.values[column.key] ?? "",
+            cellEditor: column.options ? SelectEditor : "agTextCellEditor",
+            cellEditorPopup: Boolean(column.options),
+            cellEditorPopupPosition: "under",
+            singleClickEdit: Boolean(column.options),
+            /** The list handles Enter itself. The grid would close it before the choice is made. */
+            suppressKeyboardEvent: ({ editing, event }) =>
+              editing && column.options !== undefined && event.key === "Enter",
+            cellEditorParams: column.options
+              ? { options: column.options }
+              : {
+                  getValidationErrors: ({ value }: ICellEditorParams<GridRowRef, string>) => {
+                    const error = validate(column.key, value ?? "");
+                    return error ? [error] : null;
+                  },
+                },
+          }),
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [signature],
+  );
+
+  const renderers = useMemo(() => ({ renderCell, renderHeader }), [renderCell, renderHeader]);
+
+  const rememberWidths = ({ api, finished, source }: ColumnResizedEvent<GridRowRef>) => {
+    if (!storageKey || !finished || (source !== "uiColumnResized" && source !== "autosizeColumns")) {
+      return;
+    }
+
+    /** A column that still takes the free width has no width of its own to keep. */
+    const fixed = api.getColumnState().filter((column) => !column.flex && column.width);
+    saveWidths(storageKey, Object.fromEntries(fixed.map((column) => [column.colId, column.width ?? 0])));
+  };
+
+  return (
+    <RenderersContext value={renderers}>
+      <div className={cn("w-full", fill && "h-full [--grid-edge:1.5rem]")}>
+        <AgGridReact<GridRowRef>
+          theme={gridTheme}
+          themeCssLayer="ag-grid"
+          themeStyleContainer={document.body}
+          popupParent={document.body}
+          domLayout={fill ? "normal" : "autoHeight"}
+          columnDefs={columnDefs}
+          rowData={rows}
+          pinnedTopRowData={pinnedTop}
+          pinnedBottomRowData={pinnedBottom}
+          getRowId={({ data }) => data.id}
+          rowClass={onRowClick ? "grid-row-clickable" : undefined}
+          rowClassRules={rowClassRules}
+          onRowClicked={
+            onRowClick
+              ? ({ data, event }) => {
+                  if (data && !isOnControl(event?.target ?? null)) {
+                    onRowClick(data.id);
+                  }
+                }
+              : undefined
+          }
+          onColumnResized={rememberWidths}
+          readOnlyEdit
+          stopEditingWhenCellsLoseFocus
+          invalidEditValueMode="block"
+          onCellEditRequest={({ data, column, newValue }: CellEditRequestEvent<GridRowRef, string | null>) =>
+            onEdit(data.id, column.getColId(), newValue ?? "")
+          }
+          suppressCellFocus={!hasEditors}
+          tooltipShowDelay={0}
+          enableCellTextSelection={!hasEditors}
+          suppressNoRowsOverlay
+          suppressDragLeaveHidesColumns
+          animateRows={false}
+        />
+      </div>
+    </RenderersContext>
+  );
+}

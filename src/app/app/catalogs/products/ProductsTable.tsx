@@ -1,13 +1,16 @@
 "use client";
 
-import { Button, Checkbox, Group, Stack, Text } from "@mantine/core";
-import { modals } from "@mantine/modals";
-import { notifications } from "@mantine/notifications";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { type CatalogColumn, CatalogTable } from "@/components/CatalogTable/CatalogTable";
+import { useConfirm } from "@/components/ConfirmProvider";
+import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import { useTimeZone } from "@/components/TimeZoneProvider";
+import { Button } from "@/components/ui/button";
+import { LabeledCheckbox } from "@/components/ui/checkbox";
 import { formatDateTime } from "@/lib/dates";
 import { priceAccessor, priceCategoryOf } from "@/lib/product-list";
 import type { TableState } from "@/lib/table-params";
@@ -32,7 +35,9 @@ interface ProductsTableProps {
 /** The change of a product that a new cell value means. */
 function cellChange(accessor: string, value: string): ProductChange {
   const priceCategoryId = priceCategoryOf(accessor);
-  if (priceCategoryId) return { field: "price", priceCategoryId, value };
+  if (priceCategoryId) {
+    return { field: "price", priceCategoryId, value };
+  }
 
   if (accessor === "name" || accessor === "comment" || accessor === "unitId") {
     return { field: accessor, value };
@@ -55,6 +60,7 @@ export function ProductsTable({
   const [form, setForm] = useState<ProductFormState | null>(null);
   const { pending, setParams } = useListNavigation();
   const timeZone = useTimeZone();
+  const confirm = useConfirm();
 
   const columns: CatalogColumn<ProductRow>[] = [
     { accessor: "name", title: t("products.name"), kind: "text", required: true, value: (row) => row.name },
@@ -64,7 +70,6 @@ export function ProductsTable({
       kind: "select",
       options: units.map((unit) => ({ value: unit.id, label: unit.name })),
       width: 100,
-      centered: true,
       required: true,
       value: (row) => row.unitId,
     },
@@ -97,44 +102,34 @@ export function ProductsTable({
   const setArchived = async (row: ProductRow, archived: boolean) => {
     try {
       const result = await changeProductAction(row.id, { field: "archived", value: archived });
-      notifications.show(
-        result.ok
-          ? { color: "green", message: t(archived ? "products.deleted" : "products.restored") }
-          : { color: "red", message: t("saveFailed") },
-      );
+      if (result.ok) {
+        toast.success(t(archived ? "products.deleted" : "products.restored"));
+      } else {
+        toast.error(t("saveFailed"));
+      }
     } catch {
-      notifications.show({ color: "red", message: t("saveFailed") });
+      toast.error(t("saveFailed"));
     }
   };
 
   const confirmDelete = (row: ProductRow) =>
-    modals.openConfirmModal({
+    confirm({
       title: t("products.deleteTitle"),
-      children: <Text size="sm">{t("products.deleteText", { name: row.name })}</Text>,
-      labels: { confirm: t("actions.delete"), cancel: t("cancel") },
-      confirmProps: { color: "red" },
-      onConfirm: () => setArchived(row, true),
+      text: t("products.deleteText", { name: row.name }),
+      confirmLabel: t("actions.delete"),
+      cancelLabel: t("cancel"),
+      destructive: true,
+      onConfirm: () => void setArchived(row, true),
     });
 
   return (
-    <Stack>
-      <Group align="flex-end">
-        <SearchInput
-          label={t("search")}
-          placeholder={t("products.searchPlaceholder")}
-          query={query}
-          onSearch={(next) => setParams({ q: next })}
-        />
-        <Checkbox
-          label={t("showArchived")}
-          checked={showArchived}
-          onChange={(event) => setParams({ archived: event.currentTarget.checked ? "1" : null })}
-          mb={8}
-        />
-        <Button ml="auto" onClick={() => setForm({ mode: "create" })}>
+    <div className="page-fill">
+      <PageHeader title={t("products.title")} note={total}>
+        <Button onClick={() => setForm({ mode: "create" })}>
+          <Plus />
           {t("products.create")}
         </Button>
-      </Group>
+      </PageHeader>
 
       <CatalogTable
         storeColumnsKey="catalog-products"
@@ -144,6 +139,21 @@ export function ProductsTable({
         pageSize={pageSize}
         state={state}
         columns={columns}
+        search={
+          <SearchInput
+            label={t("search")}
+            placeholder={t("products.searchPlaceholder")}
+            query={query}
+            onSearch={(next) => setParams({ q: next })}
+          />
+        }
+        options={
+          <LabeledCheckbox
+            label={t("showArchived")}
+            checked={showArchived}
+            onChange={(checked) => setParams({ archived: checked ? "1" : null })}
+          />
+        }
         fetching={pending}
         onCellSave={async (row, accessor, value) => (await changeProductAction(row.id, cellChange(accessor, value))).ok}
         isArchived={(row) => row.archived}
@@ -154,6 +164,6 @@ export function ProductsTable({
       />
 
       {form && <ProductFormModal {...form} units={units} categories={categories} onClose={() => setForm(null)} />}
-    </Stack>
+    </div>
   );
 }

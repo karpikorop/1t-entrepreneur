@@ -1,22 +1,12 @@
 "use client";
 
-import {
-  CloseButton,
-  FocusTrap,
-  Group,
-  Modal,
-  NavLink,
-  Scroller,
-  Tabs,
-  Text,
-  Title,
-  useMantineTheme,
-} from "@mantine/core";
-import { useMediaQuery, useWindowEvent } from "@mantine/hooks";
-import { Building2, Calculator, FileText, Lock, Sun, User, Users } from "lucide-react";
+import { Building2, Calculator, FileText, Lock, Sun, User, Users, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, type Ref, useContext, useRef } from "react";
+import { Dialog } from "radix-ui";
+import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { InDialogContext, keepOpenForToasts, overlayClass } from "@/components/ui/dialog";
 import {
   findSettingsSection,
   settingsGroups,
@@ -24,7 +14,7 @@ import {
   type SettingsSectionKey,
   visibleSettingsSections,
 } from "@/lib/settings-sections";
-import classes from "./Settings.module.css";
+import { cn } from "@/lib/utils";
 
 const icons: Record<SettingsSectionKey, ReactNode> = {
   profile: <User />,
@@ -49,90 +39,76 @@ export function useOpenSettingsSection(): OpenSection {
   return open;
 }
 
-interface SettingsFrameProps {
+interface SettingsNavProps {
   isOwner: boolean;
-  open: OpenSection;
-  onClose: () => void;
-  ref?: Ref<HTMLDivElement>;
-  children: ReactNode;
+  active: SettingsSectionKey;
 }
 
-function SettingsFrame({ isOwner, open, onClose, ref, children }: SettingsFrameProps) {
+/** The sections in a column, for wide screens. */
+function SettingsSidebar({ isOwner, active }: SettingsNavProps) {
   const t = useTranslations("cabinet.settings");
-  const pathname = usePathname();
-  const active = findSettingsSection(pathname.split("/").pop() ?? "")?.key ?? "profile";
+  const open = useOpenSettingsSection();
   const sections = visibleSettingsSections(isOwner);
 
   return (
-    <OpenSectionContext value={open}>
-      <div ref={ref} className={classes.frame}>
-        <FocusTrap.InitialFocus />
-        <nav className={classes.sidebar}>
-          <Title order={3} className={classes.sidebarTitle}>
-            {t("title")}
-          </Title>
-          {settingsGroups.map((group) => {
-            const items = sections.filter((section) => section.group === group);
-            if (items.length === 0) {
-              return null;
-            }
-            return (
-              <div key={group}>
-                <Text className={classes.groupLabel}>{t(`groups.${group}`)}</Text>
-                {items.map(({ key }) => (
-                  <NavLink
-                    key={key}
-                    component="button"
-                    label={t(`nav.${key}`)}
-                    leftSection={icons[key]}
-                    active={key === active}
-                    onClick={() => open(key)}
-                  />
-                ))}
-              </div>
-            );
-          })}
-        </nav>
+    <nav className="hidden w-60 shrink-0 flex-col overflow-y-auto border-r bg-background p-3 md:flex">
+      <p className="px-2.5 pt-2 pb-1 text-lg font-semibold tracking-tight">{t("title")}</p>
+      {settingsGroups.map((group) => {
+        const items = sections.filter((section) => section.group === group);
 
-        <div className={classes.content}>
-          <Group justify="space-between" wrap="nowrap" className={classes.header}>
-            <Title order={2} hiddenFrom="sm">
-              {t("title")}
-            </Title>
-            <Title order={2} visibleFrom="sm">
-              {t(`nav.${active}`)}
-            </Title>
-            <CloseButton onClick={onClose} aria-label={t("close")} />
-          </Group>
+        return (
+          items.length > 0 && (
+            <div key={group} className="flex flex-col gap-0.5">
+              <p className="px-2.5 pt-3 pb-1 text-xs font-medium text-muted-foreground/80">{t(`groups.${group}`)}</p>
+              {items.map(({ key }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={key === active ? "page" : undefined}
+                  onClick={() => open(key)}
+                  className={cn(
+                    "flex h-8.5 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-4.5",
+                    key === active &&
+                      "bg-card text-foreground shadow-xs hover:bg-card dark:bg-white/8 dark:hover:bg-white/8 [&_svg]:text-brand",
+                  )}
+                >
+                  {icons[key]}
+                  {t(`nav.${key}`)}
+                </button>
+              ))}
+            </div>
+          )
+        );
+      })}
+    </nav>
+  );
+}
 
-          <Tabs
-            value={active}
-            onChange={(key) => {
-              const section = findSettingsSection(key ?? "");
-              if (section) {
-                open(section.key);
-              }
-            }}
-            hiddenFrom="sm"
-          >
-            <Scroller
-              startControlProps={{ "aria-label": t("scrollBack") }}
-              endControlProps={{ "aria-label": t("scrollForward") }}
-            >
-              <Tabs.List className={classes.tabsList}>
-                {sections.map(({ key }) => (
-                  <Tabs.Tab key={key} value={key}>
-                    {t(`nav.${key}`)}
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Scroller>
-          </Tabs>
+/** The sections in a row that scrolls sideways, for phones. */
+function SettingsTabs({ isOwner, active }: SettingsNavProps) {
+  const t = useTranslations("cabinet.settings");
+  const open = useOpenSettingsSection();
+  const activeTab = useRef<HTMLButtonElement>(null);
 
-          <div className={classes.body}>{children}</div>
-        </div>
-      </div>
-    </OpenSectionContext>
+  useEffect(() => {
+    void activeTab.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [active]);
+
+  return (
+    <nav className="scrollbar-none flex shrink-0 gap-1.5 overflow-x-auto border-b px-4 pb-3 md:hidden">
+      {visibleSettingsSections(isOwner).map(({ key }) => (
+        <button
+          key={key}
+          ref={key === active ? activeTab : undefined}
+          type="button"
+          aria-current={key === active ? "page" : undefined}
+          onClick={() => open(key)}
+          className="h-9 shrink-0 rounded-full border px-3.5 text-[0.8125rem] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+        >
+          {t(`nav.${key}`)}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -150,55 +126,54 @@ interface SettingsModalProps {
 export function SettingsModal({ isOwner, standalone = false, children }: SettingsModalProps) {
   const t = useTranslations("cabinet.settings");
   const router = useRouter();
-  const theme = useMantineTheme();
-  const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
+  const pathname = usePathname();
+  const windowRef = useRef<HTMLDivElement>(null);
+  const active = findSettingsSection(pathname.split("/").pop() ?? "")?.key ?? "profile";
 
   const close = () => (standalone ? router.push("/app") : router.back());
   const open: OpenSection = (key) =>
     standalone ? window.location.assign(settingsPath(key)) : router.replace(settingsPath(key));
 
-  const frame = useRef<HTMLDivElement>(null);
-  /**
-   * Escape closes this window only when the focus is in it or on an element around it, such as the page body.
-   * A window opened from a section has its own Escape, and an open dropdown marks its input to keep the key.
-   */
-  useWindowEvent(
-    "keydown",
-    (event) => {
-      const { target } = event;
-      if (event.key !== "Escape" || event.isComposing || !(target instanceof Element)) {
-        return;
-      }
-      if (target.getAttribute("data-mantine-stop-propagation") === "true") {
-        return;
-      }
-      if (frame.current && (frame.current.contains(target) || target.contains(frame.current))) {
-        close();
-      }
-    },
-    { capture: true },
-  );
-
   return (
-    <Modal
-      opened
-      onClose={close}
-      size={960}
-      padding={0}
-      withCloseButton={false}
-      /** In place, so the server renders the section inside the window too. */
-      withinPortal={false}
-      /** Escape belongs to a window opened from a section: here it would close both windows. */
-      closeOnEscape={false}
-      /** Below the default layer of windows, so a window opened from a section shows over this one. */
-      zIndex={150}
-      fullScreen={isMobile}
-      aria-label={t("title")}
-      classNames={{ inner: classes.modalInner, body: classes.modalBody }}
-    >
-      <SettingsFrame ref={frame} isOwner={isOwner} open={open} onClose={close}>
-        {children}
-      </SettingsFrame>
-    </Modal>
+    /* Not in a portal, so the server renders the section inside the window too. */
+    <Dialog.Root open onOpenChange={(next) => !next && close()}>
+      <Dialog.Overlay className={cn(overlayClass, "z-40")} />
+      <Dialog.Content
+        ref={windowRef}
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          windowRef.current?.focus();
+        }}
+        onInteractOutside={keepOpenForToasts}
+        className="fixed inset-0 z-40 flex overflow-hidden bg-popover text-popover-foreground outline-none md:inset-auto md:top-1/2 md:left-1/2 md:h-[min(42rem,calc(100dvh-6rem))] md:w-[min(62rem,calc(100vw-4rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:animate-in md:rounded-2xl md:border md:shadow-2xl md:duration-200 md:fade-in-0 md:zoom-in-97 print:hidden"
+      >
+        <InDialogContext value={true}>
+          <OpenSectionContext value={open}>
+            <SettingsSidebar isOwner={isOwner} active={active} />
+
+            <div className="flex min-w-0 flex-1 flex-col">
+              <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 md:px-8 md:pt-6 md:pb-4">
+                <Dialog.Title className="text-xl font-semibold tracking-tight">
+                  <span className="md:hidden">{t("title")}</span>
+                  <span className="max-md:hidden">{t(`nav.${active}`)}</span>
+                </Dialog.Title>
+                <Dialog.Close asChild>
+                  <Button variant="ghost" size="icon" aria-label={t("close")} className="-mr-2">
+                    <X />
+                  </Button>
+                </Dialog.Close>
+              </header>
+
+              <SettingsTabs isOwner={isOwner} active={active} />
+
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-8 md:pt-1 md:pb-8">
+                {children}
+              </div>
+            </div>
+          </OpenSectionContext>
+        </InDialogContext>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

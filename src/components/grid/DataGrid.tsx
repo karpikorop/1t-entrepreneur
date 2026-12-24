@@ -1,0 +1,191 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useCallback, useMemo } from "react";
+import { Skeleton } from "@/components/ui/spinner";
+import { useIsDesktop } from "@/lib/use-is-desktop";
+import { cn } from "@/lib/utils";
+import type { GridRowRef } from "./AgGrid";
+import { GridCards } from "./GridCards";
+import { GridFooter } from "./GridFooter";
+import type { GridColumn, GridPaging, RowTone } from "./types";
+
+function GridSkeleton() {
+  return (
+    <div className="flex flex-col gap-2.5 p-4" aria-busy>
+      {Array.from({ length: 4 }, (_, index) => (
+        <Skeleton key={index} className="h-8 w-full" />
+      ))}
+    </div>
+  );
+}
+
+/** The grid library is large and works only in the browser, so phones never load it. */
+const AgGrid = dynamic(() => import("./AgGrid"), { ssr: false, loading: GridSkeleton });
+
+interface DataGridProps<T> {
+  rows: T[];
+  getRowId: (row: T) => string;
+  columns: GridColumn<T>[];
+  rowTone?: (row: T) => RowTone | undefined;
+  /** Rows that stay above and below the others when the table scrolls. */
+  pinnedTop?: T[];
+  pinnedBottom?: T[];
+  /** Shown instead of the rows when there are none. */
+  empty?: ReactNode;
+  /** New rows are loading. The old ones stay in place until then. */
+  fetching?: boolean;
+  onRowClick?: (row: T) => void;
+  /** A tap on the card of a row on a phone, when it does not do the same as a click on the row. */
+  onCardClick?: (row: T) => void;
+  onCellEdit?: (row: T, key: string, text: string) => void;
+  paging?: GridPaging;
+  /** The grid takes the rest of the page height and scrolls inside. The page has to use `page-fill`. */
+  fill?: boolean;
+  /** The browser remembers column widths under this key. */
+  storageKey?: string;
+  className?: string;
+}
+
+/** A table: a grid on wide screens and a list of cards on phones. */
+export function DataGrid<T>({
+  rows,
+  getRowId,
+  columns,
+  rowTone,
+  pinnedTop = [],
+  pinnedBottom = [],
+  empty,
+  fetching = false,
+  onRowClick,
+  onCardClick = onRowClick,
+  onCellEdit,
+  paging,
+  fill = false,
+  storageKey,
+  className,
+}: DataGridProps<T>) {
+  const t = useTranslations("frame");
+  const isDesktop = useIsDesktop();
+
+  const byId = useMemo(
+    () => new Map([...pinnedTop, ...rows, ...pinnedBottom].map((row) => [getRowId(row), row])),
+    [pinnedTop, rows, pinnedBottom, getRowId],
+  );
+  const byKey = useMemo(() => new Map(columns.map((column) => [column.key, column])), [columns]);
+
+  const renderCell = useCallback(
+    (rowId: string, key: string) => {
+      const row = byId.get(rowId);
+      return row === undefined ? null : byKey.get(key)?.render(row);
+    },
+    [byId, byKey],
+  );
+  const renderHeader = useCallback(
+    (key: string) => {
+      const column = byKey.get(key);
+      return column?.header ?? <span className="truncate">{column?.title}</span>;
+    },
+    [byKey],
+  );
+
+  const toRef = (row: T): GridRowRef => ({
+    id: getRowId(row),
+    tone: rowTone?.(row),
+    values: Object.fromEntries(columns.flatMap(({ key, edit }) => (edit ? [[key, edit.value(row)]] : []))),
+  });
+
+  const isEmpty = rows.length === 0;
+  const emptyState = isEmpty && (
+    <div className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center text-sm text-muted-foreground">
+      {empty ?? t("noRecords")}
+    </div>
+  );
+
+  return (
+    <div
+      aria-busy={fetching}
+      className={cn(
+        "flex min-w-0 flex-col gap-3 md:gap-0",
+        fill && "panel-bleed md:-mb-6 md:min-h-0 md:flex-1 md:border-t",
+        className,
+      )}
+    >
+      {isDesktop !== true && (
+        <div className={cn("flex flex-col gap-2 transition-opacity md:hidden", fetching && "opacity-50")}>
+          <GridCards
+            rows={[...pinnedTop, ...rows, ...pinnedBottom]}
+            getRowId={getRowId}
+            columns={columns}
+            rowTone={rowTone}
+            onCardClick={onCardClick}
+          />
+          {emptyState}
+        </div>
+      )}
+
+      {isDesktop !== false && (
+        <div className={cn("relative hidden min-w-0 md:block", fill && "md:min-h-0 md:flex-1")}>
+          {fetching && (
+            <div className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-brand/15">
+              <div className="h-full w-1/3 animate-[grid-loading_1s_ease-in-out_infinite] bg-brand" />
+            </div>
+          )}
+          <div className={cn("h-full transition-opacity", fetching && "opacity-60")}>
+            <AgGrid
+              columns={columns.map((column) => ({
+                key: column.key,
+                title: column.title,
+                align: column.align ?? "left",
+                width: column.width,
+                minWidth: column.minWidth,
+                grow: column.grow ?? false,
+                pinned: column.pinned,
+                resizable: column.resizable ?? true,
+                editable: column.edit !== undefined,
+                options: column.edit?.options,
+              }))}
+              rows={rows.map(toRef)}
+              pinnedTop={pinnedTop.map(toRef)}
+              pinnedBottom={pinnedBottom.map(toRef)}
+              renderCell={renderCell}
+              renderHeader={renderHeader}
+              validate={(key, text) => byKey.get(key)?.edit?.validate?.(text) ?? null}
+              onEdit={(rowId, key, text) => {
+                const row = byId.get(rowId);
+                if (row !== undefined) {
+                  onCellEdit?.(row, key, text);
+                }
+              }}
+              onRowClick={
+                onRowClick &&
+                ((rowId) => {
+                  const row = byId.get(rowId);
+                  if (row !== undefined) {
+                    onRowClick(row);
+                  }
+                })
+              }
+              fill={fill}
+              storageKey={storageKey}
+            />
+          </div>
+          {isEmpty && fill ? (
+            <div className="pointer-events-none absolute inset-0 top-10 flex items-center justify-center *:pointer-events-auto">
+              {emptyState}
+            </div>
+          ) : (
+            emptyState
+          )}
+        </div>
+      )}
+
+      {paging && paging.total > 0 && (
+        <div className={cn("py-1", fill && "md:border-t md:px-6 md:py-2")}>
+          <GridFooter {...paging} />
+        </div>
+      )}
+    </div>
+  );
+}

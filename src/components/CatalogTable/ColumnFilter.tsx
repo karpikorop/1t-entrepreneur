@@ -1,8 +1,10 @@
 "use client";
 
-import { Button, Checkbox, Group, ScrollArea, Stack, TextInput } from "@mantine/core";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { LabeledCheckbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { type ColumnKind, rangeValue, readList, readRange } from "@/lib/table-params";
 
 interface ColumnFilterProps {
@@ -14,7 +16,7 @@ interface ColumnFilterProps {
   onApply: (value: string | null) => void;
 }
 
-/** The content of a column filter popover. The filter works after "Apply" or Enter. */
+/** The form of one column filter. The filter works after "Apply" or Enter. */
 export function ColumnFilter({ kind, value = "", options = [], onApply }: ColumnFilterProps) {
   const t = useTranslations("catalogs.filter");
   const [text, setText] = useState(value);
@@ -24,65 +26,67 @@ export function ColumnFilter({ kind, value = "", options = [], onApply }: Column
   const apply = (event: FormEvent) => {
     event.preventDefault();
 
-    if (kind === "text") onApply(text.trim() || null);
-    if (kind === "number") onApply(rangeValue(range.from, range.to));
-    if (kind === "select" || kind === "boolean") onApply(selected.join(",") || null);
+    if (kind === "text") {
+      onApply(text.trim() || null);
+    }
+    if (kind === "number") {
+      onApply(rangeValue(range.from, range.to));
+    }
+    if (kind === "select" || kind === "boolean") {
+      onApply(selected.join(",") || null);
+    }
   };
 
+  const toggle = (option: string, checked: boolean) =>
+    setSelected(checked ? [...selected, option] : selected.filter((item) => item !== option));
+
   return (
-    <form onSubmit={apply}>
-      <Stack gap="xs" w={220}>
-        {kind === "text" && (
-          <TextInput
-            size="xs"
-            placeholder={t("text")}
-            data-autofocus
-            value={text}
-            onChange={(event) => setText(event.currentTarget.value)}
-          />
-        )}
+    <form onSubmit={apply} className="flex flex-col gap-3">
+      {kind === "text" && (
+        <Input
+          placeholder={t("text")}
+          aria-label={t("text")}
+          value={text}
+          onChange={(event) => setText(event.currentTarget.value)}
+        />
+      )}
 
-        {kind === "number" && (
-          <Group gap="xs" grow>
-            <TextInput
-              size="xs"
-              placeholder={t("from")}
+      {kind === "number" && (
+        <div className="grid grid-cols-2 gap-2">
+          {(["from", "to"] as const).map((side) => (
+            <Input
+              key={side}
+              placeholder={t(side)}
+              aria-label={t(side)}
               inputMode="decimal"
-              data-autofocus
-              value={range.from}
-              onChange={(event) => setRange({ ...range, from: event.currentTarget.value })}
+              value={range[side]}
+              onChange={(event) => setRange({ ...range, [side]: event.currentTarget.value })}
             />
-            <TextInput
-              size="xs"
-              placeholder={t("to")}
-              inputMode="decimal"
-              value={range.to}
-              onChange={(event) => setRange({ ...range, to: event.currentTarget.value })}
+          ))}
+        </div>
+      )}
+
+      {(kind === "select" || kind === "boolean") && (
+        <div className="flex max-h-60 flex-col overflow-y-auto">
+          {options.map((option) => (
+            <LabeledCheckbox
+              key={option.value}
+              label={option.label}
+              checked={selected.includes(option.value)}
+              onChange={(checked) => toggle(option.value, checked)}
             />
-          </Group>
-        )}
+          ))}
+        </div>
+      )}
 
-        {(kind === "select" || kind === "boolean") && (
-          <ScrollArea.Autosize mah={240}>
-            <Checkbox.Group value={selected} onChange={setSelected}>
-              <Stack gap={6}>
-                {options.map((option) => (
-                  <Checkbox key={option.value} size="xs" value={option.value} label={option.label} />
-                ))}
-              </Stack>
-            </Checkbox.Group>
-          </ScrollArea.Autosize>
-        )}
-
-        <Group justify="space-between">
-          <Button size="compact-xs" variant="subtle" color="gray" onClick={() => onApply(null)}>
-            {t("reset")}
-          </Button>
-          <Button size="compact-xs" type="submit">
-            {t("apply")}
-          </Button>
-        </Group>
-      </Stack>
+      <div className="flex justify-between gap-2">
+        <Button size="xs" variant="ghost" onClick={() => onApply(null)}>
+          {t("reset")}
+        </Button>
+        <Button size="xs" type="submit">
+          {t("apply")}
+        </Button>
+      </div>
     </form>
   );
 }

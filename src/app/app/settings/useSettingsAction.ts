@@ -1,5 +1,5 @@
-import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import type { SettingsResult } from "./actions";
 
 /**
@@ -17,15 +17,15 @@ export function useSettingsAction() {
     try {
       const result = await action();
       if (result.ok) {
-        notifications.show({ color: "green", message: success });
+        toast.success(success);
       } else if (result.error === "locked") {
-        notifications.show({ color: "red", message: t("errors.locked") });
+        toast.error(t("errors.locked"));
       } else if (result.error !== "emailTaken") {
-        notifications.show({ color: "red", message: ta("unknownError") });
+        toast.error(ta("unknownError"));
       }
       return result;
     } catch {
-      notifications.show({ color: "red", message: ta("unknownError") });
+      toast.error(ta("unknownError"));
       return null;
     }
   };

@@ -1,6 +1,5 @@
 "use client";
 
-import { Anchor } from "@mantine/core";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -12,9 +11,12 @@ export function BackLink({ back }: { back: string | null }) {
   const href = back ?? documentSections.all.href;
 
   return (
-    <Anchor component={Link} href={href} size="sm" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-      <ArrowLeft size={16} />
+    <Link
+      href={href}
+      className="group -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
       {t(sectionOfHref(href).key)}
-    </Anchor>
+    </Link>
   );
 }

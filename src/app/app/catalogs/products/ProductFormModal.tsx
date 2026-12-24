@@ -1,9 +1,11 @@
 "use client";
 
-import { Button, Divider, Group, Modal, Select, SimpleGrid, Stack, Text, Textarea, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { FormSelectField, FormTextareaField, FormTextField } from "@/components/form/FormFields";
+import { Button } from "@/components/ui/button";
+import { DialogActions, FormDialog } from "@/components/ui/dialog";
 import { translatedResolver } from "@/lib/form";
 import { toDecimal } from "@/lib/money";
 import type { ProductRow } from "@/server/catalogs";
@@ -34,25 +36,27 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
     categories.map((category) => [category.id, priceText(product?.prices[category.id])]),
   );
 
-  const form = useForm<ProductFormValues>({
-    initialValues: {
+  const { control, handleSubmit, setError, formState } = useForm<ProductFormValues>({
+    defaultValues: {
       name: product?.name ?? "",
       fullName: product?.fullName ?? "",
       unitId: product?.unitId ?? units.find((unit) => unit.isDefault)?.id ?? "",
       comment: product?.comment ?? "",
       prices: initialPrices,
     },
-    validate: translatedResolver(productFormSchema, tv),
+    resolver: translatedResolver(productFormSchema, tv),
   });
 
   const isEdit = mode === "edit";
 
-  const submit = form.onSubmit(async (values) => {
+  const submit = handleSubmit(async (values) => {
     if (isEdit) {
       /** The price history has no "no price" record, so an existing price cannot become empty. */
       const cleared = Object.keys(initialPrices).filter((id) => initialPrices[id] && !values.prices[id].trim());
-      cleared.forEach((id) => form.setFieldError(`prices.${id}`, t("products.priceRequired")));
-      if (cleared.length > 0) return;
+      cleared.forEach((id) => setError(`prices.${id}`, { message: t("products.priceRequired") }));
+      if (cleared.length > 0) {
+        return;
+      }
     }
 
     /** An edit sends only the prices that the user changed, so the history gets no equal rows. */
@@ -63,78 +67,77 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
     try {
       const result = await saveProductAction({ ...values, prices }, isEdit ? product?.id : undefined);
       if (!result.ok) {
-        notifications.show({ color: "red", message: t("saveFailed") });
+        toast.error(t("saveFailed"));
         return;
       }
 
-      notifications.show({ color: "green", message: t(isEdit ? "products.saved" : "products.created") });
+      toast.success(t(isEdit ? "products.saved" : "products.created"));
       onClose();
     } catch {
-      notifications.show({ color: "red", message: t("saveFailed") });
+      toast.error(t("saveFailed"));
     }
   });
 
   return (
-    <Modal opened onClose={onClose} title={t(isEdit ? "products.editTitle" : "products.newTitle")} size="lg">
-      <form onSubmit={submit}>
-        <Stack>
-          <TextInput
-            label={t("products.name")}
-            placeholder={tp("productName")}
-            withAsterisk
-            data-autofocus
-            {...form.getInputProps("name")}
-          />
-          <TextInput
-            label={t("products.fullName")}
-            placeholder={tp("productFullName")}
-            {...form.getInputProps("fullName")}
-          />
-          <Select
-            label={t("products.unitFull")}
-            placeholder={tp("unit")}
-            withAsterisk
-            data={units.map((unit) => ({ value: unit.id, label: unit.name }))}
-            allowDeselect={false}
-            {...form.getInputProps("unitId")}
-          />
-          <Textarea
-            label={t("products.comment")}
-            placeholder={tp("comment")}
-            autosize
-            minRows={2}
-            {...form.getInputProps("comment")}
-          />
+    <FormDialog open onClose={onClose} title={t(isEdit ? "products.editTitle" : "products.newTitle")} size="lg">
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <FormTextField
+          control={control}
+          name="name"
+          label={t("products.name")}
+          placeholder={tp("productName")}
+          required
+        />
+        <FormTextField
+          control={control}
+          name="fullName"
+          label={t("products.fullName")}
+          placeholder={tp("productFullName")}
+        />
+        <FormSelectField
+          control={control}
+          name="unitId"
+          emptyValue=""
+          label={t("products.unitFull")}
+          placeholder={tp("unit")}
+          required
+          options={units.map((unit) => ({ value: unit.id, label: unit.name }))}
+        />
+        <FormTextareaField
+          control={control}
+          name="comment"
+          label={t("products.comment")}
+          placeholder={tp("comment")}
+          rows={2}
+        />
 
-          <Divider label={t("products.prices")} labelPosition="left" />
-          <SimpleGrid cols={{ base: 1, xs: 2 }}>
+        <fieldset className="mt-1 flex flex-col gap-3 border-t pt-4">
+          <legend className="float-left text-sm font-semibold">{t("products.prices")}</legend>
+          <div className="grid grid-cols-2 gap-4">
             {categories.map((category) => (
-              <TextInput
+              <FormTextField
                 key={category.id}
+                control={control}
+                name={`prices.${category.id}`}
                 label={category.name}
                 placeholder={tp("price")}
                 inputMode="decimal"
-                styles={{ input: { textAlign: "right" } }}
-                {...form.getInputProps(`prices.${category.id}`)}
+                align="right"
               />
             ))}
-          </SimpleGrid>
-          {isEdit && (
-            <Text size="sm" c="dimmed">
-              {t("products.pricesHint")}
-            </Text>
-          )}
+          </div>
+          {isEdit && <p className="text-xs text-muted-foreground">{t("products.pricesHint")}</p>}
+        </fieldset>
 
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" loading={form.submitting}>
-              {t("save")}
-            </Button>
-          </Group>
-        </Stack>
+        <DialogActions>
+          <Button variant="outline" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" loading={formState.isSubmitting}>
+            {t("save")}
+          </Button>
+        </DialogActions>
       </form>
-    </Modal>
+    </FormDialog>
   );
 }

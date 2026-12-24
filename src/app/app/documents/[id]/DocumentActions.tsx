@@ -1,13 +1,20 @@
 "use client";
 
-import { ActionIcon, Button, Group, Menu, Stack, Text, Tooltip } from "@mantine/core";
-import { modals } from "@mantine/modals";
-import { notifications } from "@mantine/notifications";
-import { ChevronDown, Ellipsis, Pencil, Printer } from "lucide-react";
+import { ChevronDown, Ellipsis, LoaderCircle, Pencil, Printer, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useLayoutEffect, useState } from "react";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ConfirmProvider";
 import { LinkButton } from "@/components/LinkButton";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip } from "@/components/ui/tooltip";
 import { isFormDocumentType, paymentTypeOf, refundTypeOf, returnTypeOf } from "@/lib/document-form";
 import { getDocumentPrintForm } from "@/lib/document-print";
 import { editDocumentHref, newDocumentHref } from "@/lib/document-sections";
@@ -41,6 +48,7 @@ interface DocumentActionsProps {
 export function DocumentActions({ view, back, title, meta }: DocumentActionsProps) {
   const t = useTranslations("document.actions");
   const te = useTranslations("errors");
+  const confirm = useConfirm();
   const [running, setRunning] = useState<Action | null>(null);
   const [error, setError] = useState<DocumentActionError | null>(null);
   const { document, payment } = view;
@@ -50,10 +58,10 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
 
   if (document.status === "deleted") {
     return (
-      <Stack gap={4}>
+      <div className="flex flex-col gap-1.5">
         {title}
         {meta}
-      </Stack>
+      </div>
     );
   }
 
@@ -62,22 +70,26 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
     setError(null);
     try {
       const result = await actions[action].run(document.id);
-      if (result.ok) notifications.show({ color: "green", message: t(actions[action].done) });
-      else setError(result.error);
+      if (result.ok) {
+        toast.success(t(actions[action].done));
+      } else {
+        setError(result.error);
+      }
     } catch {
-      notifications.show({ color: "red", message: te("unexpected") });
+      toast.error(te("unexpected"));
     } finally {
       setRunning(null);
     }
   };
 
   const confirmDelete = () =>
-    modals.openConfirmModal({
+    confirm({
       title: t("deleteTitle"),
-      children: <Text size="sm">{t("deleteText")}</Text>,
-      labels: { confirm: t("delete"), cancel: t("cancel") },
-      confirmProps: { color: "red" },
-      onConfirm: () => run("delete"),
+      text: t("deleteText"),
+      confirmLabel: t("delete"),
+      cancelLabel: t("cancel"),
+      destructive: true,
+      onConfirm: () => void run("delete"),
     });
 
   const posted = document.status === "posted";
@@ -95,73 +107,78 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
   ].filter((link): link is { label: string; href: string } => Boolean(link));
 
   return (
-    <Stack gap="sm">
-      <Stack gap={4}>
-        <Group justify="space-between" gap="md">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
           {title}
-          <Group gap="xs">
-            {getDocumentPrintForm(document) && (
-              <Button variant="default" leftSection={<Printer size={16} />} onClick={() => window.print()}>
-                {t("print")}
-              </Button>
-            )}
-            {isFormDocumentType(document.type) && (
-              <LinkButton
-                href={editDocumentHref(document.id, back)}
-                variant="default"
-                leftSection={<Pencil size={16} />}
-              >
-                {t("edit")}
-              </LinkButton>
-            )}
-            {!posted && (
-              <Tooltip label={t("noDate")} disabled={document.date !== null}>
+          {meta}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+          {getDocumentPrintForm(document) && (
+            <Button variant="outline" onClick={() => window.print()} className="max-md:flex-1">
+              <Printer />
+              {t("print")}
+            </Button>
+          )}
+          {isFormDocumentType(document.type) && (
+            <LinkButton href={editDocumentHref(document.id, back)} variant="outline" className="max-md:flex-1">
+              <Pencil />
+              {t("edit")}
+            </LinkButton>
+          )}
+          {createLinks.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant={posted ? "default" : "outline"} className="max-md:flex-1">
+                  {t("createFrom")}
+                  <ChevronDown className="-mr-1 opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {createLinks.map((link) => (
+                  <DropdownMenuItem key={link.href} asChild>
+                    <Link href={link.href}>{link.label}</Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {!posted && (
+            <Tooltip label={t("noDate")} disabled={document.date !== null}>
+              <span>
                 <Button loading={running === "post"} disabled={disabled || !document.date} onClick={() => run("post")}>
                   {t("post")}
                 </Button>
-              </Tooltip>
-            )}
-            {createLinks.length > 0 && (
-              <Menu position="bottom-end">
-                <Menu.Target>
-                  <Button variant="light" rightSection={<ChevronDown size={16} />}>
-                    {t("createFrom")}
-                  </Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  {createLinks.map((link) => (
-                    <Menu.Item key={link.href} component={Link} href={link.href}>
-                      {link.label}
-                    </Menu.Item>
-                  ))}
-                </Menu.Dropdown>
-              </Menu>
-            )}
-            <Menu position="bottom-end">
-              <Menu.Target>
-                <ActionIcon
-                  variant="default"
-                  size="input-sm"
-                  aria-label={t("more")}
-                  loading={running === "unpost" || running === "delete"}
-                  disabled={disabled}
-                >
-                  <Ellipsis size={16} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {posted && <Menu.Item onClick={() => run("unpost")}>{t("unpost")}</Menu.Item>}
-                {posted && <Menu.Divider />}
-                <Menu.Item color="red" onClick={confirmDelete}>
-                  {t("delete")}
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        </Group>
-        {meta}
-      </Stack>
+              </span>
+            </Tooltip>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={t("more")} disabled={disabled}>
+                {running === "unpost" || running === "delete" ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Ellipsis />
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {posted && (
+                <DropdownMenuItem onSelect={() => void run("unpost")}>
+                  <Undo2 />
+                  {t("unpost")}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem destructive onSelect={confirmDelete}>
+                <Trash2 />
+                {t("delete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
       {error && <DocumentError error={error} />}
-    </Stack>
+    </div>
   );
 }

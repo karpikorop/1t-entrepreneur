@@ -1,0 +1,264 @@
+@layer theme, base, ag-grid, components, utilities;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root,
+.light {
+  color-scheme: light;
+
+  --radius: 0.625rem;
+
+  --background: oklch(0.966 0.003 70);
+  --foreground: oklch(0.21 0.008 60);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.235 0.008 60);
+  --primary-foreground: oklch(0.985 0.002 70);
+  --secondary: oklch(0.958 0.003 70);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.972 0.002 70);
+  --muted-foreground: oklch(0.5 0.012 60);
+  --accent: oklch(0.96 0.004 70);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.55 0.205 27);
+  --border: oklch(0.918 0.004 70);
+  --input: oklch(0.875 0.005 70);
+  --ring: oklch(0.646 0.194 41);
+
+  /* The orange of the logo. "strong" is dark enough for text. */
+  --brand: oklch(0.646 0.194 41);
+  --brand-strong: oklch(0.553 0.174 38.4);
+  --brand-soft: oklch(0.965 0.025 60);
+
+  --tone-blue: oklch(0.47 0.15 255);
+  --tone-blue-soft: oklch(0.955 0.022 255);
+  --tone-green: oklch(0.46 0.115 155);
+  --tone-green-soft: oklch(0.955 0.035 160);
+  --tone-amber: oklch(0.5 0.115 70);
+  --tone-amber-soft: oklch(0.962 0.05 88);
+  --tone-red: oklch(0.52 0.19 27);
+  --tone-red-soft: oklch(0.958 0.022 20);
+  --tone-violet: oklch(0.48 0.17 295);
+  --tone-violet-soft: oklch(0.957 0.022 300);
+  --tone-gray: oklch(0.44 0.01 60);
+  --tone-gray-soft: oklch(0.95 0.003 70);
+
+  --shadow-panel: 0 1px 2px oklch(0.2 0.01 60 / 0.04), 0 8px 24px -12px oklch(0.2 0.01 60 / 0.08);
+
+  --tabbar-height: calc(3.75rem + env(safe-area-inset-bottom));
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.158 0.004 60);
+  --foreground: oklch(0.955 0.003 70);
+  --card: oklch(0.198 0.005 60);
+  --popover: oklch(0.232 0.006 60);
+  --primary: oklch(0.945 0.004 70);
+  --primary-foreground: oklch(0.2 0.006 60);
+  --secondary: oklch(0.262 0.006 60);
+  --muted: oklch(0.222 0.005 60);
+  --muted-foreground: oklch(0.7 0.01 65);
+  --accent: oklch(0.255 0.006 60);
+  --destructive: oklch(0.66 0.19 25);
+  --border: oklch(1 0 0 / 0.09);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.705 0.187 47.6);
+
+  --brand: oklch(0.705 0.187 47.6);
+  --brand-strong: oklch(0.76 0.155 55);
+  --brand-soft: oklch(0.3 0.055 45);
+
+  --tone-blue: oklch(0.79 0.11 255);
+  --tone-blue-soft: oklch(0.31 0.06 258);
+  --tone-green: oklch(0.81 0.13 158);
+  --tone-green-soft: oklch(0.3 0.05 160);
+  --tone-amber: oklch(0.84 0.13 85);
+  --tone-amber-soft: oklch(0.32 0.05 75);
+  --tone-red: oklch(0.76 0.14 22);
+  --tone-red-soft: oklch(0.31 0.07 22);
+  --tone-violet: oklch(0.8 0.11 298);
+  --tone-violet-soft: oklch(0.32 0.07 296);
+  --tone-gray: oklch(0.79 0.008 65);
+  --tone-gray-soft: oklch(0.285 0.006 60);
+
+  --shadow-panel: none;
+}
+
+@theme inline {
+  --font-sans: var(--font-onest), system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-tone-blue: var(--tone-blue);
+  --color-tone-blue-soft: var(--tone-blue-soft);
+  --color-tone-green: var(--tone-green);
+  --color-tone-green-soft: var(--tone-green-soft);
+  --color-tone-amber: var(--tone-amber);
+  --color-tone-amber-soft: var(--tone-amber-soft);
+  --color-tone-red: var(--tone-red);
+  --color-tone-red-soft: var(--tone-red-soft);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-violet-soft: var(--tone-violet-soft);
+  --color-tone-gray: var(--tone-gray);
+  --color-tone-gray-soft: var(--tone-gray-soft);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--brand) 26%, transparent);
+  }
+}
+
+/* A page that takes exactly the height of the screen, so its grid scrolls inside and the filters stay in view. */
+@utility page-fill {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  @media (min-width: 48rem) {
+    height: calc(100dvh - 4rem - 2px);
+    min-height: 34rem;
+  }
+}
+
+/* Moves a block to the edges of the content panel. */
+@utility panel-bleed {
+  @media (min-width: 48rem) {
+    margin-inline: -1.5rem;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* An open window turns off clicks on the rest of the page. Notifications stand above it and keep theirs. */
+[data-sonner-toast] {
+  pointer-events: auto;
+}
+
+.ag-cell-normal-height > .ag-cell-wrapper,
+.ag-cell-wrapper > .ag-cell-value {
+  height: 100%;
+}
+
+/* The text of the outer columns stays in line with the header of the block around the grid. */
+.ag-column-first {
+  padding-left: var(--grid-edge, 1.25rem);
+}
+
+.ag-column-last {
+  padding-right: var(--grid-edge, 1.25rem);
+}
+
+.ag-column-last > .ag-header-cell-resize::after {
+  display: none;
+}
+
+.grid-row-clickable {
+  cursor: pointer;
+}
+
+.grid-row-draft .ag-cell {
+  color: var(--muted-foreground);
+}
+
+.grid-row-deleted .ag-cell {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.grid-row-strong {
+  font-weight: 600;
+  background-color: var(--muted);
+}
+
+.grid-row-child {
+  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+
+.grid-row-child .ag-cell {
+  color: var(--muted-foreground);
+}
+
+/* On paper only the printed sheet is left: black on white, whatever the theme of the screen is. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+    color-scheme: light;
+  }
+}
+
+@keyframes grid-loading {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}

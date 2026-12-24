@@ -1,9 +1,9 @@
 "use client";
 
-import { Tabs } from "@mantine/core";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { CatalogField } from "@/components/CatalogTable/CatalogTable";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { TableState } from "@/lib/table-params";
 import type { CatalogRecord } from "@/server/catalogs";
 import { CatalogSection } from "../CatalogSection";
@@ -66,24 +66,26 @@ export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: Othe
   };
 
   return (
-    <Tabs value={tab} onChange={(next) => next && router.push(`${pathname}?${TAB_PARAM}=${next}`)}>
-      <Tabs.List mb="md">
-        {otherCatalogs.map((item) => (
-          <Tabs.Tab key={item} value={item}>
-            {t(`tabs.${item}`)}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-
-      <CatalogSection
-        key={tab}
-        catalog={tab}
-        fields={fields[tab]}
-        defaults={defaults[tab]}
-        hasArchive={tab !== "units" && tab !== "currencies"}
-        searchPlaceholder={t("searchPlaceholder")}
-        {...list}
-      />
-    </Tabs>
+    <CatalogSection
+      key={tab}
+      title={t("title")}
+      tabs={
+        <Tabs value={tab} onValueChange={(next) => router.push(`${pathname}?${TAB_PARAM}=${next}`)}>
+          <TabsList className="max-md:-mx-4 max-md:px-4">
+            {otherCatalogs.map((item) => (
+              <TabsTrigger key={item} value={item}>
+                {t(`tabs.${item}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      }
+      catalog={tab}
+      fields={fields[tab]}
+      defaults={defaults[tab]}
+      hasArchive={tab !== "units" && tab !== "currencies"}
+      searchPlaceholder={t("searchPlaceholder")}
+      {...list}
+    />
   );
 }

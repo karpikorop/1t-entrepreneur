@@ -2,7 +2,7 @@ import type { DocumentType } from "@/db/schema";
 
 export type TypeGroup = "sales" | "purchases" | "cash" | "stock" | "opening";
 
-/** The group of each document type. It sets the badge color and groups the types filter. */
+/** The group of each document type. It sets the color of the type icon and groups the types filter. */
 export const typeGroup: Record<DocumentType, TypeGroup> = {
   sale: "sales",
   customer_return: "sales",
@@ -24,13 +24,13 @@ export const allDocumentTypes = Object.keys(typeGroup) as DocumentType[];
 
 export const typeGroups: TypeGroup[] = ["sales", "purchases", "cash", "stock", "opening"];
 
-export const groupColor: Record<TypeGroup, string> = {
+export const groupTone = {
   sales: "blue",
   purchases: "green",
-  cash: "yellow",
-  stock: "gray",
+  cash: "amber",
+  stock: "violet",
   opening: "gray",
-};
+} as const satisfies Record<TypeGroup, string>;
 
 export type SectionKey = "all" | "sales" | "purchases" | "cash" | "stock";
 

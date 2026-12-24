@@ -1,9 +1,9 @@
 "use client";
 
-import { TextInput } from "@mantine/core";
-import { useDebouncedCallback } from "@mantine/hooks";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const SEARCH_DELAY = 300;
 
@@ -13,32 +13,48 @@ interface SearchInputProps {
   /** The search text in the URL. */
   query: string | null;
   onSearch: (query: string | null) => void;
+  className?: string;
 }
 
 /** Searches after a short pause in typing. Follows the URL when it changes another way, for example with "Back". */
-export function SearchInput({ label, placeholder, query, onSearch }: SearchInputProps) {
+export function SearchInput({ label, placeholder, query, onSearch, className }: SearchInputProps) {
   const [text, setText] = useState(query ?? "");
   const [shownQuery, setShownQuery] = useState(query);
-  const search = useDebouncedCallback((value: string) => onSearch(value.trim() || null), SEARCH_DELAY);
+  /** `true` from a key press until the search runs. */
+  const [waiting, setWaiting] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   /** While a search waits to run, the URL is behind the typed text, so the text is kept. */
-  if (query !== shownQuery && !search.isPending()) {
+  if (query !== shownQuery && !waiting) {
     setShownQuery(query);
-    if ((text.trim() || null) !== query) setText(query ?? "");
+    if ((text.trim() || null) !== query) {
+      setText(query ?? "");
+    }
   }
 
+  const type = (value: string) => {
+    setText(value);
+    setWaiting(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setWaiting(false);
+      onSearch(value.trim() || null);
+    }, SEARCH_DELAY);
+  };
+
   return (
-    <TextInput
-      label={label}
-      placeholder={placeholder}
-      leftSection={<Search size={16} />}
-      value={text}
-      onChange={(event) => {
-        setText(event.currentTarget.value);
-        search(event.currentTarget.value);
-      }}
-      miw={220}
-      w={{ base: "100%", xs: "auto" }}
-    />
+    <div className={cn("relative min-w-0", className)}>
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={text}
+        onChange={(event) => type(event.currentTarget.value)}
+        className="pl-9 [&::-webkit-search-cancel-button]:opacity-40"
+      />
+    </div>
   );
 }

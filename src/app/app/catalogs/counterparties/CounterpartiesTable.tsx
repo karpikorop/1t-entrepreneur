@@ -49,7 +49,6 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
       kind: "select",
       required: true,
       width: 120,
-      centered: true,
       options: [
         { value: "organization", label: t("organization") },
         { value: "person", label: t("person") },
@@ -60,7 +59,6 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
       title: t("role"),
       kind: "select",
       width: 230,
-      centered: true,
       inForm: false,
       options: [
         { value: "customer", label: t("customer"), color: "blue" },
@@ -70,8 +68,8 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
     },
     { accessor: "isCustomer", title: t("customer"), kind: "boolean", inTable: false },
     { accessor: "isSupplier", title: t("supplier"), kind: "boolean", inTable: false },
-    { accessor: "phone", title: t("phone"), kind: "text", width: 170, centered: true, placeholder: tp("phone") },
-    { accessor: "address", title: t("address"), kind: "text", width: 260, centered: true, placeholder: tp("address") },
+    { accessor: "phone", title: t("phone"), kind: "text", width: 170, placeholder: tp("phone") },
+    { accessor: "address", title: t("address"), kind: "text", width: 260, placeholder: tp("address") },
     { accessor: "edrpou", title: t("edrpou"), kind: "text", inTable: false },
     { accessor: "ipn", title: t("ipn"), kind: "text", inTable: false },
     { accessor: "bankDetails", title: t("bankDetails"), kind: "text", inTable: false, placeholder: tp("bankDetails") },
@@ -80,7 +78,6 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
       title: t("customerPriceCategory"),
       kind: "select",
       width: 160,
-      centered: true,
       options: categoryOptions,
     },
     {
@@ -88,7 +85,6 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
       title: t("supplierPriceCategory"),
       kind: "select",
       width: 160,
-      centered: true,
       options: categoryOptions,
     },
     {
@@ -96,14 +92,14 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
       title: t("creditDays"),
       kind: "number",
       width: 150,
-      centered: true,
       placeholder: tp("creditDays"),
     },
-    { accessor: "comment", title: t("comment"), kind: "text", width: 260, centered: true, placeholder: tp("comment") },
+    { accessor: "comment", title: t("comment"), kind: "text", width: 260, placeholder: tp("comment") },
   ];
 
   return (
     <CatalogSection
+      title={t("title")}
       catalog="counterparties"
       fields={fields}
       defaults={{ kind: "organization", isCustomer: "true", isSupplier: "true" }}

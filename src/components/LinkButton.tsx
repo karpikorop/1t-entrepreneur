@@ -1,18 +1,16 @@
-"use client";
-
-import { Button, type ButtonProps } from "@mantine/core";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Button, type ButtonProps } from "@/components/ui/button";
 
-interface LinkButtonProps extends ButtonProps {
+interface LinkButtonProps extends Pick<ButtonProps, "variant" | "size" | "className" | "aria-label"> {
   href: string;
   children: ReactNode;
 }
 
 export function LinkButton({ href, children, ...buttonProps }: LinkButtonProps) {
   return (
-    <Button component={Link} href={href} {...buttonProps}>
-      {children}
+    <Button asChild {...buttonProps}>
+      <Link href={href}>{children}</Link>
     </Button>
   );
 }

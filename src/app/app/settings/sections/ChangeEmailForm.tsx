@@ -1,15 +1,15 @@
 "use client";
 
-import { Button, Group, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
+import { FormTextField } from "@/components/form/FormFields";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
 import { settingsPath } from "@/lib/settings-sections";
 import { emailField } from "@/lib/validation";
-import classes from "../Settings.module.css";
 
 const changeEmailSchema = z.object({ newEmail: emailField });
 type ChangeEmailValues = z.infer<typeof changeEmailSchema>;
@@ -23,36 +23,40 @@ export function ChangeEmailForm({ currentEmail }: ChangeEmailFormProps) {
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
   const tp = useTranslations("placeholder");
-  const form = useForm<ChangeEmailValues>({
-    initialValues: { newEmail: currentEmail },
-    validate: translatedResolver(changeEmailSchema, tv),
+  const { control, handleSubmit, reset, formState } = useForm<ChangeEmailValues>({
+    defaultValues: { newEmail: currentEmail },
+    resolver: translatedResolver(changeEmailSchema, tv),
   });
 
-  const submit = form.onSubmit(async ({ newEmail }) => {
+  const submit = handleSubmit(async ({ newEmail }) => {
     const { error } = await authClient.changeEmail({ newEmail, callbackURL: settingsPath("profile") });
     if (error) {
-      notifications.show({ color: "red", message: ta("unknownError") });
+      toast.error(ta("unknownError"));
       return;
     }
-    notifications.show({ color: "green", message: t("emailRequested"), autoClose: false });
-    form.reset();
+    toast.success(t("emailRequested"), { duration: Infinity });
+    reset();
   });
 
   return (
-    <form onSubmit={submit}>
-      <Group align="flex-end">
-        <TextInput
-          label={ta("email")}
-          description={t("emailHint")}
-          placeholder={tp("email")}
-          type="email"
-          className={classes.rowInput}
-          {...form.getInputProps("newEmail")}
-        />
-        <Button type="submit" loading={form.submitting} disabled={!form.isDirty()}>
-          {t("change")}
-        </Button>
-      </Group>
+    <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+      <FormTextField
+        control={control}
+        name="newEmail"
+        label={ta("email")}
+        description={t("emailHint")}
+        placeholder={tp("email")}
+        type="email"
+      />
+      <Button
+        type="submit"
+        variant="outline"
+        loading={formState.isSubmitting}
+        disabled={!formState.isDirty}
+        className="sm:self-end"
+      >
+        {t("change")}
+      </Button>
     </form>
   );
 }

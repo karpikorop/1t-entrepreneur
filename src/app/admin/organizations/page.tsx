@@ -1,5 +1,5 @@
-import { Group, Stack, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/PageHeader";
 import { requireAdmin } from "@/lib/session";
 import { listOrganizations } from "../queries";
 import { CreateOrganizationButton } from "./CreateOrganizationButton";
@@ -10,12 +10,11 @@ export default async function OrganizationsPage() {
   const [t, rows] = await Promise.all([getTranslations("admin.organizations"), listOrganizations()]);
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={2}>{t("title")}</Title>
+    <div className="page-fill">
+      <PageHeader title={t("title")} note={rows.length}>
         <CreateOrganizationButton />
-      </Group>
+      </PageHeader>
       <OrganizationsTable rows={rows} />
-    </Stack>
+    </div>
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 
-import { Alert, Button, Group, Select, SimpleGrid, Stack, Switch, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { useForm } from "react-hook-form";
+import { FormSelectField, FormSwitchField } from "@/components/form/FormFields";
+import { TextField } from "@/components/form/TextField";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { translatedResolver } from "@/lib/form";
 import { saveAccountingAction } from "../actions";
 import { accountingSchema, type AccountingValues } from "../schemas";
@@ -22,62 +25,69 @@ export function AccountingForm({ values, currencies, locked, isNew }: Accounting
   const t = useTranslations("cabinet.settings");
   const tv = useTranslations("validation");
   const run = useSettingsAction();
-  const form = useForm<AccountingValues>({
-    initialValues: values,
-    validate: translatedResolver(accountingSchema, tv),
+  const { control, handleSubmit, reset, formState } = useForm<AccountingValues>({
+    defaultValues: values,
+    resolver: translatedResolver(accountingSchema, tv),
   });
   const timeZones = useMemo(
-    () => [...new Set([values.timeZone, ...Intl.supportedValuesOf("timeZone")])],
+    () =>
+      [...new Set([values.timeZone, ...Intl.supportedValuesOf("timeZone")])].map((zone) => ({
+        value: zone,
+        label: zone,
+      })),
     [values.timeZone],
   );
 
-  const submit = form.onSubmit(async (changed) => {
+  const submit = handleSubmit(async (changed) => {
     const result = await run(() => saveAccountingAction(changed));
     if (result?.ok) {
-      form.resetDirty();
+      reset(changed);
     }
   });
 
   return (
-    <form onSubmit={submit}>
-      <Stack>
-        {isNew && <Alert color="yellow">{t("accounting.newHint")}</Alert>}
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          <Select
-            label={t("accounting.timeZone")}
-            description={t("accounting.timeZoneHint")}
-            data={timeZones}
-            searchable
-            allowDeselect={false}
-            {...form.getInputProps("timeZone")}
-          />
-          <Select
-            label={t("accounting.baseCurrency")}
-            description={t("accounting.baseCurrencyHint")}
-            data={currencies}
-            allowDeselect={false}
-            disabled={locked}
-            {...form.getInputProps("baseCurrencyId")}
-          />
-          <TextInput
-            label={t("accounting.costMethod")}
-            description={t("accounting.costMethodHint")}
-            value={t("accounting.fifo")}
-            readOnly
-            variant="filled"
-          />
-        </SimpleGrid>
-        <Switch
-          label={t("accounting.allowNegativeCash")}
-          description={t("accounting.allowNegativeCashHint")}
-          {...form.getInputProps("allowNegativeCashAccounts", { type: "checkbox" })}
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      {isNew && <Alert tone="amber">{t("accounting.newHint")}</Alert>}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormSelectField
+          control={control}
+          name="timeZone"
+          label={t("accounting.timeZone")}
+          description={t("accounting.timeZoneHint")}
+          options={timeZones}
+          searchable
         />
-        <Group justify="flex-end">
-          <Button type="submit" loading={form.submitting} disabled={!isNew && !form.isDirty()}>
-            {t("save")}
-          </Button>
-        </Group>
-      </Stack>
+        <FormSelectField
+          control={control}
+          name="baseCurrencyId"
+          emptyValue=""
+          label={t("accounting.baseCurrency")}
+          description={t("accounting.baseCurrencyHint")}
+          options={currencies}
+          disabled={locked}
+        />
+        <TextField
+          label={t("accounting.costMethod")}
+          description={t("accounting.costMethodHint")}
+          value={t("accounting.fifo")}
+          onChange={() => undefined}
+          readOnly
+        />
+      </div>
+      <FormSwitchField
+        control={control}
+        name="allowNegativeCashAccounts"
+        label={t("accounting.allowNegativeCash")}
+        description={t("accounting.allowNegativeCashHint")}
+      />
+      <Button
+        type="submit"
+        loading={formState.isSubmitting}
+        disabled={!isNew && !formState.isDirty}
+        className="sm:self-end"
+      >
+        {t("save")}
+      </Button>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Stack, Text } from "@mantine/core";
+import { FileSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
@@ -15,6 +15,7 @@ import {
   type ReportKey,
   type ReportParams,
 } from "@/lib/report";
+import { cn } from "@/lib/utils";
 import type { FilterOption } from "@/server/document-list";
 import { type PrintInfo, PrintSheet } from "./PrintSheet";
 import { ReportFilters } from "./ReportFilters";
@@ -37,13 +38,8 @@ interface ReportViewProps {
   products: FilterOption[];
 }
 
-/** The next sort after a click on a column: ascending, then descending, then none. */
-function getNextSort(current: ReportSort | null, key: string): ReportSort | null {
-  if (current?.key !== key) {
-    return { key, desc: false };
-  }
-  return current.desc ? null : { key, desc: true };
-}
+/** A longer table takes the height of the screen, so its totals stay in view. A shorter one is as tall as its rows. */
+const LONG_TABLE_ROWS = 12;
 
 /** Filters, the table and the printed sheet of one report. */
 export function ReportView({ reportKey, title, params, today, data, print, ...lists }: ReportViewProps) {
@@ -65,6 +61,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
     [data, search, sort],
   );
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const isLong = pageRows.length > LONG_TABLE_ROWS;
   const { selection, chosenRows, clear: clearSelection } = useRowSelection(rows);
 
   /** The chosen rows go to print. With no chosen row, all rows go. */
@@ -87,7 +84,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
 
   return (
     <>
-      <Stack className={sheetClasses.screen}>
+      <div className={cn(sheetClasses.screen, isLong ? "page-fill" : "flex flex-col gap-4")}>
         <ReportToolbar
           title={title}
           printable={data !== null}
@@ -115,6 +112,8 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
         />
         {shownData ? (
           <ReportTable
+            storageKey={`report-${reportKey}`}
+            fill={isLong}
             data={shownData}
             rows={pageRows}
             totalRows={rows.length}
@@ -124,17 +123,20 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
             sort={sort}
             page={page}
             fetching={pending}
-            onSort={(key) => {
-              setSort((current) => getNextSort(current, key));
+            onSort={(next) => {
+              setSort(next);
               setPage(1);
             }}
             onToggle={toggle}
             onPageChange={setPage}
           />
         ) : (
-          <Text c="dimmed">{controls.includes("product") ? t("chooseProduct") : t("chooseCounterparty")}</Text>
+          <div className="flex flex-col items-center gap-3 px-4 py-20 text-center text-muted-foreground">
+            <FileSearch className="size-8 opacity-50" />
+            {t(controls.includes("product") ? "chooseProduct" : "chooseCounterparty")}
+          </div>
         )}
-      </Stack>
+      </div>
       {printing && shownData && (
         <PrintSheet info={print} data={shownData} rows={printRows} totals={printTotals} opened={opened} />
       )}

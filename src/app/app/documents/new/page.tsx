@@ -1,4 +1,3 @@
-import { Stack } from "@mantine/core";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -35,7 +34,7 @@ export default async function NewDocumentPage({ searchParams }: PageProps<"/app/
   });
 
   return (
-    <Stack>
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <BackLink back={back} />
       {/* The page keeps its state between visits. A new key makes every visit start from the server data. */}
       <DocumentForm
@@ -48,6 +47,6 @@ export default async function NewDocumentPage({ searchParams }: PageProps<"/app/
         back={back}
         cancelHref={baseId ? documentHref(baseId, back) : (back ?? documentSections.all.href)}
       />
-    </Stack>
+    </div>
   );
 }

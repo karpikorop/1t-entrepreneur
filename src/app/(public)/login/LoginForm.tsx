@@ -1,12 +1,14 @@
 "use client";
 
-import { Alert, Anchor, Button, PasswordInput, Stack, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { FormPasswordField, FormTextField } from "@/components/form/FormFields";
+import { TextLink } from "@/components/TextLink";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
 import { homePathFor } from "@/lib/routes";
@@ -21,12 +23,12 @@ export function LoginForm() {
   const tp = useTranslations("placeholder");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const form = useForm<LoginValues>({
-    initialValues: { email: "", password: "" },
-    validate: translatedResolver(loginSchema, tv),
+  const { control, handleSubmit, formState } = useForm<LoginValues>({
+    defaultValues: { email: "", password: "" },
+    resolver: translatedResolver(loginSchema, tv),
   });
 
-  const submit = form.onSubmit(async (values) => {
+  const submit = handleSubmit(async (values) => {
     setError(null);
     const { data, error: signInError } = await authClient.signIn.email(values);
     if (signInError) {
@@ -38,29 +40,29 @@ export function LoginForm() {
   });
 
   return (
-    <form onSubmit={submit}>
-      <Stack>
-        {error && <Alert color="red">{error}</Alert>}
-        <TextInput
-          label={t("email")}
-          placeholder={tp("email")}
-          type="email"
-          autoComplete="email"
-          {...form.getInputProps("email")}
-        />
-        <PasswordInput
-          label={t("password")}
-          placeholder={tp("password")}
-          autoComplete="current-password"
-          {...form.getInputProps("password")}
-        />
-        <Button type="submit" loading={form.submitting}>
-          {t("signIn")}
-        </Button>
-        <Anchor component={Link} href="/forgot-password" size="sm">
-          {t("forgotPassword")}
-        </Anchor>
-      </Stack>
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      {error && <Alert tone="red">{error}</Alert>}
+      <FormTextField
+        control={control}
+        name="email"
+        label={t("email")}
+        placeholder={tp("email")}
+        type="email"
+        autoComplete="email"
+      />
+      <FormPasswordField
+        control={control}
+        name="password"
+        label={t("password")}
+        placeholder={tp("password")}
+        autoComplete="current-password"
+      />
+      <Button type="submit" size="lg" loading={formState.isSubmitting} className="mt-1">
+        {t("signIn")}
+      </Button>
+      <TextLink href="/forgot-password" className="self-start text-sm font-normal">
+        {t("forgotPassword")}
+      </TextLink>
     </form>
   );
 }

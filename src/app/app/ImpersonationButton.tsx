@@ -1,9 +1,10 @@
 "use client";
 
-import { ActionIcon, Tooltip } from "@mantine/core";
 import { VenetianMask } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { authClient } from "@/lib/auth-client";
 
 interface ImpersonationButtonProps {
@@ -22,10 +23,10 @@ export function ImpersonationButton({ userName }: ImpersonationButtonProps) {
   };
 
   return (
-    <Tooltip label={label} multiline maw={260}>
-      <ActionIcon variant="light" color="yellow" size="md" onClick={stop} aria-label={label}>
+    <Tooltip label={label} side="right">
+      <Button variant="warning" size="icon-sm" onClick={stop} aria-label={label}>
         <VenetianMask />
-      </ActionIcon>
+      </Button>
     </Tooltip>
   );
 }
