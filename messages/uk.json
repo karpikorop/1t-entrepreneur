@@ -33,7 +33,9 @@
     "showPassword": "Показати пароль",
     "hidePassword": "Сховати пароль",
     "nothingFound": "Нічого не знайдено",
+    "options": "Варіанти",
     "moreOptions": "Показано перші {count}. Введіть назву, щоб знайти інші.",
+    "notifications": "Сповіщення",
     "search": "Пошук",
     "chosen": "Вибрано: {count}",
     "account": "Акаунт",
@@ -147,8 +149,6 @@
     "settings": {
       "title": "Налаштування",
       "close": "Закрити",
-      "scrollBack": "Попередні розділи",
-      "scrollForward": "Наступні розділи",
       "save": "Зберегти",
       "saved": "Збережено",
       "cancel": "Скасувати",

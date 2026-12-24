@@ -4,6 +4,7 @@ import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
 import { SearchIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import {
   Dialog,
@@ -86,9 +87,12 @@ function CommandList({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+  const t = useTranslations("frame")
+
   return (
     <CommandPrimitive.List
       data-slot="command-list"
+      label={t("options")}
       className={cn(
         "max-h-72 scroll-py-1.5 overflow-x-hidden overflow-y-auto overscroll-contain p-1.5",
         className
