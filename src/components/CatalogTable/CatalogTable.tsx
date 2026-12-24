@@ -93,7 +93,7 @@ interface CatalogTableProps<T> {
 }
 
 /** The place of a column in the card on a phone. The other kinds show with their titles. */
-const cardPlaces: Partial<Record<ColumnKind, GridColumn<never>["card"]>> = { date: "hidden", select: "subtitle" };
+const cardPlaces: Partial<Record<ColumnKind, GridColumn<never>["card"]>> = { date: "hidden" };
 
 const ACTION_WIDTH = 28;
 const ACTIONS_KEY = "actions";
