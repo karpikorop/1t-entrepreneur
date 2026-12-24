@@ -112,7 +112,7 @@ export function GridCards<T>({ rows, getRowId, columns, rowTone, onCardClick }: 
             </div>
 
             {words.length > 0 && (
-              <div className="mt-1.5 flex flex-wrap text-sm">
+              <div className="mt-1.5 flex flex-wrap text-sm break-words [&_.truncate]:whitespace-normal">
                 {words.map(({ column, content }) => (
                   <div
                     key={column.key}
