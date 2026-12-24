@@ -5,6 +5,7 @@ import { Amount } from "@/components/Amount";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { Panel } from "@/components/Panel";
+import { TruncatedText } from "@/components/TruncatedText";
 import { formatPrice, formatQuantity, sum } from "@/lib/money";
 import type { DocumentViewLine } from "@/server/document-view";
 
@@ -50,7 +51,7 @@ export function DocumentLines({ lines }: { lines: DocumentViewLine[] }) {
       minWidth: 220,
       grow: true,
       card: "title",
-      render: (row) => <span className="block truncate">{isTotals(row) ? t("total") : row.productName}</span>,
+      render: (row) => <TruncatedText text={isTotals(row) ? t("total") : row.productName} />,
     },
     {
       key: "unitName",

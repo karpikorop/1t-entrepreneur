@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
+import { TruncatedText } from "@/components/TruncatedText";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -55,9 +56,15 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
       minWidth: 160,
       grow: true,
       card: "title",
-      render: ({ name }) => <span className="truncate font-medium">{name}</span>,
+      render: ({ name }) => <TruncatedText text={name} className="font-medium" />,
     },
-    { key: "email", title: t("email"), width: 210, card: "subtitle", render: ({ email }) => email },
+    {
+      key: "email",
+      title: t("email"),
+      width: 210,
+      card: "subtitle",
+      render: ({ email }) => <TruncatedText text={email} />,
+    },
     {
       key: "role",
       title: t("role"),
@@ -71,7 +78,7 @@ export function UsersTable({ rows, currentUserId }: UsersTableProps) {
       key: "organizationName",
       title: t("organization"),
       width: 170,
-      render: ({ organizationName }) => organizationName,
+      render: ({ organizationName }) => organizationName && <TruncatedText text={organizationName} />,
     },
     {
       key: "banned",

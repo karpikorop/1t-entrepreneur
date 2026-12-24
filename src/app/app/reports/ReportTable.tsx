@@ -7,6 +7,7 @@ import { ColumnHeader } from "@/components/grid/ColumnHeader";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { TextLink } from "@/components/TextLink";
+import { TruncatedText } from "@/components/TruncatedText";
 import { Button } from "@/components/ui/button";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -153,11 +154,11 @@ export function ReportTable({
         <span className="flex min-w-0 items-center gap-1">
           {renderArrow(line)}
           {line.row.href ? (
-            <TextLink href={line.row.href} className="truncate">
-              {line.row.label}
+            <TextLink href={line.row.href} className="min-w-0">
+              <TruncatedText text={line.row.label} />
             </TextLink>
           ) : (
-            <span className="truncate">{line.row.label}</span>
+            <TruncatedText text={line.row.label} />
           )}
         </span>
       ),
@@ -172,9 +173,10 @@ export function ReportTable({
       grow: true,
       card: column.kind === "text" ? "subtitle" : undefined,
       render: ({ row }) => (
-        <span className={cn("truncate", column.kind !== "text" && "tabular-nums")}>
-          {formatReportValue(column, row.values)}
-        </span>
+        <TruncatedText
+          text={formatReportValue(column, row.values)}
+          className={column.kind === "text" ? undefined : "tabular-nums"}
+        />
       ),
       renderCard: ({ row }) => formatReportValue(column, row.values),
     })),

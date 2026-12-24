@@ -8,6 +8,7 @@ import type { GridColumn } from "@/components/grid/types";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { Segmented } from "@/components/Segmented";
+import { TruncatedText } from "@/components/TruncatedText";
 import { formatDate } from "@/lib/dates";
 import { documentHref } from "@/lib/document-sections";
 import type { DocumentMovementRows, DocumentRef } from "@/server/document-view";
@@ -24,7 +25,7 @@ const registers: Register[] = ["stock", "batches", "debts", "cash"];
 
 const getRowId = (row: { id: string }): string => row.id;
 
-const renderName = (name: string) => <span className="block truncate">{name}</span>;
+const renderName = (name: string) => <TruncatedText text={name} />;
 
 /** What the document wrote to each ledger. Only one ledger is shown at a time; ledgers without movements are not offered. */
 export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
@@ -40,12 +41,16 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
     return <p className="py-4 text-sm text-muted-foreground md:px-5">{t("empty")}</p>;
   }
 
-  const renderDocumentLink = (document: DocumentRef, withDate = false) => (
-    <TextLink href={documentHref(document.id, back)} className="truncate">
-      {td(`shortTypes.${document.type}`)} № {document.number}
-      {withDate && document.date && ` · ${formatDate(document.date, timeZone)}`}
-    </TextLink>
-  );
+  const renderDocumentLink = (document: DocumentRef, withDate = false) => {
+    const name = `${td(`shortTypes.${document.type}`)} № ${document.number}`;
+    const date = withDate && document.date && formatDate(document.date, timeZone);
+
+    return (
+      <TextLink href={documentHref(document.id, back)} className="min-w-0">
+        <TruncatedText text={date ? `${name} · ${date}` : name} />
+      </TextLink>
+    );
+  };
   const renderQuantity = (row: { quantity: string }) => <Amount value={row.quantity} kind="quantity" signed />;
   const renderAmount = (row: { amount: string }) => <Amount value={row.amount} signed />;
 

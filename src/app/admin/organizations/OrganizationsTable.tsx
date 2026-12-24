@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { useBrowserTimeZone } from "@/components/TimeZoneProvider";
+import { TruncatedText } from "@/components/TruncatedText";
 import { formatDate } from "@/lib/dates";
 import type { OrganizationRow } from "../queries";
 
@@ -24,10 +25,20 @@ export function OrganizationsTable({ rows }: OrganizationsTableProps) {
       minWidth: 220,
       grow: true,
       card: "title",
-      render: ({ name }) => <span className="truncate font-medium">{name}</span>,
+      render: ({ name }) => <TruncatedText text={name} className="font-medium" />,
     },
-    { key: "ownerName", title: t("owner"), width: 220, render: ({ ownerName }) => ownerName },
-    { key: "ownerEmail", title: t("ownerEmail"), width: 280, render: ({ ownerEmail }) => ownerEmail },
+    {
+      key: "ownerName",
+      title: t("owner"),
+      width: 220,
+      render: ({ ownerName }) => ownerName && <TruncatedText text={ownerName} />,
+    },
+    {
+      key: "ownerEmail",
+      title: t("ownerEmail"),
+      width: 280,
+      render: ({ ownerEmail }) => ownerEmail && <TruncatedText text={ownerEmail} />,
+    },
     {
       key: "createdAt",
       title: t("createdAt"),
