@@ -44,7 +44,7 @@ function CardValues<T>({ lines }: CardValuesProps<T>) {
         {lines.map(({ column, content }) => (
           <div key={column.key} className="flex min-w-0 flex-col justify-end">
             <dt className="text-xs text-muted-foreground">{column.title}</dt>
-            <dd className="text-sm break-words">{content}</dd>
+            <dd className="text-sm">{content}</dd>
           </div>
         ))}
       </dl>
@@ -86,16 +86,13 @@ export function GridCards<T>({ rows, getRowId, columns, rowTone, onCardClick }: 
               })
             }
             className={cn(
-              "rounded-xl border p-3.5",
+              "rounded-xl border p-3.5 break-words [&_.truncate]:whitespace-normal",
               onCardClick && "cursor-pointer transition-colors active:bg-accent",
               tone && toneClass[tone],
             )}
           >
             <div className="flex items-start justify-between gap-3">
-              <div
-                data-card="title"
-                className="flex min-w-0 flex-1 flex-col gap-1 font-medium [&_.truncate]:whitespace-normal"
-              >
+              <div data-card="title" className="flex min-w-0 flex-1 flex-col gap-1 font-medium">
                 {titles.map((column) => (
                   <div key={column.key} className="min-w-0">
                     {renderInCard(column, row)}
@@ -112,7 +109,7 @@ export function GridCards<T>({ rows, getRowId, columns, rowTone, onCardClick }: 
             </div>
 
             {words.length > 0 && (
-              <div className="mt-1.5 flex flex-wrap text-sm break-words [&_.truncate]:whitespace-normal">
+              <div className="mt-1.5 flex flex-wrap text-sm">
                 {words.map(({ column, content }) => (
                   <div
                     key={column.key}
