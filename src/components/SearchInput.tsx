@@ -24,7 +24,13 @@ export function SearchInput({ label, placeholder, query, onSearch, className }: 
   const [waiting, setWaiting] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const latestOnSearch = useRef(onSearch);
+
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    latestOnSearch.current = onSearch;
+  });
 
   /** While a search waits to run, the URL is behind the typed text, so the text is kept. */
   if (query !== shownQuery && !waiting) {
@@ -40,7 +46,7 @@ export function SearchInput({ label, placeholder, query, onSearch, className }: 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setWaiting(false);
-      onSearch(value.trim() || null);
+      latestOnSearch.current(value.trim() || null);
     }, SEARCH_DELAY);
   };
 
