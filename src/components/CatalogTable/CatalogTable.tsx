@@ -173,7 +173,9 @@ export function CatalogTable<T extends { id: string }>({
 
     const key = cellKey(row, accessor);
     const saved = column.value(row);
-    const isStillEmpty = !saved && !text?.trim();
+    /** While another save runs, the saved value is behind the last typed one. */
+    const hasDraft = key in drafts;
+    const isStillEmpty = !hasDraft && !saved && !text?.trim();
     const error = text === null || isStillEmpty ? null : validate(column, text);
 
     if (text === null || error) {
@@ -184,7 +186,7 @@ export function CatalogTable<T extends { id: string }>({
     const value = column.kind === "number" ? toDecimalText(text) : text.trim();
     const isSame = column.kind === "number" && value && saved ? toDecimal(saved).eq(value) : value === (saved ?? "");
     setFailedEdit(key, undefined);
-    if (isSame) {
+    if (isSame && !hasDraft) {
       return;
     }
 
