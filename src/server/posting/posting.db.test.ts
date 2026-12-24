@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { Tx } from "@/db";
 import { documents } from "@/db/schema";
 import { type DocumentInput, deleteDocument, prepareBasedOn, saveDocument, unpaidAmount } from "@/server/documents";
 import { updateSettings } from "@/server/settings";
 import { createPostedDocument, expectValidLedgers, getDay, readBalances, readBatchCost } from "@/test/ledgers";
 import { createTestOrganization } from "@/test/organization";
-import { postDocument, unpostDocument } from "./service";
+import { loadDocument, postDocument, unpostDocument } from "./service";
 
 describe("posting with a real database", () => {
   it("posts every document type and keeps stock, debt and cash right", async () => {
@@ -317,6 +318,64 @@ describe("posting with a real database", () => {
       await createPostedDocument(tx, buildSupplierPayment(getDay(3), "150"));
 
       expect((await readBalances(tx)).cash).toEqual({ [cashAccountId]: "-50.00" });
+      await expectValidLedgers(tx);
+    });
+  });
+
+  it("counts amounts from the values it saves and rejects values that round to zero", async () => {
+    const org = await createTestOrganization();
+    const { warehouseId, cashAccountId, productId, customerId } = org;
+
+    const buildOpeningStock = (quantity: string, unitCost: string): DocumentInput => ({
+      type: "opening_stock",
+      date: getDay(1),
+      warehouseId,
+      lines: [{ productId, quantity, unitCost }],
+    });
+    const readTotal = async (tx: Tx, documentId: string) => (await loadDocument(tx, documentId)).document.total;
+
+    await org.run(async (tx) => {
+      const stockId = await createPostedDocument(tx, buildOpeningStock("1000.0004", "1.23456"));
+      expect(await readTotal(tx, stockId)).toBe("1234.60");
+      expect(await readBatchCost(tx, stockId)).toBe("1234.60");
+
+      await saveDocument(tx, buildOpeningStock("1000.000", "1.2346"), { documentId: stockId });
+      expect(await readTotal(tx, stockId)).toBe("1234.60");
+    });
+
+    await expect(org.run((tx) => saveDocument(tx, buildOpeningStock("0.0004", "5")))).rejects.toMatchObject({
+      code: "INVALID_DOCUMENT",
+      details: { field: "quantity" },
+    });
+    await expect(
+      org.run((tx) =>
+        saveDocument(tx, {
+          type: "customer_payment",
+          date: getDay(2),
+          counterpartyId: customerId,
+          cashAccountId,
+          total: "0.004",
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_DOCUMENT", details: { field: "total" } });
+
+    await org.run(async (tx) => {
+      const { id: freeSaleId } = await saveDocument(tx, {
+        type: "sale",
+        date: getDay(2),
+        counterpartyId: customerId,
+        warehouseId,
+        lines: [{ productId, quantity: "10", price: "0" }],
+      });
+      await postDocument(tx, freeSaleId);
+
+      expect(await readTotal(tx, freeSaleId)).toBe("0.00");
+      expect(await readBatchCost(tx, freeSaleId)).toBe("-12.35");
+      expect(await readBalances(tx)).toEqual({
+        stock: { [`${productId}:${warehouseId}`]: "990.000" },
+        debt: {},
+        cash: {},
+      });
       await expectValidLedgers(tx);
     });
   });

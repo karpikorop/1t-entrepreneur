@@ -92,7 +92,10 @@ async function loadEditable(tx: Tx, documentId: string, type: DocumentType): Pro
   return document;
 }
 
-/** Lines with amounts rounded to cents. Ids are made here, so the movements can point to them before saving. */
+/**
+ * Lines rounded as the database stores them, so an amount always matches its saved quantity and price.
+ * Ids are made here, so the movements can point to them before saving.
+ */
 function buildLines(type: DocumentType, input: z.output<typeof documentLineInput>[]): PostingLine[] {
   if (!lineDocumentTypes.includes(type) && input.length > 0) {
     throw new PostingError("INVALID_DOCUMENT", { field: "lines" });
@@ -100,24 +103,32 @@ function buildLines(type: DocumentType, input: z.output<typeof documentLineInput
 
   return input.map((line, index) => {
     const unitCost = manualCostTypes.includes(type) ? (line.unitCost ?? null) : null;
-    const price = unitCost ?? line.price ?? "0";
+    const quantity = toQuantity(line.quantity);
+    const price = toPrice(unitCost ?? line.price ?? "0");
+
+    if (!toDecimal(quantity).gt(0)) {
+      throw new PostingError("INVALID_DOCUMENT", { field: "quantity" });
+    }
 
     return {
       id: randomUUID(),
       lineNo: index + 1,
       productId: line.productId,
-      quantity: toQuantity(line.quantity),
-      price: toPrice(price),
-      amount: toMoney(lineAmount(line.quantity, price)),
+      quantity,
+      price,
+      amount: toMoney(lineAmount(quantity, price)),
       unitCost: unitCost === null ? null : toPrice(unitCost),
     };
   });
 }
 
 async function buildHeader(tx: Tx, input: z.output<typeof documentInput>, lines: PostingLine[]): Promise<Header> {
-  const total = lineDocumentTypes.includes(input.type)
-    ? toMoney(sum(lines.map((line) => line.amount)))
-    : toMoney(input.total ?? "0");
+  const hasLines = lineDocumentTypes.includes(input.type);
+  const total = toMoney(hasLines ? sum(lines.map((line) => line.amount)) : (input.total ?? "0"));
+
+  if (!hasLines && toDecimal(total).isZero()) {
+    throw new PostingError("INVALID_DOCUMENT", { field: "total" });
+  }
 
   const paymentDueDate =
     input.paymentDueDate === undefined
