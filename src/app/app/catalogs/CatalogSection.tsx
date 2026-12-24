@@ -10,7 +10,6 @@ import { useConfirm } from "@/components/ConfirmProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import type { TableState } from "@/lib/table-params";
 import { useListNavigation } from "@/lib/use-list-navigation";
 import type { CatalogKey, CatalogRecord } from "@/server/catalogs";
@@ -134,15 +133,7 @@ export function CatalogSection({
             onSearch={(next) => setParams({ q: next })}
           />
         }
-        options={
-          hasArchive && (
-            <LabeledCheckbox
-              label={t("showArchived")}
-              checked={showArchived}
-              onChange={(checked) => setParams({ archived: checked ? "1" : null })}
-            />
-          )
-        }
+        showArchived={hasArchive ? showArchived : undefined}
         fetching={pending}
         isArchived={(row) => row.archived}
         onEdit={(record) => setForm({ catalog, record })}

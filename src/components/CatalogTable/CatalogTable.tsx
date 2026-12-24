@@ -9,6 +9,7 @@ import { FormDialog } from "@/components/FormDialog";
 import { ColumnHeader } from "@/components/grid/ColumnHeader";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { TruncatedText } from "@/components/TruncatedText";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,8 +79,8 @@ interface CatalogTableProps<T> {
   columns: CatalogColumn<T>[];
   /** The search field over the table. */
   search: ReactNode;
-  /** More choices about what the table shows. On a phone they are in the window with the filters. */
-  options?: ReactNode;
+  /** The choice to show archived rows. Without it the table does not offer this choice. */
+  showArchived?: boolean;
   fetching?: boolean;
   /** Saves one changed cell. Returns `false` when the value is not saved. Without it all cells are read-only. */
   onCellSave?: (row: T, accessor: string, value: string) => Promise<boolean>;
@@ -124,7 +125,7 @@ export function CatalogTable<T extends { id: string }>({
   state,
   columns,
   search,
-  options,
+  showArchived,
   fetching = false,
   onCellSave,
   isArchived,
@@ -244,10 +245,12 @@ export function CatalogTable<T extends { id: string }>({
     { value: "false", label: t("no") },
   ];
 
-  const applyState = (filters: Record<string, string | null>, sort: TableSort | null) =>
+  /** Without `archived` the choice about archived rows stays as it is. */
+  const applyState = (filters: Record<string, string | null>, sort: TableSort | null, archived?: boolean) =>
     setParams({
       ...Object.fromEntries(Object.entries(filters).map(([accessor, value]) => [filterParam(accessor), value])),
       ...(sort && { [SORT_PARAM]: sortValue(sort) }),
+      ...(archived !== undefined && { archived: archived ? "1" : null }),
     });
   const applyFilters = (filters: Record<string, string | null>) => applyState(filters, null);
   const applySort = (sort: TableSort) => applyState({}, sort);
@@ -376,7 +379,14 @@ export function CatalogTable<T extends { id: string }>({
     <>
       <div className="flex flex-wrap items-center gap-2 md:gap-4 print:hidden">
         <div className="min-w-0 flex-1 md:w-72 md:flex-none">{search}</div>
-        {options && <div className="hidden md:block">{options}</div>}
+        {showArchived !== undefined && (
+          <LabeledCheckbox
+            label={t("showArchived")}
+            checked={showArchived}
+            onChange={(checked) => applyState({}, null, checked)}
+            className="max-md:hidden"
+          />
+        )}
 
         <Button variant="outline" onClick={() => setFiltersOpen(true)} className="md:hidden">
           <ListFilter />
@@ -419,7 +429,7 @@ export function CatalogTable<T extends { id: string }>({
           state={state}
           sortable={columns.filter(isSortable)}
           filterable={columns.filter(isFilterable).map((column) => ({ ...column, options: getFilterOptions(column) }))}
-          options={options}
+          showArchived={showArchived}
           onApply={applyState}
           onClose={() => setFiltersOpen(false)}
         />

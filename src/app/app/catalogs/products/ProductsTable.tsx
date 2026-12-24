@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { Button } from "@/components/ui/button";
-import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { formatDateTime } from "@/lib/dates";
 import { priceAccessor, priceCategoryOf } from "@/lib/product-list";
 import type { TableState } from "@/lib/table-params";
@@ -147,13 +146,7 @@ export function ProductsTable({
             onSearch={(next) => setParams({ q: next })}
           />
         }
-        options={
-          <LabeledCheckbox
-            label={t("showArchived")}
-            checked={showArchived}
-            onChange={(checked) => setParams({ archived: checked ? "1" : null })}
-          />
-        }
+        showArchived={showArchived}
         fetching={pending}
         onCellSave={async (row, accessor, value) => (await changeProductAction(row.id, cellChange(accessor, value))).ok}
         isArchived={(row) => row.archived}

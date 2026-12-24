@@ -2,8 +2,9 @@
 
 import { ListFilter } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { SelectField } from "@/components/form/Combobox";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { Segmented } from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
 import type { ColumnKind, TableSort, TableState } from "@/lib/table-params";
@@ -21,18 +22,19 @@ interface PhoneFiltersProps {
   state: TableState;
   sortable: { accessor: string; title: string }[];
   filterable: PhoneFilterColumn[];
-  /** More choices about what the table shows. */
-  options?: ReactNode;
-  /** Gets the filters of all columns and the order. `null` removes a filter, and leaves the order as it is. */
-  onApply: (filters: Record<string, string | null>, sort: TableSort | null) => void;
+  /** Without it the window does not offer to show archived rows. */
+  showArchived?: boolean;
+  /** Gets the filters of all columns, where `null` removes a filter. An empty order or choice changes nothing. */
+  onApply: (filters: Record<string, string | null>, sort: TableSort | null, showArchived?: boolean) => void;
   onClose: () => void;
 }
 
 /** The order and the filters of a table in one window. They work together after the button at the end. */
-export function PhoneFilters({ state, sortable, filterable, options, onApply, onClose }: PhoneFiltersProps) {
+export function PhoneFilters({ state, sortable, filterable, showArchived, onApply, onClose }: PhoneFiltersProps) {
   const t = useTranslations("catalogs");
   const tf = useTranslations("frame");
   const [sort, setSort] = useState(state.sort);
+  const [isArchivedShown, setIsArchivedShown] = useState(showArchived);
   const [drafts, setDrafts] = useState<Record<string, FilterDraft>>(() =>
     Object.fromEntries(filterable.map(({ accessor }) => [accessor, readFilterDraft(state.filters[accessor])])),
   );
@@ -44,7 +46,7 @@ export function PhoneFilters({ state, sortable, filterable, options, onApply, on
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
-    onApply(values, sort);
+    onApply(values, sort, isArchivedShown);
     onClose();
   };
 
@@ -74,7 +76,9 @@ export function PhoneFilters({ state, sortable, filterable, options, onApply, on
         />
       </div>
 
-      {options}
+      {isArchivedShown !== undefined && (
+        <LabeledCheckbox label={t("showArchived")} checked={isArchivedShown} onChange={setIsArchivedShown} />
+      )}
 
       <div>
         <p className="pb-1 text-[0.8125rem] font-medium text-foreground/80">{t("filter.columns")}</p>
