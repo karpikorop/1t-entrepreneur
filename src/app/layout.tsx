@@ -16,10 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f4f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e0d0c" },
-  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
