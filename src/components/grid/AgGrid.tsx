@@ -8,6 +8,7 @@ import {
   ColumnApiModule,
   ColumnAutoSizeModule,
   type ColumnResizedEvent,
+  LocaleModule,
   ModuleRegistry,
   PinnedRowModule,
   RowStyleModule,
@@ -17,6 +18,7 @@ import {
   themeQuartz,
 } from "ag-grid-community";
 import { AgGridReact, type CustomCellRendererProps, type CustomHeaderProps } from "ag-grid-react";
+import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, type RefObject, use, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { isOnControl } from "./is-on-control";
@@ -30,6 +32,7 @@ ModuleRegistry.registerModules([
   ClientSideRowModelModule,
   ColumnApiModule,
   ColumnAutoSizeModule,
+  LocaleModule,
   PinnedRowModule,
   RowStyleModule,
   CustomEditorModule,
@@ -191,6 +194,7 @@ export default function AgGrid({
   storageKey,
   scrollRef,
 }: AgGridProps) {
+  const t = useTranslations("frame");
   const [widths] = useState(() => readWidths(storageKey));
   const hasEditors = columns.some((column) => column.editable);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -282,6 +286,8 @@ export default function AgGrid({
           themeCssLayer="ag-grid"
           themeStyleContainer={document.body}
           popupParent={document.body}
+          /* The buttons in the headers have their own names, so the grid adds no text about sorting. */
+          localeText={{ ariaInputEditor: t("cellEditor"), ariaSortableColumn: "" }}
           domLayout={fill ? "normal" : "autoHeight"}
           columnDefs={columnDefs}
           rowData={rows}
