@@ -214,7 +214,6 @@ export default function AgGrid({
             cellEditor: column.options ? SelectEditor : "agTextCellEditor",
             cellEditorPopup: Boolean(column.options),
             cellEditorPopupPosition: "under",
-            singleClickEdit: Boolean(column.options),
             /** The list handles Enter itself. The grid would close it before the choice is made. */
             suppressKeyboardEvent: (params) =>
               (params.editing && column.options !== undefined && params.event.key === "Enter") ||
