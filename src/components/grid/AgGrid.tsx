@@ -17,7 +17,7 @@ import {
   themeQuartz,
 } from "ag-grid-community";
 import { AgGridReact, type CustomCellRendererProps, type CustomHeaderProps } from "ag-grid-react";
-import { createContext, type ReactNode, use, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, use, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { isOnControl } from "./is-on-control";
 import { focusFirstControl, isNativeCellKey, isNativeHeaderKey, skipScrollbars } from "./keyboard";
@@ -85,6 +85,13 @@ export interface GridColumnSpec {
   options?: { value: string; label: string }[];
 }
 
+export interface GridScroll {
+  /** The URL parameters of the list that the user scrolled. */
+  search: string;
+  top: number;
+  left: number;
+}
+
 export interface AgGridProps {
   columns: GridColumnSpec[];
   rows: GridRowRef[];
@@ -99,6 +106,8 @@ export interface AgGridProps {
   fill: boolean;
   /** The browser remembers column widths under this key. */
   storageKey?: string;
+  /** Lives longer than the grid, so a new grid starts at the same place. */
+  scrollRef: RefObject<GridScroll>;
 }
 
 type Renderers = Pick<AgGridProps, "renderCell" | "renderHeader">;
@@ -180,12 +189,31 @@ export default function AgGrid({
   onRowClick,
   fill,
   storageKey,
+  scrollRef,
 }: AgGridProps) {
   const [widths] = useState(() => readWidths(storageKey));
   const hasEditors = columns.some((column) => column.editable);
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<AgGridReact<GridRowRef>>(null);
   const { rememberEditedCell, countClick } = useDoubleClickEdit();
+
+  /** Another list opens in a new grid, so it starts at the top. */
+  useLayoutEffect(() => {
+    const { search } = window.location;
+    if (scrollRef.current.search !== search) {
+      scrollRef.current = { search, top: 0, left: 0 };
+    }
+  }, [scrollRef]);
+
+  /** Another page of rows in the same grid keeps the place. */
+  useLayoutEffect(() => {
+    scrollRef.current.search = window.location.search;
+  });
+
+  const restoreScroll = () => {
+    const { top, left } = scrollRef.current;
+    containerRef.current?.querySelector(".ag-grid-viewport")?.scrollTo(left, top);
+  };
 
   /** The page makes new column objects on every render. The grid gets new ones only when a column changes. */
   const signature = JSON.stringify(columns);
@@ -273,6 +301,10 @@ export default function AgGrid({
           }
           onColumnResized={rememberWidths}
           onGridReady={() => skipScrollbars(containerRef.current)}
+          onFirstDataRendered={restoreScroll}
+          onBodyScroll={({ top, left }) => {
+            scrollRef.current = { ...scrollRef.current, top, left };
+          }}
           readOnlyEdit
           suppressClickEdit
           onCellClicked={hasEditors ? countClick : undefined}

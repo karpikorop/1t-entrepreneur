@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePrinting } from "@/components/print/usePrinting";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { cn } from "@/lib/utils";
-import type { GridRowRef } from "./AgGrid";
+import type { GridRowRef, GridScroll } from "./AgGrid";
 import { GridCards } from "./GridCards";
 import { GridFooter } from "./GridFooter";
 import { GridPrintTable } from "./GridPrintTable";
@@ -72,6 +72,11 @@ export function DataGrid<T>({
   const t = useTranslations("frame");
   const isDesktop = useIsDesktop();
   const printing = usePrinting();
+  const scrollRef = useRef<GridScroll>({ search: "", top: 0, left: 0 });
+  const [gridVersion, setGridVersion] = useState(0);
+
+  /** A hidden page loses its grid but keeps its state. The new key builds the next grid from the current props. */
+  useEffect(() => () => setGridVersion((version) => version + 1), []);
 
   const byId = useMemo(
     () => new Map([...pinnedTop, ...rows, ...pinnedBottom].map((row) => [getRowId(row), row])),
@@ -138,6 +143,8 @@ export function DataGrid<T>({
           )}
           <div className={cn("h-full transition-opacity", fetching && "opacity-60")}>
             <AgGrid
+              key={gridVersion}
+              scrollRef={scrollRef}
               columns={columns.map((column) => ({
                 key: column.key,
                 title: column.title,
