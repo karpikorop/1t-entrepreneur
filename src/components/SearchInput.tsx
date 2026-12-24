@@ -33,9 +33,9 @@ export function SearchInput({ label, placeholder, query, onSearch, className }: 
   });
 
   /** While a search waits to run, the URL is behind the typed text, so the text is kept. */
-  if (query !== shownQuery && !waiting) {
+  if (query !== shownQuery) {
     setShownQuery(query);
-    if ((text.trim() || null) !== query) {
+    if (!waiting && (text.trim() || null) !== query) {
       setText(query ?? "");
     }
   }
