@@ -70,7 +70,7 @@ describe("access to an organization", () => {
     expect(await requireOrganization()).toMatchObject({ organizationId });
 
     await db.delete(member).where(eq(member.id, worker.memberId));
-    await expect(requireOrganization()).rejects.toThrow("redirect /");
+    await expect(requireOrganization()).rejects.toThrow(/^redirect \/$/);
   });
 
   it("does not let browsers call the organization API, but the server still can", async () => {

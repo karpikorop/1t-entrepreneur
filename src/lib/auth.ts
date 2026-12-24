@@ -18,7 +18,7 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   rateLimit: { storage: "database" },
-  /** Closes `/api/auth/organization/*` for browsers. Server code still calls these endpoints through `auth.api`. */
+  /** Closes `/api/auth/organization/*` for browsers. */
   disabledPaths: Object.values(organizationPlugin.endpoints).flatMap(({ path }) => path ?? []),
   emailAndPassword: {
     enabled: true,
