@@ -77,7 +77,7 @@ export function ProductsTable({
       title: category.name,
       kind: "number",
       format: "price",
-      width: 140,
+      width: 160,
       required: true,
       value: (row) => row.prices[category.id] ?? null,
     })),

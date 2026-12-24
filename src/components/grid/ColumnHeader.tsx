@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ListFilter } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, ListFilter } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,6 +30,7 @@ export function ColumnHeader({ title, sort, onSort, isFiltered, filter }: Column
           className="flex min-w-0 items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <span className="truncate">{title}</span>
+          {sort === null && <ChevronsUpDown className="size-3.5 shrink-0 opacity-40" />}
           {sort === "asc" && <ArrowUp className="size-3.5 shrink-0 text-brand" />}
           {sort === "desc" && <ArrowDown className="size-3.5 shrink-0 text-brand" />}
         </button>

@@ -50,6 +50,9 @@ interface TableLine {
 const LABEL_KEY = "label";
 const SELECTION_KEY = "selection";
 
+/** The last column has more space at the edge of the table. */
+const LAST_COLUMN_SPACE = 10;
+
 const getLineId = (line: TableLine): string => line.id;
 
 const toFixedLine = (row: ReportRow): TableLine => ({ id: `fixed-${row.id}`, kind: "fixed", row });
@@ -65,7 +68,7 @@ function getNextSort(current: ReportSort | null, key: string): ReportSort | null
 /** Wide enough for the longest value and for the title with its sort arrow. */
 function getColumnWidth(column: ReportColumn, rows: ReportRow[]): number {
   const longest = Math.max(0, ...rows.map((row) => formatReportValue(column, row.values).length));
-  return Math.min(220, Math.max(column.title.length * 7 + 46, longest * 8 + 30));
+  return Math.min(230, Math.max(column.title.length * 7 + 46, longest * 8 + 30));
 }
 
 /** Names of documents are longer than names of goods and people. */
@@ -163,13 +166,13 @@ export function ReportTable({
         </span>
       ),
     },
-    ...data.columns.map((column): GridColumn<TableLine> => ({
+    ...data.columns.map((column, index): GridColumn<TableLine> => ({
       key: column.key,
       title: column.title,
       header: renderHeader(column.key, column.title),
       sort: getColumnSort(column.key),
       align: column.kind === "text" ? "left" : "right",
-      minWidth: getColumnWidth(column, data.rows),
+      minWidth: getColumnWidth(column, data.rows) + (index === data.columns.length - 1 ? LAST_COLUMN_SPACE : 0),
       grow: true,
       card: column.kind === "text" ? "subtitle" : undefined,
       render: ({ row }) => (

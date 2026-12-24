@@ -91,7 +91,7 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
       accessor: "creditDays",
       title: t("creditDays"),
       kind: "number",
-      width: 150,
+      width: 170,
       placeholder: tp("creditDays"),
     },
     { accessor: "comment", title: t("comment"), kind: "text", width: 260, placeholder: tp("comment") },
