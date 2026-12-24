@@ -34,7 +34,7 @@ export function ChangeEmailForm({ currentEmail }: ChangeEmailFormProps) {
       toast.error(ta("unknownError"));
       return;
     }
-    toast.success(t("emailRequested"), { duration: Infinity });
+    toast.success(t("emailRequested"), { duration: Infinity, closeButton: true });
     reset();
   });
 
