@@ -131,6 +131,11 @@ export function Combobox({
               <p className="py-6 text-center text-sm text-muted-foreground">{t("nothingFound")}</p>
             )}
           </CommandList>
+          {shown.length < found.length && (
+            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+              {t("moreOptions", { count: shown.length })}
+            </p>
+          )}
         </Command>
       </PopoverContent>
     </Popover>
