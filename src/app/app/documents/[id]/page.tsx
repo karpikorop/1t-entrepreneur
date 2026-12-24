@@ -19,17 +19,27 @@ import { type DocumentPrint, DocumentPrintSheet } from "./DocumentPrintSheet";
 import { DocumentTabs } from "./DocumentTabs";
 import { RelatedDocuments } from "./RelatedDocuments";
 
-/** What the printed sheet of the document needs. `null` when the document cannot be printed. */
-async function loadDocumentPrint(tx: Tx, organizationId: string, view: DocumentView): Promise<DocumentPrint | null> {
+interface PrintOrganization {
+  name: string | null;
+  settings: Awaited<ReturnType<typeof getOrganizationSettings>>;
+}
+
+/**
+ * What the printed sheet of the document needs. `null` when the document cannot be printed.
+ * A query outside `tx` would wait for a second connection and can block the whole pool.
+ */
+async function loadDocumentPrint(
+  tx: Tx,
+  { name: organizationName, settings }: PrintOrganization,
+  view: DocumentView,
+): Promise<DocumentPrint | null> {
   const form = getDocumentPrintForm(view.document);
-  const settings = await getOrganizationSettings(organizationId);
   if (!form || !settings) {
     return null;
   }
 
   const { counterpartyId } = view.document;
-  const [organizationName, counterparty, currency] = await Promise.all([
-    getOrganizationName(organizationId),
+  const [counterparty, currency] = await Promise.all([
     counterpartyId ? fetchCounterpartyParty(tx, counterpartyId) : null,
     fetchBaseCurrencyCode(tx),
   ]);
@@ -52,12 +62,18 @@ async function loadDocumentPrint(tx: Tx, organizationId: string, view: DocumentV
 
 export default async function DocumentPage({ params, searchParams }: PageProps<"/app/documents/[id]">) {
   const { organizationId } = await requireOrganization();
-  const [{ id }, query, timeZone] = await Promise.all([params, searchParams, requireTimeZone(organizationId)]);
+  const [{ id }, query, timeZone, settings, name] = await Promise.all([
+    params,
+    searchParams,
+    requireTimeZone(organizationId),
+    getOrganizationSettings(organizationId),
+    getOrganizationName(organizationId),
+  ]);
 
   if (!z.uuid().safeParse(id).success) notFound();
   const loaded = await withOrganization(organizationId, async (tx) => {
     const view = await getDocumentView(tx, id);
-    return view && { view, print: await loadDocumentPrint(tx, organizationId, view) };
+    return view && { view, print: await loadDocumentPrint(tx, { name, settings }, view) };
   });
   if (!loaded) {
     notFound();

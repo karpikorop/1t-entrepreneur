@@ -9,12 +9,17 @@ import * as schema from "@/db/schema";
 import { env } from "@/env";
 import { sendConfirmEmailChangeEmail, sendResetPasswordEmail, sendVerifyEmail } from "@/lib/auth-emails";
 
+/** Deleting an organization would erase all its business data, so the API does not allow it. */
+const organizationPlugin = organization({ allowUserToCreateOrganization: false, disableOrganizationDeletion: true });
+
 export const auth = betterAuth({
   appName: "1T Entrepreneur",
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   rateLimit: { storage: "database" },
+  /** Closes `/api/auth/organization/*` for browsers. Server code still calls these endpoints through `auth.api`. */
+  disabledPaths: Object.values(organizationPlugin.endpoints).flatMap(({ path }) => path ?? []),
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
@@ -44,12 +49,7 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [
-    admin(),
-    /** Deleting an organization would erase all its business data, so the API does not allow it. */
-    organization({ allowUserToCreateOrganization: false, disableOrganizationDeletion: true }),
-    nextCookies(),
-  ],
+  plugins: [admin(), organizationPlugin, nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;
