@@ -173,7 +173,8 @@ export function CatalogTable<T extends { id: string }>({
 
     const key = cellKey(row, accessor);
     const saved = column.value(row);
-    const error = text === null ? null : validate(column, text);
+    const isStillEmpty = !saved && !text?.trim();
+    const error = text === null || isStillEmpty ? null : validate(column, text);
 
     if (text === null || error) {
       setFailedEdit(key, text !== null && error ? { text, error, saved } : undefined);
