@@ -1,3 +1,4 @@
 pnpm-lock.yaml
 drizzle/
 src/db/schema/auth.ts
+src/components/ui/

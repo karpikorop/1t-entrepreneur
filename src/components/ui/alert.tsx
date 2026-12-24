@@ -1,32 +1,65 @@
-import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-const tones = {
-  amber: { icon: TriangleAlert, className: "bg-tone-amber-soft text-tone-amber" },
-  red: { icon: CircleAlert, className: "bg-tone-red-soft text-tone-red" },
-  green: { icon: CircleCheck, className: "bg-tone-green-soft text-tone-green" },
-};
+const alertVariants = cva(
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  {
+    variants: {
+      variant: {
+        default: "bg-card text-card-foreground",
+        destructive:
+          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
 
-interface AlertProps {
-  tone: keyof typeof tones;
-  title?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}
-
-function Alert({ tone, title, children, className }: AlertProps) {
-  const { icon: Icon, className: toneClass } = tones[tone];
-
+function Alert({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
   return (
-    <div role="alert" className={cn("flex gap-3 rounded-xl px-4 py-3 text-sm", toneClass, className)}>
-      <Icon className="mt-0.5 size-4.5 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-2">
-        {title && <p className="font-semibold">{title}</p>}
-        <div className="text-foreground">{children}</div>
-      </div>
-    </div>
-  );
+    <div
+      data-slot="alert"
+      role="alert"
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    />
+  )
 }
 
-export { Alert };
+function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-title"
+      className={cn(
+        "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function AlertDescription({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-description"
+      className={cn(
+        "col-start-2 grid justify-items-start gap-1 text-sm text-muted-foreground [&_p]:leading-relaxed",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Alert, AlertTitle, AlertDescription }
