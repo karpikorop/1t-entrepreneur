@@ -20,7 +20,9 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
-  captionLayout = "label",
+  captionLayout = "dropdown",
+  startMonth = new Date(2009, 0),
+  endMonth = new Date(new Date().getFullYear() + 1, 11),
   buttonVariant = "ghost",
   formatters,
   components,
@@ -42,9 +44,11 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
+      startMonth={startMonth}
+      endMonth={endMonth}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+          date.toLocaleString("uk", { month: "long" }),
         ...formatters,
       }}
       classNames={{
@@ -55,7 +59,7 @@ function Calendar({
         ),
         month: cn("flex w-full flex-col gap-2", defaultClassNames.month),
         nav: cn(
-          "absolute inset-x-0 top-0 z-10 flex w-full items-center justify-between gap-1",
+          "pointer-events-none absolute inset-x-0 top-0 z-10 flex w-full items-center justify-between gap-1 *:pointer-events-auto",
           defaultClassNames.nav
         ),
         button_previous: cn(
