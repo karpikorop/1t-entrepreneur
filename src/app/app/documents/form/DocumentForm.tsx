@@ -30,7 +30,7 @@ import {
   requiredValueKeys,
 } from "@/lib/document-form";
 import { documentHref } from "@/lib/document-sections";
-import { toDecimal } from "@/lib/money";
+import { toDecimal, toMoney, toQuantity } from "@/lib/money";
 import { isDecimal, toDecimalText } from "@/lib/numbers";
 import type { DocumentActionError } from "@/server/document-errors";
 import type { BaseDocument, DocumentFormOptions, FormOption } from "@/server/document-form";
@@ -89,6 +89,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
     );
   };
 
+  /** Numbers are checked as the server rounds them: a very small one becomes zero there. */
   const findErrors = (): Record<string, string> => {
     const found: Record<string, string> = {};
 
@@ -103,7 +104,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
     if (config.fields.includes("total") && values.total) {
       if (!isDecimal(values.total)) {
         found.total = tv("invalidNumber");
-      } else if (!toDecimal(values.total).gt(0)) {
+      } else if (!toDecimal(toMoney(values.total)).gt(0)) {
         found.total = tv("positiveNumber");
       }
     }
@@ -115,7 +116,7 @@ export function DocumentForm({ type, saved, initialValues, options, base, back, 
 
       if (!isDecimal(line.quantity)) {
         found[buildLineErrorKey(line, "quantity")] = tv("invalidNumber");
-      } else if (!toDecimal(line.quantity).gt(0)) {
+      } else if (!toDecimal(toQuantity(line.quantity)).gt(0)) {
         found[buildLineErrorKey(line, "quantity")] = tv("positiveNumber");
       }
       if (config.lines !== "none" && !isDecimal(line.price)) {
