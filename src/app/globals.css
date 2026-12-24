@@ -53,42 +53,45 @@
   --tabbar-height: calc(3.75rem + env(safe-area-inset-bottom));
 }
 
-.dark {
-  color-scheme: dark;
+/* Paper always gets the light colors. */
+@media not print {
+  .dark {
+    color-scheme: dark;
 
-  --background: oklch(0.158 0.004 60);
-  --foreground: oklch(0.955 0.003 70);
-  --card: oklch(0.198 0.005 60);
-  --popover: oklch(0.232 0.006 60);
-  --primary: oklch(0.945 0.004 70);
-  --primary-foreground: oklch(0.2 0.006 60);
-  --secondary: oklch(0.262 0.006 60);
-  --muted: oklch(0.222 0.005 60);
-  --muted-foreground: oklch(0.7 0.01 65);
-  --accent: oklch(0.255 0.006 60);
-  --destructive: oklch(0.66 0.19 25);
-  --border: oklch(1 0 0 / 0.09);
-  --input: oklch(1 0 0 / 0.16);
-  --ring: oklch(0.705 0.187 47.6);
+    --background: oklch(0.158 0.004 60);
+    --foreground: oklch(0.955 0.003 70);
+    --card: oklch(0.198 0.005 60);
+    --popover: oklch(0.232 0.006 60);
+    --primary: oklch(0.945 0.004 70);
+    --primary-foreground: oklch(0.2 0.006 60);
+    --secondary: oklch(0.262 0.006 60);
+    --muted: oklch(0.222 0.005 60);
+    --muted-foreground: oklch(0.7 0.01 65);
+    --accent: oklch(0.255 0.006 60);
+    --destructive: oklch(0.66 0.19 25);
+    --border: oklch(1 0 0 / 0.09);
+    --input: oklch(1 0 0 / 0.16);
+    --ring: oklch(0.705 0.187 47.6);
 
-  --brand: oklch(0.705 0.187 47.6);
-  --brand-strong: oklch(0.76 0.155 55);
-  --brand-soft: oklch(0.3 0.055 45);
+    --brand: oklch(0.705 0.187 47.6);
+    --brand-strong: oklch(0.76 0.155 55);
+    --brand-soft: oklch(0.3 0.055 45);
 
-  --tone-blue: oklch(0.79 0.11 255);
-  --tone-blue-soft: oklch(0.31 0.06 258);
-  --tone-green: oklch(0.81 0.13 158);
-  --tone-green-soft: oklch(0.3 0.05 160);
-  --tone-amber: oklch(0.84 0.13 85);
-  --tone-amber-soft: oklch(0.32 0.05 75);
-  --tone-red: oklch(0.76 0.14 22);
-  --tone-red-soft: oklch(0.31 0.07 22);
-  --tone-violet: oklch(0.8 0.11 298);
-  --tone-violet-soft: oklch(0.32 0.07 296);
-  --tone-gray: oklch(0.79 0.008 65);
-  --tone-gray-soft: oklch(0.285 0.006 60);
+    --tone-blue: oklch(0.79 0.11 255);
+    --tone-blue-soft: oklch(0.31 0.06 258);
+    --tone-green: oklch(0.81 0.13 158);
+    --tone-green-soft: oklch(0.3 0.05 160);
+    --tone-amber: oklch(0.84 0.13 85);
+    --tone-amber-soft: oklch(0.32 0.05 75);
+    --tone-red: oklch(0.76 0.14 22);
+    --tone-red-soft: oklch(0.31 0.07 22);
+    --tone-violet: oklch(0.8 0.11 298);
+    --tone-violet-soft: oklch(0.32 0.07 296);
+    --tone-gray: oklch(0.79 0.008 65);
+    --tone-gray-soft: oklch(0.285 0.006 60);
 
-  --shadow-panel: none;
+    --shadow-panel: none;
+  }
 }
 
 @theme inline {
@@ -254,7 +257,7 @@
   body {
     background: #fff !important;
     color: #000;
-    color-scheme: light;
+    color-scheme: light !important;
   }
 }
 
