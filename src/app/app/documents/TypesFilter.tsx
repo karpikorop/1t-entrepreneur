@@ -30,7 +30,7 @@ export function TypesFilter({ types, value, onChange }: TypesFilterProps) {
   const toggle = (type: DocumentType, checked: boolean) =>
     onChange(checked ? [...value, type] : value.filter((item) => item !== type));
 
-  const picker = (id?: string) => (
+  const renderPicker = (id?: string) => (
     <Popover>
       <PopoverTrigger asChild>
         <button
@@ -82,5 +82,5 @@ export function TypesFilter({ types, value, onChange }: TypesFilterProps) {
     </Popover>
   );
 
-  return stacked ? <Field label={t("types")}>{({ id }) => picker(id)}</Field> : picker();
+  return stacked ? <Field label={t("types")}>{({ id }) => renderPicker(id)}</Field> : renderPicker();
 }

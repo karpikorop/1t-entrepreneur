@@ -52,7 +52,7 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
     setFirstDay(null);
   };
 
-  const picker = (id?: string) => (
+  const renderPicker = (id?: string) => (
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <button
@@ -76,7 +76,7 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
     </Popover>
   );
 
-  return stacked ? <Field label={t("period")}>{({ id }) => picker(id)}</Field> : picker();
+  return stacked ? <Field label={t("period")}>{({ id }) => renderPicker(id)}</Field> : renderPicker();
 }
 
 /** Buttons for common periods, shown next to the period picker. */

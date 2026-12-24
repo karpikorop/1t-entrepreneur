@@ -54,13 +54,13 @@ function CardValues<T>({ lines }: CardValuesProps<T>) {
 
 /** The rows of a table as cards, for screens that are too narrow for columns. */
 export function GridCards<T>({ rows, getRowId, columns, rowTone, onCardClick }: GridCardsProps<T>) {
-  const inPlace = (place: GridColumn<T>["card"]) => columns.filter((column) => column.card === place);
-  const titles = inPlace("title");
-  const asides = inPlace("aside");
-  const texts = inPlace("text");
-  const subtitles = inPlace("subtitle");
-  const footers = inPlace("footer");
-  const values = inPlace(undefined);
+  const getColumnsInPlace = (place: GridColumn<T>["card"]) => columns.filter((column) => column.card === place);
+  const titles = getColumnsInPlace("title");
+  const asides = getColumnsInPlace("aside");
+  const texts = getColumnsInPlace("text");
+  const subtitles = getColumnsInPlace("subtitle");
+  const footers = getColumnsInPlace("footer");
+  const values = getColumnsInPlace(undefined);
 
   return (
     <ul className="flex flex-col gap-2">

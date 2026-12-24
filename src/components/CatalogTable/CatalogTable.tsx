@@ -144,9 +144,9 @@ export function CatalogTable<T extends { id: string }>({
 
   const [failedEdits, setFailedEdits] = useState<Record<string, FailedEdit | undefined>>({});
 
-  const cellKey = (row: T, accessor: string) => `${row.id}:${accessor}`;
+  const getCellKey = (row: T, accessor: string) => `${row.id}:${accessor}`;
   const getValue = (row: T, column: CatalogColumn<T>): string | null =>
-    drafts[cellKey(row, column.accessor)] ?? column.value(row);
+    drafts[getCellKey(row, column.accessor)] ?? column.value(row);
 
   const isEditable = (column: CatalogColumn<T>): boolean =>
     onCellSave !== undefined && column.editable !== false && column.kind !== "date" && column.kind !== "boolean";
@@ -159,7 +159,7 @@ export function CatalogTable<T extends { id: string }>({
   };
 
   const getFailedEdit = (row: T, column: CatalogColumn<T>): FailedEdit | undefined => {
-    const failed = failedEdits[cellKey(row, column.accessor)];
+    const failed = failedEdits[getCellKey(row, column.accessor)];
     return failed?.saved === column.value(row) ? failed : undefined;
   };
 
@@ -172,7 +172,7 @@ export function CatalogTable<T extends { id: string }>({
       return;
     }
 
-    const key = cellKey(row, accessor);
+    const key = getCellKey(row, accessor);
     const saved = column.value(row);
     /** While another save runs, the saved value is behind the last typed one. */
     const hasDraft = key in drafts;
@@ -266,7 +266,7 @@ export function CatalogTable<T extends { id: string }>({
   };
   const getFilterOptions = (column: CatalogColumn<T>) => (column.kind === "boolean" ? yesNo : column.options);
 
-  const header = (column: CatalogColumn<T>) => {
+  const renderHeader = (column: CatalogColumn<T>) => {
     const { accessor } = column;
     const sort = getSort(column);
 
@@ -320,7 +320,7 @@ export function CatalogTable<T extends { id: string }>({
   const gridColumns = columns.map((column, index): GridColumn<T> => ({
     key: column.accessor,
     title: column.title,
-    header: header(column),
+    header: renderHeader(column),
     sort: getSort(column),
     width: index === 0 ? 300 : column.width,
     minWidth: column === widest ? column.width : undefined,
