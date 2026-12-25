@@ -7,6 +7,7 @@ import { SearchInput } from "@/components/SearchInput";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { Segmented } from "@/components/Segmented";
 import type { DocumentSection } from "@/lib/document-sections";
+import { buildOptions } from "@/lib/options";
 import type { DocumentFilter, FilterOption } from "@/server/document-list";
 import { TypesFilter } from "./TypesFilter";
 
@@ -18,8 +19,6 @@ interface DocumentFiltersProps {
   warehouses: FilterOption[];
   onChange: (patch: Partial<DocumentFilter>) => void;
 }
-
-const toOptions = (items: FilterOption[]) => items.map((item) => ({ value: item.id, label: item.name }));
 
 export function DocumentFilters({
   section,
@@ -86,7 +85,7 @@ export function DocumentFilters({
         <FilterSelect
           label={t(`counterparty.${role}`)}
           placeholder={t(`allCounterparties.${role}`)}
-          options={toOptions(counterparties)}
+          options={buildOptions(counterparties)}
           value={filter.counterpartyId}
           onChange={(counterpartyId) => onChange({ counterpartyId })}
           searchable
@@ -98,7 +97,7 @@ export function DocumentFilters({
         <FilterSelect
           label={t("warehouse")}
           placeholder={t("allWarehouses")}
-          options={toOptions(warehouses)}
+          options={buildOptions(warehouses)}
           value={filter.warehouseId}
           onChange={(warehouseId) => onChange({ warehouseId })}
           clearable

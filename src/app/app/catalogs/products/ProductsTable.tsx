@@ -3,18 +3,18 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { toast } from "sonner";
-import { type CatalogColumn, CatalogTable } from "@/components/CatalogTable/CatalogTable";
+import { CatalogTable } from "@/components/CatalogTable/CatalogTable";
+import type { CatalogColumn } from "@/components/CatalogTable/types";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { PageHeader } from "@/components/PageHeader";
-import { SearchInput } from "@/components/SearchInput";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/dates";
+import { buildOptions } from "@/lib/options";
 import { priceAccessor, priceCategoryOf } from "@/lib/product-list";
-import type { TableState } from "@/lib/table-params";
-import { useListNavigation } from "@/lib/use-list-navigation";
+import type { CatalogFilter } from "@/lib/table-params";
 import type { ProductRow } from "@/server/catalogs";
+import { useCatalogAction } from "../use-catalog-action";
 import { changeProductAction } from "./actions";
 import { ProductFormModal, type ProductFormState } from "./ProductFormModal";
 import type { ProductChange } from "./schemas";
@@ -24,12 +24,10 @@ interface ProductsTableProps {
   total: number;
   categories: { id: string; name: string }[];
   units: { id: string; name: string; isDefault: boolean }[];
-  query: string | null;
-  showArchived: boolean;
-  page: number;
-  pageSize: number;
-  state: TableState;
+  filter: CatalogFilter;
 }
+
+const defaultSort = { accessor: "createdAt", desc: true };
 
 /** The change of a product that a new cell value means. */
 function cellChange(accessor: string, value: string): ProductChange {
@@ -44,20 +42,10 @@ function cellChange(accessor: string, value: string): ProductChange {
   throw new Error(`Column "${accessor}" is not editable`);
 }
 
-export function ProductsTable({
-  rows,
-  total,
-  categories,
-  units,
-  query,
-  showArchived,
-  page,
-  pageSize,
-  state,
-}: ProductsTableProps) {
+export function ProductsTable({ rows, total, categories, units, filter }: ProductsTableProps) {
   const t = useTranslations("catalogs");
   const [form, setForm] = useState<ProductFormState | null>(null);
-  const { pending, setParams } = useListNavigation();
+  const run = useCatalogAction();
   const timeZone = useTimeZone();
   const confirm = useConfirm();
 
@@ -67,7 +55,7 @@ export function ProductsTable({
       accessor: "unitId",
       title: t("products.unit"),
       kind: "select",
-      options: units.map((unit) => ({ value: unit.id, label: unit.name })),
+      options: buildOptions(units),
       width: 100,
       required: true,
       value: (row) => row.unitId,
@@ -98,18 +86,11 @@ export function ProductsTable({
     },
   ];
 
-  const setArchived = async (row: ProductRow, archived: boolean) => {
-    try {
-      const result = await changeProductAction(row.id, { field: "archived", value: archived });
-      if (result.ok) {
-        toast.success(t(archived ? "products.deleted" : "products.restored"));
-      } else {
-        toast.error(t("saveFailed"));
-      }
-    } catch {
-      toast.error(t("saveFailed"));
-    }
-  };
+  const setArchived = (row: ProductRow, archived: boolean) =>
+    run(
+      changeProductAction(row.id, { field: "archived", value: archived }),
+      t(archived ? "products.deleted" : "products.restored"),
+    );
 
   const confirmDelete = (row: ProductRow) =>
     confirm({
@@ -134,26 +115,18 @@ export function ProductsTable({
         storeColumnsKey="catalog-products"
         rows={rows}
         total={total}
-        page={page}
-        pageSize={pageSize}
-        state={state}
+        path="/app/catalogs/products"
+        filter={filter}
+        defaultSort={defaultSort}
         columns={columns}
-        search={
-          <SearchInput
-            label={t("search")}
-            placeholder={t("products.searchPlaceholder")}
-            query={query}
-            onSearch={(next) => setParams({ q: next })}
-          />
-        }
-        showArchived={showArchived}
-        fetching={pending}
+        searchPlaceholder={t("products.searchPlaceholder")}
+        hasArchive
         onCellSave={async (row, accessor, value) => (await changeProductAction(row.id, cellChange(accessor, value))).ok}
         isArchived={(row) => row.archived}
         onCopy={(product) => setForm({ mode: "copy", product })}
         onEdit={(product) => setForm({ mode: "edit", product })}
         onDelete={confirmDelete}
-        onRestore={(row) => setArchived(row, false)}
+        onRestore={(row) => void setArchived(row, false)}
       />
 
       {form && <ProductFormModal {...form} units={units} categories={categories} onClose={() => setForm(null)} />}

@@ -4,11 +4,10 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormSelectField, FormTextareaField, FormTextField } from "@/components/form/FormFields";
-import { Button } from "@/components/ui/button";
-import { FormDialog } from "@/components/FormDialog";
-import { DialogFooter } from "@/components/ui/dialog";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { translatedResolver } from "@/lib/form";
 import { toDecimal } from "@/lib/money";
+import { buildOptions } from "@/lib/options";
 import type { ProductRow } from "@/server/catalogs";
 import { saveProductAction } from "./actions";
 import { type ProductFormValues, productFormSchema } from "./schemas";
@@ -102,7 +101,7 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
           label={t("products.unitFull")}
           placeholder={tp("unit")}
           required
-          options={units.map((unit) => ({ value: unit.id, label: unit.name }))}
+          options={buildOptions(units)}
         />
         <FormTextareaField
           control={control}
@@ -130,14 +129,7 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
           {isEdit && <p className="text-xs text-muted-foreground">{t("products.pricesHint")}</p>}
         </fieldset>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-          <Button type="submit" loading={formState.isSubmitting}>
-            {t("save")}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter saving={formState.isSubmitting} />
       </form>
     </FormDialog>
   );

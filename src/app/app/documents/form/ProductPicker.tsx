@@ -1,12 +1,13 @@
 "use client";
 
+import { Command as CommandPrimitive } from "cmdk";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Command, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { formatPrice, formatQuantity } from "@/lib/money";
-import { cn } from "@/lib/utils";
 import type { ProductOption } from "@/server/document-form";
 
 const SEARCH_DELAY = 250;
@@ -22,134 +23,110 @@ interface ProductPickerProps {
 /** A text field that searches products on the server while the user types. */
 export function ProductPicker({ label, productName, search, onPick }: ProductPickerProps) {
   const t = useTranslations("documentForm");
-  const listId = useId();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState(productName);
+  /** What the user types. `null` shows the chosen product. */
+  const [typed, setTyped] = useState<string | null>(null);
   const [options, setOptions] = useState<ProductOption[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [activeId, setActiveId] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const listRef = useRef<HTMLDivElement>(null);
   /** Only the answer to the last search is shown. */
   const lastSearch = useRef(0);
 
+  const open = Boolean(typed?.trim());
+
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const load = async (query: string) => {
-    const current = ++lastSearch.current;
-    const found = await search(query).catch(() => []);
-    if (current !== lastSearch.current) {
-      return;
+  const load = async (text: string, current: number) => {
+    const found = await search(text).catch(() => []);
+    if (current === lastSearch.current) {
+      setOptions(found);
+      setActiveId(found[0]?.id ?? "");
+      setLoading(false);
     }
-
-    /** The first product is active, so Enter picks it. */
-    setOptions(found);
-    setActiveIndex(0);
-    setLoading(false);
   };
 
-  const type = (value: string) => {
-    setText(value);
+  const type = (text: string) => {
+    setTyped(text);
     clearTimeout(timer.current);
 
-    const hasQuery = value.trim() !== "";
-    setOpen(hasQuery);
-    setLoading(hasQuery);
-    if (hasQuery) {
-      timer.current = setTimeout(() => void load(value), SEARCH_DELAY);
+    const current = ++lastSearch.current;
+    if (text.trim()) {
+      setLoading(true);
+      timer.current = setTimeout(() => void load(text, current), SEARCH_DELAY);
     } else {
-      lastSearch.current++;
       setOptions([]);
     }
   };
 
-  const pick = (product: ProductOption) => {
-    onPick(product);
-    setText(product.name);
-    setOpen(false);
-  };
+  const close = () => setTyped(null);
 
-  const moveTo = (index: number) => {
-    setActiveIndex(index);
-    listRef.current?.children[index]?.scrollIntoView({ block: "nearest" });
-  };
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!open || options.length === 0) {
-      return;
-    }
-
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : options.length - 1;
-      moveTo((activeIndex + step) % options.length);
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      pick(options[activeIndex]);
+  /** Home and End move the cursor in the text, not the choice in the list. */
+  const keepTextKeys = (event: KeyboardEvent) => {
+    if (event.key === "Home" || event.key === "End") {
+      event.stopPropagation();
     }
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverAnchor asChild>
-        <div className="relative">
-          <Input
-            role="combobox"
-            aria-label={label}
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={open && options.length > 0 ? `${listId}-${activeIndex}` : undefined}
-            autoComplete="off"
-            placeholder={t("productPlaceholder")}
-            value={text}
-            onChange={(event) => type(event.currentTarget.value)}
-            onKeyDown={onKeyDown}
-            onBlur={() => {
-              setOpen(false);
-              setText(productName);
-            }}
-          />
-          {loading && <Spinner className="absolute top-1/2 right-3 size-4 -translate-y-1/2" />}
-        </div>
-      </PopoverAnchor>
+    <Command
+      label={label}
+      shouldFilter={false}
+      vimBindings={false}
+      loop
+      value={activeId}
+      onValueChange={setActiveId}
+      className="overflow-visible bg-transparent"
+    >
+      <Popover open={open} onOpenChange={(next) => !next && close()}>
+        <PopoverAnchor asChild>
+          <div className="relative">
+            <CommandPrimitive.Input asChild value={typed ?? productName} onValueChange={type}>
+              <Input
+                aria-expanded={open}
+                placeholder={t("productPlaceholder")}
+                onKeyDown={keepTextKeys}
+                onBlur={close}
+              />
+            </CommandPrimitive.Input>
+            {open && loading && <Spinner className="absolute top-1/2 right-3 size-4 -translate-y-1/2" />}
+          </div>
+        </PopoverAnchor>
 
-      <PopoverContent
-        className="max-h-80 w-(--radix-popover-trigger-width) min-w-72 overflow-y-auto p-1.5"
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-        /* A press on the list must not take the focus from the text field, because the field closes the list then. */
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <div ref={listRef} id={listId} role="listbox" aria-label={label}>
-          {options.map((option, index) => (
-            <div
-              key={option.id}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-              onClick={() => pick(option)}
-              onMouseMove={() => setActiveIndex(index)}
-              className={cn(
-                "flex cursor-pointer items-baseline justify-between gap-4 rounded-md px-2.5 py-2 text-sm md:py-1.5",
-                index === activeIndex && "bg-accent",
-              )}
-            >
-              <span className="min-w-0">{option.name}</span>
-              <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                {option.free !== null && t("free", { quantity: formatQuantity(option.free), unit: option.unitName })}
-                {option.free !== null && option.price !== null && " · "}
-                {option.price !== null && formatPrice(option.price)}
-              </span>
-            </div>
-          ))}
-        </div>
-        {options.length === 0 && (
-          <p className="py-4 text-center text-sm text-muted-foreground">{t(loading ? "searching" : "nothingFound")}</p>
-        )}
-      </PopoverContent>
-    </Popover>
+        <PopoverContent
+          className="w-(--radix-popover-trigger-width) min-w-72 p-0"
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => event.preventDefault()}
+          /* A press on the list must not take the focus from the text field, because the field closes the list then. */
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <CommandList>
+            {options.map((option) => (
+              <CommandItem
+                key={option.id}
+                value={option.id}
+                onSelect={() => {
+                  onPick(option);
+                  close();
+                }}
+                className="items-baseline justify-between gap-4"
+              >
+                <span className="min-w-0">{option.name}</span>
+                <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                  {option.free !== null && t("free", { quantity: formatQuantity(option.free), unit: option.unitName })}
+                  {option.free !== null && option.price !== null && " · "}
+                  {option.price !== null && formatPrice(option.price)}
+                </span>
+              </CommandItem>
+            ))}
+            {options.length === 0 && (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                {t(loading ? "searching" : "nothingFound")}
+              </p>
+            )}
+          </CommandList>
+        </PopoverContent>
+      </Popover>
+    </Command>
   );
 }

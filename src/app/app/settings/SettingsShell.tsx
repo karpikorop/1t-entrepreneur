@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+import { Chip } from "@/components/Chip";
+import { getNavItemClass } from "@/components/nav-item";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +23,6 @@ import {
   type SettingsSectionKey,
   visibleSettingsSections,
 } from "@/lib/settings-sections";
-import { cn } from "@/lib/utils";
 
 const icons: Record<SettingsSectionKey, ReactNode> = {
   profile: <User />,
@@ -73,11 +74,7 @@ function SettingsSidebar({ isOwner, active }: SettingsNavProps) {
                   type="button"
                   aria-current={key === active ? "page" : undefined}
                   onClick={() => open(key)}
-                  className={cn(
-                    "flex h-8.5 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-4.5",
-                    key === active &&
-                      "bg-card text-foreground shadow-xs hover:bg-card dark:bg-white/8 dark:hover:bg-white/8 [&_svg]:text-brand",
-                  )}
+                  className={getNavItemClass(key === active)}
                 >
                   {icons[key]}
                   {t(`nav.${key}`)}
@@ -104,16 +101,14 @@ function SettingsTabs({ isOwner, active }: SettingsNavProps) {
   return (
     <nav className="scrollbar-none flex shrink-0 gap-1.5 overflow-x-auto border-b px-4 pb-3 md:hidden">
       {visibleSettingsSections(isOwner).map(({ key }) => (
-        <button
+        <Chip
           key={key}
           ref={key === active ? activeTab : undefined}
-          type="button"
           aria-current={key === active ? "page" : undefined}
           onClick={() => open(key)}
-          className="h-9 shrink-0 rounded-full border px-3.5 text-[0.8125rem] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
         >
           {t(`nav.${key}`)}
-        </button>
+        </Chip>
       ))}
     </nav>
   );

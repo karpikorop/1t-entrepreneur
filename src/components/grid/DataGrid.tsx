@@ -2,12 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePrinting } from "@/components/print/usePrinting";
+import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScreenOnlyContext } from "@/components/print/ScreenOnly";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { TableSort } from "@/lib/table-params";
 import { useIsDesktop } from "@/lib/use-is-desktop";
+import { usePrinting } from "@/lib/use-printing";
 import { cn } from "@/lib/utils";
-import type { GridRowRef, GridScroll } from "./AgGrid";
+import type { GridPlace, GridRowRef } from "./AgGrid";
+import { ColumnHeader } from "./ColumnHeader";
 import { GridCards } from "./GridCards";
 import { GridFooter } from "./GridFooter";
 import { GridPrintTable } from "./GridPrintTable";
@@ -26,10 +29,21 @@ function GridSkeleton() {
 /** The grid library is large and works only in the browser, so phones never load it. */
 const AgGrid = dynamic(() => import("./AgGrid"), { ssr: false, loading: GridSkeleton });
 
+function getDirection(sort: TableSort | null, key: string): "asc" | "desc" | null {
+  if (sort?.accessor !== key) {
+    return null;
+  }
+  return sort.desc ? "desc" : "asc";
+}
+
 interface DataGridProps<T> {
   rows: T[];
   columns: GridColumn<T>[];
   rowTone?: (row: T) => RowTone | undefined;
+  /** The order of the rows. The page sorts them, the grid only shows the order. */
+  sort?: TableSort | null;
+  /** A click on the title of a sortable column. */
+  onSort?: (key: string) => void;
   /** Rows that stay above and below the others when the table scrolls. */
   pinnedTop?: T[];
   pinnedBottom?: T[];
@@ -47,6 +61,8 @@ interface DataGridProps<T> {
   fill?: boolean;
   /** The browser remembers column widths under this key. */
   storageKey?: string;
+  /** Tells one list of rows from another. A user who comes back to the same list finds it scrolled as it was. */
+  listKey?: string;
   className?: string;
 }
 
@@ -55,6 +71,8 @@ export function DataGrid<T extends { id: string }>({
   rows,
   columns,
   rowTone,
+  sort = null,
+  onSort,
   pinnedTop = [],
   pinnedBottom = [],
   empty,
@@ -65,12 +83,14 @@ export function DataGrid<T extends { id: string }>({
   paging,
   fill = false,
   storageKey,
+  listKey = "",
   className,
 }: DataGridProps<T>) {
   const t = useTranslations("frame");
   const isDesktop = useIsDesktop();
-  const printing = usePrinting();
-  const scrollRef = useRef<GridScroll>({ search: "", top: 0, left: 0 });
+  const isScreenOnly = use(ScreenOnlyContext);
+  const isPrinting = usePrinting() && !isScreenOnly;
+  const placeRef = useRef<GridPlace | null>(null);
   const [gridVersion, setGridVersion] = useState(0);
 
   /** A hidden page loses its grid but keeps its state. The new key builds the next grid from the current props. */
@@ -92,9 +112,22 @@ export function DataGrid<T extends { id: string }>({
   const renderHeader = useCallback(
     (key: string) => {
       const column = byKey.get(key);
-      return column?.header ?? <span className="truncate">{column?.title}</span>;
+      if (!column) {
+        return null;
+      }
+      return (
+        column.header ?? (
+          <ColumnHeader
+            title={column.title}
+            sort={getDirection(sort, key)}
+            onSort={column.sortable && onSort ? () => onSort(key) : undefined}
+            isFiltered={column.isFiltered}
+            filter={column.filter}
+          />
+        )
+      );
     },
-    [byKey],
+    [byKey, sort, onSort],
   );
 
   const toRef = (row: T): GridRowRef => ({
@@ -115,7 +148,7 @@ export function DataGrid<T extends { id: string }>({
       aria-busy={fetching}
       className={cn(
         "flex min-w-0 flex-col gap-3 md:gap-0",
-        fill && "panel-bleed md:-mb-6 md:min-h-0 md:flex-1 md:border-t",
+        fill && "page-bleed md:min-h-0 md:flex-1 md:border-t",
         className,
       )}
     >
@@ -141,7 +174,8 @@ export function DataGrid<T extends { id: string }>({
           <div className={cn("h-full transition-opacity", fetching && "opacity-60")}>
             <AgGrid
               key={gridVersion}
-              scrollRef={scrollRef}
+              placeRef={placeRef}
+              listKey={listKey}
               columns={columns.map((column) => ({
                 key: column.key,
                 title: column.title,
@@ -152,7 +186,7 @@ export function DataGrid<T extends { id: string }>({
                 pinned: column.pinned,
                 resizable: column.resizable ?? true,
                 editable: column.edit !== undefined,
-                sort: column.sort ?? null,
+                sort: getDirection(sort, column.key),
                 options: column.edit?.options,
               }))}
               rows={rows.map(toRef)}
@@ -189,12 +223,12 @@ export function DataGrid<T extends { id: string }>({
         </div>
       )}
 
-      {printing && (
+      {isPrinting && (
         <GridPrintTable rows={[...pinnedTop, ...rows, ...pinnedBottom]} columns={columns} rowTone={rowTone} />
       )}
 
       {paging && paging.total > 0 && (
-        <div className={cn("py-1 print:hidden", fill && "md:border-t md:px-6 md:py-2")}>
+        <div className={cn("py-1 print:hidden", fill && "md:border-t md:px-(--page-padding) md:py-2")}>
           <GridFooter {...paging} />
         </div>
       )}

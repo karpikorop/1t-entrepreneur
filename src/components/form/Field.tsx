@@ -12,6 +12,7 @@ export interface FieldProps {
   /** Shows an asterisk after the label. */
   required?: boolean;
   className?: string;
+  labelClassName?: string;
 }
 
 /** What the control takes from its field, so a screen reader reads the label, the hint and the error with it. */
@@ -29,6 +30,7 @@ export function Field({
   error,
   required,
   className,
+  labelClassName,
   children,
 }: FieldProps & { children: (control: ControlProps) => ReactNode }) {
   const id = useId();
@@ -37,7 +39,7 @@ export function Field({
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {label && (
-        <Label htmlFor={id}>
+        <Label htmlFor={id} className={labelClassName}>
           {label}
           {required && <span className="text-brand">*</span>}
         </Label>

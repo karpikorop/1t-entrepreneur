@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { and, asc, eq, ilike, inArray, isNull } from "drizzle-orm";
 import type { Tx } from "@/db";
 import {
@@ -148,7 +147,6 @@ async function basedLines(tx: Tx, lines: DocumentInput["lines"] = []): Promise<F
   const byId = new Map(rows.map((row) => [row.id, row]));
 
   return lines.map((line) => ({
-    key: randomUUID(),
     productId: line.productId,
     productName: byId.get(line.productId)?.name ?? "",
     unitName: byId.get(line.productId)?.unitName ?? "",
@@ -232,7 +230,6 @@ export async function editDocumentValues(
 
   const lines = await tx
     .select({
-      key: documentLines.id,
       productId: documentLines.productId,
       productName: products.name,
       unitName: units.name,

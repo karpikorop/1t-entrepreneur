@@ -59,7 +59,7 @@ export function DocumentsTable({
     {
       key: "date",
       title: t("columns.date"),
-      width: 172,
+      width: 162,
       card: "subtitle",
       render: (row) => (row.date ? formatDateTime(row.date, timeZone) : td("noDate")),
     },
@@ -129,6 +129,7 @@ export function DocumentsTable({
     <DataGrid
       fill
       storageKey={`documents-${section.key}`}
+      listKey={listHref}
       rows={rows}
       columns={columns}
       rowTone={(row) => (row.status === "posted" ? undefined : row.status)}

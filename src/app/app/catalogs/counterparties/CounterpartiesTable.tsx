@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { CatalogField } from "@/components/CatalogTable/CatalogTable";
-import type { TableState } from "@/lib/table-params";
+import type { CatalogField } from "@/components/CatalogTable/types";
+import type { CatalogFilter } from "@/lib/table-params";
 import type { CatalogRecord } from "@/server/catalogs";
 import { CatalogSection } from "../CatalogSection";
 
@@ -10,22 +10,14 @@ interface CounterpartiesTableProps {
   rows: CatalogRecord[];
   total: number;
   priceCategories: { id: string; name: string; hidden: boolean }[];
-  query: string | null;
-  showArchived: boolean;
-  page: number;
-  pageSize: number;
-  state: TableState;
+  filter: CatalogFilter;
 }
 
 export function CounterpartiesTable({ priceCategories, ...list }: CounterpartiesTableProps) {
   const t = useTranslations("catalogs.counterparties");
   const tp = useTranslations("placeholder");
 
-  const categoryOptions = priceCategories.map((category) => ({
-    value: category.id,
-    label: category.name,
-    hidden: category.hidden,
-  }));
+  const categoryOptions = priceCategories.map(({ id, name, hidden }) => ({ value: id, label: name, hidden }));
 
   const fields: CatalogField[] = [
     {
@@ -101,6 +93,7 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
     <CatalogSection
       title={t("title")}
       catalog="counterparties"
+      path="/app/catalogs/counterparties"
       fields={fields}
       defaults={{ kind: "organization", isCustomer: "true", isSupplier: "true" }}
       hasArchive

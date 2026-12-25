@@ -1,10 +1,5 @@
 import { getReportValue, type ReportData, type ReportRow } from "@/lib/report";
-
-/** The column that orders the rows. "label" is the first column. */
-export interface ReportSort {
-  key: string;
-  desc: boolean;
-}
+import type { TableSort } from "@/lib/table-params";
 
 /** The rows whose label has the search text. */
 export function filterRows(rows: ReportRow[], search: string): ReportRow[] {
@@ -12,12 +7,13 @@ export function filterRows(rows: ReportRow[], search: string): ReportRow[] {
   return text ? rows.filter((row) => row.label.toLocaleLowerCase("uk").includes(text)) : rows;
 }
 
-export function sortRows(rows: ReportRow[], columns: ReportData["columns"], sort: ReportSort | null): ReportRow[] {
+/** A sort by a column that the report does not have orders the rows by their labels. */
+export function sortRows(rows: ReportRow[], columns: ReportData["columns"], sort: TableSort | null): ReportRow[] {
   if (!sort) {
     return rows;
   }
 
-  const column = columns.find((item) => item.key === sort.key);
+  const column = columns.find((item) => item.key === sort.accessor);
   const direction = sort.desc ? -1 : 1;
 
   return [...rows].sort((a, b) => {

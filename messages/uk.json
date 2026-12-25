@@ -41,7 +41,15 @@
     "chosen": "Вибрано: {count}",
     "account": "Акаунт",
     "time": "Час",
-    "loading": "Завантаження"
+    "loading": "Завантаження",
+    "save": "Зберегти",
+    "cancel": "Скасувати",
+    "columnFilter": "Фільтр: {column}",
+    "sort": {
+      "label": "Сортувати за",
+      "ascending": "За зростанням",
+      "descending": "За спаданням"
+    }
   },
   "auth": {
     "email": "Email",
@@ -90,7 +98,8 @@
     "invalidEmail": "Неправильний email",
     "passwordTooShort": "Пароль має містити щонайменше 8 символів",
     "invalidNumber": "Неправильне число",
-    "positiveNumber": "Має бути більше нуля"
+    "positiveNumber": "Має бути більше нуля",
+    "sameWarehouse": "Виберіть інший склад"
   },
   "admin": {
     "title": "Адмінка",
@@ -546,7 +555,6 @@
     "priceCategoryTitle": "Змінити категорію цін?",
     "priceCategoryText": "Ціни в уже доданих рядках не зміняться. Нова категорія діятиме лише на товари, які ви додасте далі.",
     "priceCategoryConfirm": "Змінити",
-    "sameWarehouse": "Виберіть інший склад",
     "sign": {
       "cash": {
         "label": "Операція",
@@ -607,7 +615,6 @@
       "apply": "Застосувати",
       "reset": "Скинути",
       "resetAll": "Скинути фільтри",
-      "title": "Фільтр: {column}",
       "columns": "Фільтри за колонками"
     },
     "products": {
@@ -692,10 +699,7 @@
     "errors": {
       "duplicate": "Запис із такою назвою або кодом вже є",
       "used": "Запис використовується, тому видалити його не можна"
-    },
-    "sort": "Сортувати за",
-    "sortAscending": "За зростанням",
-    "sortDescending": "За спаданням"
+    }
   },
   "reports": {
     "nav": {

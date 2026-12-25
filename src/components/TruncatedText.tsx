@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, use, useState } from "react";
 import { Hint } from "@/components/Hint";
 import { cn } from "@/lib/utils";
+
+/** `true` where a text has room for more than one line, so nothing is cut. */
+export const WholeTextContext = createContext(false);
 
 interface TruncatedTextProps {
   text: string;
@@ -13,7 +16,12 @@ interface TruncatedTextProps {
 
 /** One line of text. When it does not fit, the pointer shows all of it. */
 export function TruncatedText({ text, hint, className }: TruncatedTextProps) {
+  const isWhole = use(WholeTextContext);
   const [isCut, setIsCut] = useState(false);
+
+  if (isWhole) {
+    return <span className={className}>{text}</span>;
+  }
 
   return (
     <Hint label={hint ?? text} disabled={!hint && !isCut}>

@@ -1,4 +1,4 @@
-import { paramValue, type SearchParams } from "./list-params";
+import { pageParam, paramValue, type SearchParams } from "./list-params";
 import { isDecimal, toDecimalText } from "./numbers";
 
 /** The kind of a column decides how the table edits, sorts and filters it. */
@@ -16,27 +16,61 @@ export interface TableState {
   filters: Record<string, string>;
 }
 
-export const SORT_PARAM = "sort";
+/** What the user chose on the page of a catalog. */
+export interface CatalogFilter extends TableState {
+  query: string | null;
+  showArchived: boolean;
+  page: number;
+}
+
 const FILTER_PREFIX = "f.";
 
-export const filterParam = (accessor: string): string => `${FILTER_PREFIX}${accessor}`;
+function readSort(value: string | undefined): TableSort | null {
+  return value ? { accessor: value.replace(/^-/, ""), desc: value.startsWith("-") } : null;
+}
 
-/** A sort as URL text: "name", or "-name" for the reverse order. */
-export const sortValue = (sort: TableSort): string => (sort.desc ? `-${sort.accessor}` : sort.accessor);
-
-export function readTableState(params: SearchParams): TableState {
-  const sort = paramValue(params, SORT_PARAM);
+export function readCatalogFilter(params: SearchParams): CatalogFilter {
   const filters: Record<string, string> = {};
 
   for (const key of Object.keys(params)) {
     const value = key.startsWith(FILTER_PREFIX) ? paramValue(params, key) : undefined;
-    if (value) filters[key.slice(FILTER_PREFIX.length)] = value;
+    if (value) {
+      filters[key.slice(FILTER_PREFIX.length)] = value;
+    }
   }
 
   return {
-    sort: sort ? { accessor: sort.replace(/^-/, ""), desc: sort.startsWith("-") } : null,
+    query: paramValue(params, "q") ?? null,
+    showArchived: paramValue(params, "archived") === "1",
+    page: pageParam(params),
+    sort: readSort(paramValue(params, "sort")),
     filters,
   };
+}
+
+/** The URL of a catalog with its filter. Empty values are left out. `path` can already have parameters. */
+export function buildCatalogHref(path: string, filter: CatalogFilter): string {
+  const [pathname, base] = path.split("?");
+  const params = new URLSearchParams(base);
+
+  if (filter.query) {
+    params.set("q", filter.query);
+  }
+  if (filter.showArchived) {
+    params.set("archived", "1");
+  }
+  if (filter.sort) {
+    params.set("sort", `${filter.sort.desc ? "-" : ""}${filter.sort.accessor}`);
+  }
+  for (const [accessor, value] of Object.entries(filter.filters)) {
+    params.set(FILTER_PREFIX + accessor, value);
+  }
+  if (filter.page > 1) {
+    params.set("page", String(filter.page));
+  }
+
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
 }
 
 const RANGE_SEPARATOR = "..";

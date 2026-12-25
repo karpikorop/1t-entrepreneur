@@ -1,27 +1,23 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useOptimistic, useTransition } from "react";
 
-/** Changes URL parameters of a list page and keeps the other parameters. */
-export function useListNavigation() {
+/**
+ * The state of a list that lives in the URL. `chosen` is the last choice of the user, also while the server
+ * still reads the page for it, so the next change adds to that choice and does not lose it.
+ */
+export function useListNavigation<State extends object>(state: State, buildHref: (state: State) => string) {
   const router = useRouter();
-  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
+  const [chosen, setChosen] = useOptimistic(state);
 
-  /** `null` removes a parameter. Every change except a page change goes back to the first page. */
-  const setParams = (patch: Record<string, string | null>) => {
-    const params = new URLSearchParams(window.location.search);
-    if (!("page" in patch)) params.delete("page");
+  const change = (patch: Partial<State>) =>
+    startTransition(() => {
+      const next = { ...chosen, ...patch };
+      setChosen(next);
+      router.push(buildHref(next), { scroll: false });
+    });
 
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === null) params.delete(key);
-      else params.set(key, value);
-    }
-
-    const query = params.toString();
-    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
-  };
-
-  return { pending, setParams };
+  return { chosen, pending, change };
 }

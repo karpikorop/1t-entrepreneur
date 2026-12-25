@@ -1,13 +1,12 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { BackLink } from "@/components/BackLink";
-import { sheetClasses } from "@/components/print/Sheet";
+import { ScreenOnly } from "@/components/print/ScreenOnly";
 import { type Tx, withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
 import { getDocumentPrintForm } from "@/lib/document-print";
 import { safeBackHref } from "@/lib/document-sections";
 import { requireOrganization } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { fetchCounterpartyParty } from "@/server/document-print";
 import { type DocumentView, getDocumentView } from "@/server/document-view";
 import { fetchBaseCurrencyCode } from "@/server/reports";
@@ -80,11 +79,13 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   }
 
   const { view, print } = loaded;
+  /** A document with a sheet of its own is not printed as it is on the screen. */
+  const Page = print ? ScreenOnly : "div";
   const back = safeBackHref(Array.isArray(query.back) ? query.back[0] : query.back);
 
   return (
     <>
-      <div className={cn("mx-auto flex max-w-5xl flex-col gap-5", print && sheetClasses.screen)}>
+      <Page className="mx-auto flex max-w-5xl flex-col gap-5">
         <BackLink back={back} />
         <DocumentHeader view={view} back={back} today={localDate(new Date(), timeZone)} />
         {view.lines.length > 0 && <DocumentLines lines={view.lines} />}
@@ -93,7 +94,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           related={<RelatedDocuments base={view.base} dependents={view.dependents} back={back} />}
           movements={view.movements && <DocumentMovements movements={view.movements} back={back} />}
         />
-      </div>
+      </Page>
       {print && <DocumentPrintSheet view={view} print={print} />}
     </>
   );

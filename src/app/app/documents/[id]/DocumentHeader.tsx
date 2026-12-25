@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Amount } from "@/components/Amount";
-import { DocumentStatusBadge } from "@/components/DocumentStatusBadge";
-import { DocumentTypeIcon } from "@/components/DocumentTypeIcon";
+import { DocumentTitle } from "@/components/DocumentTitle";
 import { Panel } from "@/components/Panel";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
@@ -130,15 +129,7 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
       <DocumentActions
         view={view}
         back={back}
-        title={
-          <div className="flex items-start gap-3">
-            <DocumentTypeIcon type={document.type} size="lg" />
-            <h1 className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xl leading-tight font-semibold tracking-tight md:text-[1.375rem]">
-              {t("title", { type: td(`types.${document.type}`), number: document.number })}
-              <DocumentStatusBadge type={document.type} status={document.status} />
-            </h1>
-          </div>
-        }
+        title={<DocumentTitle type={document.type} saved={document} />}
         meta={
           <p className="flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted-foreground">
             {meta.map((item, index) => (

@@ -4,9 +4,7 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormPasswordField } from "@/components/form/FormFields";
-import { Button } from "@/components/ui/button";
-import { FormDialog } from "@/components/FormDialog";
-import { DialogFooter } from "@/components/ui/dialog";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { translatedResolver } from "@/lib/form";
 import { passwordField } from "@/lib/validation";
 import type { MemberRow } from "@/server/members";
@@ -64,14 +62,7 @@ export function MemberPasswordModal({ member, onClose }: MemberPasswordModalProp
           placeholder={tp("newPassword")}
           autoComplete="new-password"
         />
-        <DialogFooter>
-          <Button variant="outline" onClick={close}>
-            {t("cancel")}
-          </Button>
-          <Button type="submit" loading={formState.isSubmitting}>
-            {t("save")}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter saving={formState.isSubmitting} />
       </form>
     </FormDialog>
   );

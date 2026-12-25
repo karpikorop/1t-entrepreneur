@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { CatalogField } from "@/components/CatalogTable/CatalogTable";
+import type { CatalogField } from "@/components/CatalogTable/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { TableState } from "@/lib/table-params";
+import type { CatalogFilter } from "@/lib/table-params";
 import type { CatalogRecord } from "@/server/catalogs";
 import { CatalogSection } from "../CatalogSection";
 import { type OtherCatalog, otherCatalogs, TAB_PARAM } from "./tabs";
@@ -17,17 +17,14 @@ interface OtherCatalogsProps {
   currencies: { id: string; shortName: string }[];
   /** A new cash desk and a new price category start with this currency. */
   baseCurrencyId: string;
-  query: string | null;
-  showArchived: boolean;
-  page: number;
-  pageSize: number;
-  state: TableState;
+  filter: CatalogFilter;
 }
 
 export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: OtherCatalogsProps) {
   const t = useTranslations("catalogs.other");
   const router = useRouter();
   const pathname = usePathname();
+  const buildPath = (item: string) => `${pathname}?${TAB_PARAM}=${item}`;
 
   const name: CatalogField = { accessor: "name", title: t("name"), kind: "text", required: true };
 
@@ -69,7 +66,7 @@ export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: Othe
     <CatalogSection
       title={t("title")}
       tabs={
-        <Tabs value={tab} onValueChange={(next) => router.push(`${pathname}?${TAB_PARAM}=${next}`)}>
+        <Tabs value={tab} onValueChange={(next) => router.push(buildPath(next))}>
           <TabsList variant="line" className="max-md:-mx-4 max-md:px-4">
             {otherCatalogs.map((item) => (
               <TabsTrigger key={item} value={item}>
@@ -80,6 +77,7 @@ export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: Othe
         </Tabs>
       }
       catalog={tab}
+      path={buildPath(tab)}
       fields={fields[tab]}
       defaults={defaults[tab]}
       hasArchive={tab !== "units" && tab !== "currencies"}

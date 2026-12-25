@@ -12,13 +12,12 @@ interface ColumnHeaderProps {
   sort: "asc" | "desc" | null;
   /** Without it the rows cannot be ordered by this column. */
   onSort?: () => void;
-  isFiltered: boolean;
-  /** The form of the filter. It gets the function that closes the window around the form. */
+  isFiltered?: boolean;
   filter?: (close: () => void) => ReactNode;
 }
 
 export function ColumnHeader({ title, sort, onSort, isFiltered, filter }: ColumnHeaderProps) {
-  const t = useTranslations("catalogs.filter");
+  const t = useTranslations("frame");
   const [open, setOpen] = useState(false);
 
   return (
@@ -41,7 +40,7 @@ export function ColumnHeader({ title, sort, onSort, isFiltered, filter }: Column
       {filter && (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            aria-label={t("title", { column: title })}
+            aria-label={t("columnFilter", { column: title })}
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-md transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
               isFiltered ? "bg-brand-soft text-brand-strong" : "opacity-45",

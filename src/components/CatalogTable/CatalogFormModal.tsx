@@ -4,13 +4,11 @@ import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormSelectField, FormTextField } from "@/components/form/FormFields";
-import { Button } from "@/components/ui/button";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
-import { FormDialog } from "@/components/FormDialog";
-import { DialogFooter } from "@/components/ui/dialog";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { translatedResolver } from "@/lib/form";
 import { cn } from "@/lib/utils";
-import type { CatalogField } from "./CatalogTable";
+import type { CatalogField } from "./types";
 
 interface CatalogFormModalProps {
   title: string;
@@ -113,14 +111,7 @@ export function CatalogFormModal({
           </div>
         )}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-          <Button type="submit" loading={formState.isSubmitting}>
-            {t("save")}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter saving={formState.isSubmitting} />
       </form>
     </FormDialog>
   );

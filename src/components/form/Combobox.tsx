@@ -1,21 +1,18 @@
 "use client";
 
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { ChevronsUpDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
-import { Command, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { inputClass } from "@/components/ui/input";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { Command, CommandInput, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { Option } from "@/lib/options";
 import { cn } from "@/lib/utils";
 import { type ControlProps, Field, type FieldProps } from "./Field";
-
-export interface ComboboxOption {
-  value: string;
-  label: string;
-}
+import { InputButton } from "./InputButton";
+import { OptionItems } from "./OptionItems";
 
 export interface ComboboxProps extends Partial<ControlProps> {
-  options: ComboboxOption[];
+  options: Option[];
   value: string | null;
   onChange: (value: string | null) => void;
   placeholder?: string;
@@ -26,8 +23,9 @@ export interface ComboboxProps extends Partial<ControlProps> {
   /** The most options that show at once. The user types to find the others. */
   limit?: number;
   disabled?: boolean;
-  /** Shows the name of the choice before its value, inside the button. */
-  prefix?: string;
+  "aria-label"?: string;
+  /** What stands before the value, inside the button. */
+  before?: ReactNode;
   className?: string;
 }
 
@@ -41,7 +39,6 @@ export function Combobox({
   clearable = false,
   limit,
   disabled = false,
-  prefix,
   className,
   ...control
 }: ComboboxProps) {
@@ -75,25 +72,16 @@ export function Combobox({
     <Popover open={open} onOpenChange={changeOpen}>
       <div className={cn("relative min-w-0", className)}>
         <PopoverTrigger asChild>
-          <button
-            type="button"
+          <InputButton
             role="combobox"
             aria-expanded={open}
             aria-controls={listId}
-            aria-label={prefix}
             disabled={disabled}
+            text={chosen?.label}
+            placeholder={placeholder}
+            className="pr-9"
             {...control}
-            className={cn(
-              inputClass,
-              "flex items-center gap-1.5 pr-9 text-left",
-              open && "border-ring ring-[3px] ring-ring/25",
-            )}
-          >
-            {prefix && <span className="shrink-0 text-muted-foreground">{prefix}</span>}
-            <span className={cn("min-w-0 flex-1 truncate", !chosen && !prefix && "text-muted-foreground/75")}>
-              {chosen?.label ?? placeholder}
-            </span>
-          </button>
+          />
         </PopoverTrigger>
         {canClear ? (
           <button
@@ -121,12 +109,7 @@ export function Combobox({
         <Command id={listId} ref={listRef} shouldFilter={false} defaultValue={value ?? undefined} loop>
           {searchable && <CommandInput placeholder={t("search")} value={search} onValueChange={setSearch} />}
           <CommandList>
-            {shown.map((option) => (
-              <CommandItem key={option.value} value={option.value} onSelect={() => pick(option.value)}>
-                <span className="min-w-0 flex-1">{option.label}</span>
-                {option.value === value && <Check className="size-4 shrink-0 text-brand" />}
-              </CommandItem>
-            ))}
+            <OptionItems options={shown} value={value} onPick={pick} />
             {shown.length === 0 && (
               <p className="py-6 text-center text-sm text-muted-foreground">{t("nothingFound")}</p>
             )}
@@ -142,7 +125,7 @@ export function Combobox({
   );
 }
 
-export type SelectFieldProps = FieldProps & Omit<ComboboxProps, keyof ControlProps | "prefix">;
+export type SelectFieldProps = FieldProps & Omit<ComboboxProps, keyof ControlProps | "aria-label" | "before">;
 
 export function SelectField({ label, description, error, required, className, ...combobox }: SelectFieldProps) {
   return (

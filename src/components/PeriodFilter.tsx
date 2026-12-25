@@ -2,16 +2,15 @@
 
 import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { use, useState } from "react";
-import { StackedFiltersContext } from "@/components/FilterBar";
-import { Field } from "@/components/form/Field";
+import { useState } from "react";
+import { Chip } from "@/components/Chip";
+import { FilterField } from "@/components/FilterBar";
+import { InputButton } from "@/components/form/InputButton";
 import { Calendar } from "@/components/ui/calendar";
-import { inputClass } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDayRange, fromCalendarDay, toCalendarDay } from "@/lib/calendar-days";
 import { monthOf, yearOf } from "@/lib/dates";
 import { useIsDesktop } from "@/lib/use-is-desktop";
-import { cn } from "@/lib/utils";
 
 export interface Period {
   from: string;
@@ -28,7 +27,6 @@ interface PeriodFilterProps {
 
 export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today">) {
   const t = useTranslations("documentList");
-  const stacked = use(StackedFiltersContext);
   const isDesktop = useIsDesktop();
   const [open, setOpen] = useState(false);
   /** Holds the first picked day until the second one is picked. */
@@ -52,31 +50,30 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
     setFirstDay(null);
   };
 
-  const renderPicker = (id?: string) => (
-    <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          id={id}
-          className={cn(inputClass, "flex items-center gap-2 text-left whitespace-nowrap", !stacked && "w-auto")}
-        >
-          <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-          {value ? formatDayRange(value.from, value.to) : t("allTime")}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0">
-        <Calendar
-          mode="range"
-          numberOfMonths={isDesktop ? 2 : 1}
-          defaultMonth={value ? toCalendarDay(value.from) : undefined}
-          selected={shown ? { from: toCalendarDay(shown.from), to: toCalendarDay(shown.to) } : undefined}
-          onSelect={(_, day) => pick(fromCalendarDay(day))}
-        />
-      </PopoverContent>
-    </Popover>
+  return (
+    <FilterField label={t("period")}>
+      {({ id }) => (
+        <Popover open={open} onOpenChange={changeOpen}>
+          <PopoverTrigger asChild>
+            <InputButton
+              id={id}
+              before={<CalendarDays className="size-4 shrink-0 text-muted-foreground" />}
+              text={value ? formatDayRange(value.from, value.to) : t("allTime")}
+            />
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0">
+            <Calendar
+              mode="range"
+              numberOfMonths={isDesktop ? 2 : 1}
+              defaultMonth={value ? toCalendarDay(value.from) : undefined}
+              selected={shown ? { from: toCalendarDay(shown.from), to: toCalendarDay(shown.to) } : undefined}
+              onSelect={(_, day) => pick(fromCalendarDay(day))}
+            />
+          </PopoverContent>
+        </Popover>
+      )}
+    </FilterField>
   );
-
-  return stacked ? <Field label={t("period")}>{({ id }) => renderPicker(id)}</Field> : renderPicker();
 }
 
 /** Buttons for common periods, shown next to the period picker. */
@@ -99,15 +96,14 @@ export function QuickPeriods({ value, today, onChange }: PeriodFilterProps) {
       className="scrollbar-none -mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 py-0.5 md:mx-0 md:gap-0.5 md:px-0"
     >
       {options.map((option) => (
-        <button
+        <Chip
           key={option.label}
-          type="button"
           aria-pressed={isActive(option.period)}
           onClick={() => onChange(option.period)}
-          className="h-9 shrink-0 rounded-full border px-3.5 text-[0.8125rem] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground md:h-7.5 md:rounded-md md:border-transparent md:px-2.5 md:hover:bg-accent md:aria-pressed:border-transparent md:aria-pressed:bg-brand-soft md:aria-pressed:text-brand-strong"
+          className="hover:text-foreground md:h-7.5 md:rounded-md md:border-transparent md:px-2.5 md:hover:bg-accent md:aria-pressed:border-transparent md:aria-pressed:bg-brand-soft md:aria-pressed:text-brand-strong"
         >
           {option.label}
-        </button>
+        </Chip>
       ))}
     </div>
   );

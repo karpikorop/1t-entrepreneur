@@ -50,6 +50,10 @@
 
   --shadow-panel: 0 1px 2px oklch(0.2 0.01 60 / 0.04), 0 8px 24px -12px oklch(0.2 0.01 60 / 0.08);
 
+  /* The space around the content panel, and the space inside it. */
+  --page-margin: 0.5rem;
+  --page-padding: 1.5rem;
+
   --tabbar-height: calc(3.75rem + env(safe-area-inset-bottom));
 }
 
@@ -177,7 +181,8 @@
   gap: 1rem;
 
   @media (min-width: 48rem) {
-    height: calc(100dvh - 4rem - 2px);
+    /* 2px are the borders of the panel. */
+    height: calc(100dvh - 2 * (var(--page-margin) + var(--page-padding)) - 2px);
     min-height: 34rem;
   }
 
@@ -187,10 +192,11 @@
   }
 }
 
-/* Moves a block to the edges of the content panel. */
-@utility panel-bleed {
+/* Moves the last block of a page to the edges of the content panel. */
+@utility page-bleed {
   @media (min-width: 48rem) {
-    margin-inline: -1.5rem;
+    margin-inline: calc(-1 * var(--page-padding));
+    margin-bottom: calc(-1 * var(--page-padding));
   }
 }
 
@@ -214,11 +220,11 @@
 
 /* The text of the outer columns stays in line with the header of the block around the grid. */
 .ag-column-first {
-  padding-left: var(--grid-edge, 1.25rem);
+  padding-left: var(--grid-edge);
 }
 
 .ag-column-last {
-  padding-right: var(--grid-edge, 1.25rem);
+  padding-right: var(--grid-edge);
 }
 
 .ag-column-last > .ag-header-cell-resize::after {

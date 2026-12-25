@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { DocumentType } from "@/db/schema";
 import { DocumentTypeIcon } from "./DocumentTypeIcon";
+import { TruncatedText } from "./TruncatedText";
 
 export function DocumentTypeLabel({ type }: { type: DocumentType }) {
   const t = useTranslations("documents.shortTypes");
@@ -8,7 +9,7 @@ export function DocumentTypeLabel({ type }: { type: DocumentType }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
       <DocumentTypeIcon type={type} />
-      <span className="truncate">{t(type)}</span>
+      <TruncatedText text={t(type)} />
     </span>
   );
 }

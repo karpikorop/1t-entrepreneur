@@ -1,12 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { use } from "react";
-import { FilterBar, FilterSelect, StackedFiltersContext } from "@/components/FilterBar";
-import { DateField, DateInput } from "@/components/form/DateField";
+import { FilterBar, FilterField, FilterSelect } from "@/components/FilterBar";
+import { DateInput } from "@/components/form/DateField";
 import { PeriodPicker, QuickPeriods } from "@/components/PeriodFilter";
 import { SearchInput } from "@/components/SearchInput";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { buildOptions } from "@/lib/options";
 import {
   reportConfigs,
   type ReportControl,
@@ -32,23 +32,7 @@ interface ReportFiltersProps {
   onChange: (patch: Partial<ReportParams>) => void;
 }
 
-const toOptions = (items: FilterOption[]) => items.map((item) => ({ value: item.id, label: item.name }));
-
 const isSalesGroup = (value: string | null): value is SalesGroup => salesGroups.some((group) => group === value);
-
-function DateFilter({ label, value, onChange }: { label: string; value: string; onChange: (date: string) => void }) {
-  const stacked = use(StackedFiltersContext);
-  const pick = (date: string | null) => date && onChange(date);
-
-  return stacked ? (
-    <DateField label={label} value={value} onChange={pick} />
-  ) : (
-    <label className="flex items-center gap-2 text-sm text-muted-foreground">
-      {label}
-      <DateInput value={value} onChange={pick} className="w-36 text-foreground" />
-    </label>
-  );
-}
 
 export function ReportFilters({ reportKey, params, today, search, onSearch, onChange, ...lists }: ReportFiltersProps) {
   const t = useTranslations("reports.filters");
@@ -63,12 +47,12 @@ export function ReportFilters({ reportKey, params, today, search, onSearch, onCh
         <FilterSelect
           label={t("product")}
           placeholder={t("productPlaceholder")}
-          options={toOptions(lists.products)}
+          options={buildOptions(lists.products)}
           value={params.productId}
           onChange={(productId) => productId && onChange({ productId })}
           searchable
           limit={OPTION_LIMIT}
-          className="w-full max-w-none"
+          className="md:max-w-none"
         />
       );
     }
@@ -77,12 +61,12 @@ export function ReportFilters({ reportKey, params, today, search, onSearch, onCh
         <FilterSelect
           label={t("counterparty")}
           placeholder={t("counterpartyPlaceholder")}
-          options={toOptions(lists.counterparties)}
+          options={buildOptions(lists.counterparties)}
           value={params.counterpartyId}
           onChange={(counterpartyId) => counterpartyId && onChange({ counterpartyId })}
           searchable
           limit={OPTION_LIMIT}
-          className="w-full max-w-none"
+          className="md:max-w-none"
         />
       );
     }
@@ -124,7 +108,21 @@ export function ReportFilters({ reportKey, params, today, search, onSearch, onCh
         )
       }
     >
-      {has("date") && <DateFilter label={t("date")} value={params.date} onChange={(date) => onChange({ date })} />}
+      {has("date") && (
+        <FilterField label={t("date")}>
+          {({ before, ...control }) => (
+            <div className="flex items-center gap-2 text-sm">
+              {before}
+              <DateInput
+                {...control}
+                value={params.date}
+                onChange={(date) => date && onChange({ date })}
+                className="flex-1 md:w-36"
+              />
+            </div>
+          )}
+        </FilterField>
+      )}
       {has("period") && <PeriodPicker value={params.period} onChange={(period) => onChange({ period })} />}
       {has("group") && (
         <FilterSelect
@@ -138,7 +136,7 @@ export function ReportFilters({ reportKey, params, today, search, onSearch, onCh
         <FilterSelect
           label={t("customer")}
           placeholder={t("allCustomers")}
-          options={toOptions(lists.counterparties)}
+          options={buildOptions(lists.counterparties)}
           value={params.counterpartyId}
           onChange={(counterpartyId) => onChange({ counterpartyId })}
           searchable
@@ -150,7 +148,7 @@ export function ReportFilters({ reportKey, params, today, search, onSearch, onCh
         <FilterSelect
           label={tl("warehouse")}
           placeholder={tl("allWarehouses")}
-          options={toOptions(lists.warehouses)}
+          options={buildOptions(lists.warehouses)}
           value={params.warehouseId}
           onChange={(warehouseId) => onChange({ warehouseId })}
           clearable

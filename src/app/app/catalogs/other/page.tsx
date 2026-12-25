@@ -1,7 +1,7 @@
 import { withOrganization } from "@/db";
-import { PAGE_SIZE, pageParam, paramValue } from "@/lib/list-params";
+import { PAGE_SIZE, paramValue } from "@/lib/list-params";
 import { requireOrganization } from "@/lib/session";
-import { readTableState } from "@/lib/table-params";
+import { readCatalogFilter } from "@/lib/table-params";
 import { listCatalog, listCurrencies } from "@/server/catalogs";
 import { getOrganizationSettings } from "../../queries";
 import { OtherCatalogs } from "./OtherCatalogs";
@@ -12,15 +12,9 @@ export default async function OtherCatalogsPage({ searchParams }: PageProps<"/ap
   const [params, settings] = await Promise.all([searchParams, getOrganizationSettings(organizationId)]);
 
   const tab = otherCatalogs.find((item) => item === paramValue(params, TAB_PARAM)) ?? otherCatalogs[0];
-  const filter = {
-    query: paramValue(params, "q") ?? null,
-    showArchived: paramValue(params, "archived") === "1",
-    page: pageParam(params),
-    pageSize: PAGE_SIZE,
-    table: readTableState(params),
-  };
+  const filter = readCatalogFilter(params);
   const { rows, total, currencies } = await withOrganization(organizationId, async (tx) => ({
-    ...(await listCatalog(tx, tab, filter)),
+    ...(await listCatalog(tx, tab, { ...filter, table: filter, pageSize: PAGE_SIZE })),
     currencies: await listCurrencies(tx),
   }));
 
@@ -31,11 +25,7 @@ export default async function OtherCatalogsPage({ searchParams }: PageProps<"/ap
       total={total}
       currencies={currencies}
       baseCurrencyId={settings?.baseCurrencyId ?? ""}
-      query={filter.query}
-      showArchived={filter.showArchived}
-      page={filter.page}
-      pageSize={filter.pageSize}
-      state={{ ...filter.table, sort: filter.table.sort ?? { accessor: "name", desc: false } }}
+      filter={filter}
     />
   );
 }

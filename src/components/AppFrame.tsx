@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { ChevronsUpDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -15,12 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Hint } from "@/components/Hint";
 import { authClient } from "@/lib/auth-client";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
+import { getNavItemClass } from "./nav-item";
 
 export interface NavItem {
   href: string;
@@ -89,12 +90,7 @@ function NavLink({
         aria-current={active ? "page" : undefined}
         aria-label={collapsed ? item.label : undefined}
         onClick={onNavigate}
-        className={cn(
-          "relative flex h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 md:h-8.5 md:gap-2.5 md:px-2.5 md:text-sm [&_svg]:size-5 [&_svg]:shrink-0 md:[&_svg]:size-4.5",
-          active &&
-            "bg-card text-foreground shadow-xs hover:bg-card dark:bg-white/8 dark:hover:bg-white/8 [&_svg]:text-brand",
-          collapsed && "justify-center md:px-0",
-        )}
+        className={cn(getNavItemClass(active), collapsed && "justify-center md:px-0")}
       >
         {item.icon}
         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -191,19 +187,10 @@ function MobileMenu({ title, sections }: { title: string; sections: NavSection[]
         <Menu />
         {t("menu")}
       </SheetTrigger>
-      <SheetContent
-        aria-describedby={undefined}
-        showCloseButton={false}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-      >
-        <header className="flex items-center justify-between gap-3 px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1">
+      <SheetContent aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()}>
+        <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
-          <SheetClose asChild>
-            <Button variant="ghost" size="icon" aria-label={t("close")} className="-mr-2">
-              <X />
-            </Button>
-          </SheetClose>
-        </header>
+        </SheetHeader>
         <nav className="flex-1 overflow-y-auto overscroll-contain p-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <NavList sections={sections} onNavigate={() => setOpen(false)} />
         </nav>
@@ -272,8 +259,8 @@ export function AppFrame({
         <UserMenu title={title} userName={userName} compact />
       </header>
 
-      <main className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2 print:p-0">
-        <div className="flex-1 bg-card p-4 pb-[calc(var(--tabbar-height)+1rem)] md:overflow-clip md:rounded-2xl md:border md:p-6 md:shadow-(--shadow-panel) print:overflow-visible print:border-0 print:bg-white print:p-0 print:shadow-none">
+      <main className="flex min-w-0 flex-1 flex-col md:py-(--page-margin) md:pr-(--page-margin) print:p-0">
+        <div className="flex-1 bg-card p-4 pb-[calc(var(--tabbar-height)+1rem)] md:overflow-clip md:rounded-2xl md:border md:p-(--page-padding) md:shadow-(--shadow-panel) print:overflow-visible print:border-0 print:bg-white print:p-0 print:shadow-none">
           {children}
         </div>
       </main>

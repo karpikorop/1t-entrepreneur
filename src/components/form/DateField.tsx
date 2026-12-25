@@ -4,12 +4,13 @@ import { CalendarDays, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
-import { inputClass, Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fromCalendarDay, parseTypedDate, toCalendarDay } from "@/lib/calendar-days";
 import { formatCalendarDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { type ControlProps, Field, type FieldProps } from "./Field";
+import { InputButton } from "./InputButton";
 
 const sideButtonClass =
   "absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground";
@@ -109,13 +110,12 @@ export function DateTimeField({ value, onChange, placeholder, ...field }: DateTi
         <Popover open={open} onOpenChange={setOpen}>
           <div className="relative">
             <PopoverTrigger asChild>
-              <button type="button" {...control} className={cn(inputClass, "flex items-center pr-9 text-left")}>
-                {date ? (
-                  `${formatCalendarDate(date)} ${time.slice(0, 5)}`
-                ) : (
-                  <span className="text-muted-foreground/75">{placeholder}</span>
-                )}
-              </button>
+              <InputButton
+                {...control}
+                text={date && `${formatCalendarDate(date)} ${time.slice(0, 5)}`}
+                placeholder={placeholder}
+                className="pr-9"
+              />
             </PopoverTrigger>
             {value ? (
               <button type="button" aria-label={t("clear")} onClick={() => onChange(null)} className={sideButtonClass}>

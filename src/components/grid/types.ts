@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Option } from "@/lib/options";
 
 /** How a row looks when it is not plain data. */
 export type RowTone = "draft" | "deleted" | "strong" | "child";
@@ -7,10 +8,13 @@ export interface GridColumn<T> {
   key: string;
   title: string;
   render: (row: T) => ReactNode;
-  /** The content of the header cell. Without it the header shows the title. */
+  /** The content of the header cell. Without it the header shows the title, the order and the filter. */
   header?: ReactNode;
-  /** The order of the rows by this column. The page sorts the rows, the grid only tells it to screen readers. */
-  sort?: "asc" | "desc" | null;
+  /** The user can order the rows by this column. */
+  sortable?: boolean;
+  /** The form of the filter. It gets the function that closes the window around the form. */
+  filter?: (close: () => void) => ReactNode;
+  isFiltered?: boolean;
   align?: "left" | "center" | "right";
   width?: number;
   minWidth?: number;
@@ -36,7 +40,7 @@ export interface GridEdit<T> {
   /** The text that the editor starts with, or the value of the chosen option. */
   value: (row: T) => string;
   /** With options the editor is a list, without them it is a text field. */
-  options?: { value: string; label: string }[];
+  options?: Option[];
 }
 
 export interface GridPaging {

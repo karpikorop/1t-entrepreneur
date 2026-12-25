@@ -19,25 +19,31 @@ interface Bound<Values extends FieldValues> {
 }
 
 /** The value, the change handler and the error of one form field. An empty value is empty text. */
-function useTextField<Values extends FieldValues>({ control, name }: Bound<Values>) {
+function useTextField<Values extends FieldValues>({ control, name }: Bound<Values>, format?: (text: string) => string) {
   const { field, fieldState } = useController({ control, name });
 
   return {
     ref: field.ref,
     name: field.name,
     value: String(field.value ?? ""),
-    onChange: (value: string) => field.onChange(value),
+    onChange: (value: string) => field.onChange(format ? format(value) : value),
     onBlur: field.onBlur,
     error: fieldState.error?.message,
   };
 }
 
+interface FormTextFieldProps extends Omit<TextFieldProps, "error" | "name"> {
+  /** Changes the typed text before the form takes it. */
+  format?: (text: string) => string;
+}
+
 export function FormTextField<Values extends FieldValues>({
   control,
   name,
+  format,
   ...props
-}: Bound<Values> & Omit<TextFieldProps, "error" | "name">) {
-  return <TextField {...props} {...useTextField({ control, name })} />;
+}: Bound<Values> & FormTextFieldProps) {
+  return <TextField {...props} {...useTextField({ control, name }, format)} />;
 }
 
 export function FormPasswordField<Values extends FieldValues>({
@@ -56,20 +62,30 @@ export function FormTextareaField<Values extends FieldValues>({
   return <TextareaField {...props} {...useTextField({ control, name })} />;
 }
 
-/** `emptyValue` is what the form keeps when nothing is chosen. */
+interface FormSelectFieldProps extends Omit<SelectFieldProps, "error" | "value" | "onChange"> {
+  /** What the form keeps when nothing is chosen. */
+  emptyValue?: "" | null;
+  /** Runs after the form takes the choice. */
+  onPick?: (value: string | null) => void;
+}
+
 export function FormSelectField<Values extends FieldValues>({
   control,
   name,
   emptyValue = null,
+  onPick,
   ...props
-}: Bound<Values> & Omit<SelectFieldProps, "error" | "value" | "onChange"> & { emptyValue?: "" | null }) {
+}: Bound<Values> & FormSelectFieldProps) {
   const { field, fieldState } = useController({ control, name });
 
   return (
     <SelectField
       {...props}
       value={field.value ? String(field.value) : null}
-      onChange={(value) => field.onChange(value ?? emptyValue)}
+      onChange={(value) => {
+        field.onChange(value ?? emptyValue);
+        onPick?.(value);
+      }}
       error={fieldState.error?.message}
     />
   );

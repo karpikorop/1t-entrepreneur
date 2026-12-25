@@ -3,98 +3,82 @@
 import { ListFilter } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
-import { SelectField } from "@/components/form/Combobox";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
-import { Segmented } from "@/components/Segmented";
+import { SortPicker } from "@/components/SortPicker";
 import { Button } from "@/components/ui/button";
-import type { ColumnKind, TableSort, TableState } from "@/lib/table-params";
+import type { Option } from "@/lib/options";
+import type { CatalogFilter, ColumnKind, TableSort } from "@/lib/table-params";
 import { ColumnFilterInputs } from "./ColumnFilter";
 import { type FilterDraft, getFilterValue, readFilterDraft } from "./filter-draft";
 
-interface PhoneFilterColumn {
-  accessor: string;
-  title: string;
-  kind: ColumnKind;
-  options?: { value: string; label: string }[];
-}
-
 interface PhoneFiltersProps {
-  state: TableState;
-  sortable: { accessor: string; title: string }[];
-  filterable: PhoneFilterColumn[];
-  /** Without it the window does not offer to show archived rows. */
-  showArchived?: boolean;
-  /** Gets the filters of all columns, where `null` removes a filter. An empty order or choice changes nothing. */
-  onApply: (filters: Record<string, string | null>, sort: TableSort | null, showArchived?: boolean) => void;
+  filter: CatalogFilter;
+  /** The order without a choice of the user. */
+  defaultSort: TableSort;
+  sortable: Option[];
+  filterable: { accessor: string; title: string; kind: ColumnKind; options?: Option[] }[];
+  /** Offers to show archived rows. */
+  hasArchive: boolean;
+  onApply: (patch: Partial<CatalogFilter>) => void;
   onClose: () => void;
 }
 
 /** The order and the filters of a table in one window. They work together after the button at the end. */
-export function PhoneFilters({ state, sortable, filterable, showArchived, onApply, onClose }: PhoneFiltersProps) {
+export function PhoneFilters({
+  filter,
+  defaultSort,
+  sortable,
+  filterable,
+  hasArchive,
+  onApply,
+  onClose,
+}: PhoneFiltersProps) {
   const t = useTranslations("catalogs");
   const tf = useTranslations("frame");
-  const [sort, setSort] = useState(state.sort);
-  const [isArchivedShown, setIsArchivedShown] = useState(showArchived);
+  const [sort, setSort] = useState(filter.sort);
+  const [showArchived, setShowArchived] = useState(filter.showArchived);
   const [drafts, setDrafts] = useState<Record<string, FilterDraft>>(() =>
-    Object.fromEntries(filterable.map(({ accessor }) => [accessor, readFilterDraft(state.filters[accessor])])),
+    Object.fromEntries(filterable.map(({ accessor }) => [accessor, readFilterDraft(filter.filters[accessor])])),
   );
 
-  const values = Object.fromEntries(
-    filterable.map(({ accessor, kind }) => [accessor, getFilterValue(kind, drafts[accessor])]),
+  const filters = Object.fromEntries(
+    filterable.flatMap(({ accessor, kind }) => {
+      const value = getFilterValue(kind, drafts[accessor]);
+      return value === null ? [] : [[accessor, value]];
+    }),
   );
-  const hasFilters = Object.keys(state.filters).length > 0 || Object.values(values).some((value) => value !== null);
+  const hasFilters = Object.keys({ ...filter.filters, ...filters }).length > 0;
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
-    onApply(values, sort, isArchivedShown);
+    onApply({ filters, sort, showArchived });
     onClose();
   };
 
   const reset = () => {
     setDrafts(Object.fromEntries(filterable.map(({ accessor }) => [accessor, readFilterDraft()])));
-    onApply(Object.fromEntries(filterable.map(({ accessor }) => [accessor, null])), sort);
+    onApply({ filters: {} });
   };
 
   return (
     <form onSubmit={apply} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <SelectField
-          label={t("sort")}
-          options={sortable.map(({ accessor, title }) => ({ value: accessor, label: title }))}
-          value={sort?.accessor ?? null}
-          onChange={(accessor) => accessor && setSort({ accessor, desc: false })}
-        />
-        <Segmented
-          fullWidth
-          label={t("sort")}
-          value={sort?.desc ? "desc" : "asc"}
-          onChange={(direction) => sort && setSort({ ...sort, desc: direction === "desc" })}
-          options={[
-            { value: "asc", label: t("sortAscending") },
-            { value: "desc", label: t("sortDescending") },
-          ]}
-        />
-      </div>
+      <SortPicker columns={sortable} sort={sort ?? defaultSort} onChange={setSort} />
 
-      {isArchivedShown !== undefined && (
-        <LabeledCheckbox label={t("showArchived")} checked={isArchivedShown} onChange={setIsArchivedShown} />
-      )}
+      {hasArchive && <LabeledCheckbox label={t("showArchived")} checked={showArchived} onChange={setShowArchived} />}
 
       <div>
         <p className="pb-1 text-[0.8125rem] font-medium text-foreground/80">{t("filter.columns")}</p>
         <div className="divide-y rounded-xl border">
-          {filterable.map(({ accessor, title, kind, options: choices }) => (
+          {filterable.map(({ accessor, title, kind, options }) => (
             <details key={accessor} className="group px-3.5">
               <summary className="flex h-11 cursor-pointer list-none items-center justify-between text-sm font-medium">
                 {title}
-                <ListFilter
-                  className={values[accessor] === null ? "size-4 text-muted-foreground/60" : "size-4 text-brand"}
-                />
+                <ListFilter className={accessor in filters ? "size-4 text-brand" : "size-4 text-muted-foreground/60"} />
               </summary>
               <div className="pb-3.5">
                 <ColumnFilterInputs
                   kind={kind}
-                  options={choices}
+                  options={options}
                   draft={drafts[accessor]}
                   onChange={(draft) => setDrafts((current) => ({ ...current, [accessor]: draft }))}
                 />

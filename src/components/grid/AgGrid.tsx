@@ -8,18 +8,29 @@ import {
   ColumnApiModule,
   ColumnAutoSizeModule,
   type ColumnResizedEvent,
+  type GridStateKey,
+  GridStateModule,
   LocaleModule,
   ModuleRegistry,
   PinnedRowModule,
   RowStyleModule,
   CustomEditorModule,
   TextEditorModule,
-  TooltipModule,
   themeQuartz,
 } from "ag-grid-community";
 import { AgGridReact, type CustomCellRendererProps, type CustomHeaderProps } from "ag-grid-react";
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, type RefObject, use, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  use,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Option } from "@/lib/options";
 import { cn } from "@/lib/utils";
 import { isOnControl } from "./is-on-control";
 import { focusFirstControl, isNativeCellKey, isNativeHeaderKey, skipScrollbars } from "./keyboard";
@@ -32,13 +43,20 @@ ModuleRegistry.registerModules([
   ClientSideRowModelModule,
   ColumnApiModule,
   ColumnAutoSizeModule,
+  GridStateModule,
   LocaleModule,
   PinnedRowModule,
   RowStyleModule,
   CustomEditorModule,
   TextEditorModule,
-  TooltipModule,
 ]);
+
+const CELL_PADDING = 14;
+
+const MIN_WIDTH = 60;
+
+/** The padding of the outer columns, which keeps their text in line with the block around the grid. */
+const EDGE_PADDING = { page: 24, block: 20 };
 
 const gridTheme = themeQuartz.withParams({
   browserColorScheme: "inherit",
@@ -56,7 +74,7 @@ const gridTheme = themeQuartz.withParams({
   rowHoverColor: "var(--accent)",
   wrapperBorder: false,
   wrapperBorderRadius: 0,
-  cellHorizontalPadding: 14,
+  cellHorizontalPadding: CELL_PADDING,
   headerHeight: 38,
   rowHeight: 44,
   pinnedRowBackgroundColor: "var(--muted)",
@@ -85,12 +103,12 @@ export interface GridColumnSpec {
   resizable: boolean;
   editable: boolean;
   sort: "asc" | "desc" | null;
-  options?: { value: string; label: string }[];
+  options?: Option[];
 }
 
-export interface GridScroll {
-  /** The URL parameters of the list that the user scrolled. */
-  search: string;
+/** Where the user scrolled to, and in which list. */
+export interface GridPlace {
+  listKey: string;
   top: number;
   left: number;
 }
@@ -109,8 +127,9 @@ export interface AgGridProps {
   fill: boolean;
   /** The browser remembers column widths under this key. */
   storageKey?: string;
-  /** Lives longer than the grid, so a new grid starts at the same place. */
-  scrollRef: RefObject<GridScroll>;
+  listKey: string;
+  /** Lives longer than the grid, so a new grid with the same list starts at the same place. */
+  placeRef: RefObject<GridPlace | null>;
 }
 
 type Renderers = Pick<AgGridProps, "renderCell" | "renderHeader">;
@@ -174,12 +193,14 @@ function saveWidths(storageKey: string, widths: Record<string, number>): void {
   }
 }
 
-const rowClassRules = {
-  "grid-row-draft": ({ data }: { data?: GridRowRef }) => data?.tone === "draft",
-  "grid-row-deleted": ({ data }: { data?: GridRowRef }) => data?.tone === "deleted",
-  "grid-row-strong": ({ data }: { data?: GridRowRef }) => data?.tone === "strong",
-  "grid-row-child": ({ data }: { data?: GridRowRef }) => data?.tone === "child",
-};
+const rowTones: RowTone[] = ["draft", "deleted", "strong", "child"];
+
+const rowClassRules = Object.fromEntries(
+  rowTones.map((tone) => [`grid-row-${tone}`, ({ data }: { data?: GridRowRef }) => data?.tone === tone]),
+);
+
+/** The grid resets every part of its state that a new state does not have, except for these. */
+const keptState: GridStateKey[] = ["columnOrder", "columnPinning", "columnSizing", "columnVisibility", "sort"];
 
 export default function AgGrid({
   columns,
@@ -192,7 +213,8 @@ export default function AgGrid({
   onRowClick,
   fill,
   storageKey,
-  scrollRef,
+  listKey,
+  placeRef,
 }: AgGridProps) {
   const t = useTranslations("frame");
   const [widths] = useState(() => readWidths(storageKey));
@@ -201,64 +223,61 @@ export default function AgGrid({
   const gridRef = useRef<AgGridReact<GridRowRef>>(null);
   const { rememberEditedCell, countClick } = useDoubleClickEdit();
 
-  /** Another list opens in a new grid, so it starts at the top. */
-  useLayoutEffect(() => {
-    const { search } = window.location;
-    if (scrollRef.current.search !== search) {
-      scrollRef.current = { search, top: 0, left: 0 };
-    }
-  }, [scrollRef]);
-
-  /** Another page of rows in the same grid keeps the place. */
-  useLayoutEffect(() => {
-    scrollRef.current.search = window.location.search;
-  });
-
-  const restoreScroll = () => {
-    const { top, left } = scrollRef.current;
-    containerRef.current?.querySelector(".ag-grid-viewport")?.scrollTo(left, top);
-  };
+  const edgePadding = fill ? EDGE_PADDING.page : EDGE_PADDING.block;
 
   /** The page makes new column objects on every render. The grid gets new ones only when a column changes. */
-  const signature = JSON.stringify(columns);
+  const [shownColumns, setShownColumns] = useState(columns);
+  if (shownColumns !== columns && JSON.stringify(shownColumns) !== JSON.stringify(columns)) {
+    setShownColumns(columns);
+  }
+
   const columnDefs = useMemo(
     () =>
-      columns.map((column): ColDef<GridRowRef> => {
+      shownColumns.map((column, index): ColDef<GridRowRef> => {
         const saved = widths[column.key];
+        const isOuter = index === 0 || index === shownColumns.length - 1;
+        const extra = isOuter ? edgePadding - CELL_PADDING : 0;
 
         return {
           colId: column.key,
           headerName: column.title,
           context: column.align,
           cellClass: column.align === "right" ? "ag-right-aligned-cell" : undefined,
-          headerComponent: HeaderContent,
-          cellRenderer: CellContent,
-          initialWidth: saved ?? column.width,
+          initialWidth: saved ?? (column.width && column.width + extra),
           initialFlex: column.grow && saved === undefined ? 1 : undefined,
-          minWidth: column.minWidth ?? 60,
+          minWidth: (column.minWidth ?? Math.min(MIN_WIDTH, column.width ?? MIN_WIDTH)) + extra,
           initialPinned: column.pinned,
           resizable: column.resizable,
           sort: column.sort,
-          comparator: () => 0,
-          suppressHeaderKeyboardEvent: (params) => isNativeHeaderKey(params, !hasEditors),
           suppressKeyboardEvent: (params) => isNativeCellKey(params, !hasEditors),
-          suppressMovable: true,
           ...(column.editable && {
             editable: true,
             valueGetter: ({ data }) => data?.values[column.key] ?? "",
-            cellEditor: column.options ? SelectEditor : "agTextCellEditor",
-            cellEditorPopup: Boolean(column.options),
-            cellEditorPopupPosition: "under",
-            /** The list handles Enter itself. The grid would close it before the choice is made. */
-            suppressKeyboardEvent: (params) =>
-              (params.editing && column.options !== undefined && params.event.key === "Enter") ||
-              isNativeCellKey(params, false),
-            cellEditorParams: column.options && { options: column.options },
+            cellEditor: "agTextCellEditor",
           }),
+          ...(column.editable &&
+            column.options && {
+              cellEditor: SelectEditor,
+              cellEditorParams: { options: column.options },
+              cellEditorPopup: true,
+              cellEditorPopupPosition: "under",
+              /** The list handles Enter itself. The grid would close it before the choice is made. */
+              suppressKeyboardEvent: (params) =>
+                (params.editing && params.event.key === "Enter") || isNativeCellKey(params, false),
+            }),
         };
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [signature],
+    [shownColumns, widths, hasEditors, edgePadding],
+  );
+
+  const defaultColDef = useMemo(
+    (): ColDef<GridRowRef> => ({
+      headerComponent: HeaderContent,
+      cellRenderer: CellContent,
+      comparator: () => 0,
+      suppressHeaderKeyboardEvent: (params) => isNativeHeaderKey(params, !hasEditors),
+    }),
+    [hasEditors],
   );
 
   const renderers = useMemo(() => ({ renderCell, renderHeader }), [renderCell, renderHeader]);
@@ -277,7 +296,8 @@ export default function AgGrid({
     <RenderersContext value={renderers}>
       <div
         ref={containerRef}
-        className={cn("w-full", fill && "h-full [--grid-edge:1.5rem]")}
+        className={cn("w-full", fill && "h-full")}
+        style={{ "--grid-edge": `${edgePadding}px` } as CSSProperties}
         onPointerDownCapture={() => rememberEditedCell(gridRef.current?.api)}
       >
         <AgGridReact<GridRowRef>
@@ -290,6 +310,7 @@ export default function AgGrid({
           localeText={{ ariaInputEditor: t("cellEditor"), ariaSortableColumn: "" }}
           domLayout={fill ? "normal" : "autoHeight"}
           columnDefs={columnDefs}
+          defaultColDef={defaultColDef}
           rowData={rows}
           pinnedTopRowData={pinnedTop}
           pinnedBottomRowData={pinnedBottom}
@@ -307,9 +328,14 @@ export default function AgGrid({
           }
           onColumnResized={rememberWidths}
           onGridReady={() => skipScrollbars(containerRef.current)}
-          onFirstDataRendered={restoreScroll}
-          onBodyScroll={({ top, left }) => {
-            scrollRef.current = { ...scrollRef.current, top, left };
+          onFirstDataRendered={({ api }) => {
+            const place = placeRef.current;
+            if (place?.listKey === listKey) {
+              api.setState({ scroll: { top: place.top, left: place.left } }, keptState);
+            }
+          }}
+          onGridPreDestroyed={({ state }) => {
+            placeRef.current = { listKey, top: 0, left: 0, ...state.scroll };
           }}
           readOnlyEdit
           suppressClickEdit
@@ -327,10 +353,9 @@ export default function AgGrid({
           tabIndex={hasEditors ? 0 : -1}
           focusGridInnerElement={(params) => !params.fromBottom && focusFirstControl(containerRef.current)}
           suppressCellFocus={!hasEditors}
-          tooltipShowDelay={0}
           enableCellTextSelection={!hasEditors}
           suppressNoRowsOverlay
-          suppressDragLeaveHidesColumns
+          suppressMovableColumns
           animateRows={false}
         />
       </div>
