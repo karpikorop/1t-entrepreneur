@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Chip } from "@/components/Chip";
 import { FilterField } from "@/components/FilterBar";
-import { InputButton } from "@/components/form/InputButton";
+import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDayRange, fromCalendarDay, toCalendarDay } from "@/lib/calendar-days";
@@ -54,12 +54,9 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
     <FilterField label={t("period")}>
       {({ id }) => (
         <Popover open={open} onOpenChange={changeOpen}>
-          <PopoverTrigger asChild>
-            <InputButton
-              id={id}
-              before={<CalendarDays className="size-4 shrink-0 text-muted-foreground" />}
-              text={value ? formatDayRange(value.from, value.to) : t("allTime")}
-            />
+          <PopoverTrigger id={id} render={<Button variant="outline" className="justify-start px-3 font-normal" />}>
+            <CalendarDays className="text-muted-foreground" />
+            {value ? formatDayRange(value.from, value.to) : t("allTime")}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0">
             <Calendar

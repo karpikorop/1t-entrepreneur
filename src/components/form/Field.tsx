@@ -1,8 +1,7 @@
 "use client";
 
 import { type ReactNode, useId } from "react";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { FieldDescription, FieldError, FieldLabel, Field as FieldRoot } from "@/components/ui/field";
 
 export interface FieldProps {
   label?: ReactNode;
@@ -37,12 +36,12 @@ export function Field({
   const hintId = `${id}-hint`;
 
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+    <FieldRoot className={className}>
       {label && (
-        <Label htmlFor={id} className={labelClassName}>
+        <FieldLabel htmlFor={id} className={labelClassName}>
           {label}
           {required && <span className="text-brand">*</span>}
-        </Label>
+        </FieldLabel>
       )}
       {children({
         id,
@@ -50,11 +49,11 @@ export function Field({
         "aria-describedby": error || description ? hintId : undefined,
         "aria-required": required ? true : undefined,
       })}
-      {(error || description) && (
-        <p id={hintId} className={cn("text-xs text-pretty", error ? "text-destructive" : "text-muted-foreground")}>
-          {error || description}
-        </p>
+      {error ? (
+        <FieldError id={hintId}>{error}</FieldError>
+      ) : (
+        description && <FieldDescription id={hintId}>{description}</FieldDescription>
       )}
-    </div>
+    </FieldRoot>
   );
 }

@@ -34,7 +34,7 @@
     "showPassword": "Показати пароль",
     "hidePassword": "Сховати пароль",
     "nothingFound": "Нічого не знайдено",
-    "options": "Варіанти",
+    "notChosen": "Не вибрано",
     "moreOptions": "Показано перші {count}. Введіть назву, щоб знайти інші.",
     "notifications": "Сповіщення",
     "search": "Пошук",

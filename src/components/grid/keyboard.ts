@@ -1,6 +1,6 @@
 import type { SuppressHeaderKeyboardEventParams, SuppressKeyboardEventParams } from "ag-grid-community";
 
-const CONTROLS = "a[href], button:not(:disabled), input:not(:disabled)";
+const CONTROLS = "a[href], button:not(:disabled), input:not(:disabled, [aria-hidden]), [role=checkbox]";
 
 const findControls = (root: Element | null): HTMLElement[] =>
   [...(root?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])].filter((control) => control.checkVisibility());

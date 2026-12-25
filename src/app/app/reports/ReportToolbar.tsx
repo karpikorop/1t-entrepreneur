@@ -24,16 +24,15 @@ function ColumnsMenu({ columns, hiddenKeys, onChange }: ColumnsMenuProps) {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline">
-          <Columns3 />
-          <span className="max-sm:sr-only">{t("columns")}</span>
-        </Button>
+      <PopoverTrigger render={<Button variant="outline" />}>
+        <Columns3 />
+        <span className="max-sm:sr-only">{t("columns")}</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-60">
         <LabeledCheckbox
           label={t("allColumns")}
-          checked={hasAll ? true : shownCount > 0 ? "indeterminate" : false}
+          checked={hasAll}
+          indeterminate={shownCount > 0 && !hasAll}
           onChange={() => onChange(hasAll ? keys : [])}
           className="border-b pb-1.5 font-medium"
         />

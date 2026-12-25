@@ -1,9 +1,7 @@
 "use client";
 
 import type { CustomCellEditorProps } from "ag-grid-react";
-import { useEffect, useRef } from "react";
-import { OptionItems } from "@/components/form/OptionItems";
-import { Command, CommandList } from "@/components/ui/command";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Option } from "@/lib/options";
 import type { GridRowRef } from "./AgGrid";
 
@@ -11,29 +9,26 @@ interface SelectEditorProps extends CustomCellEditorProps<GridRowRef, string> {
   options: Option[];
 }
 
-/** A list of choices that opens over the cell. One click or Enter saves the choice. */
+/** An open list of choices in a cell. A choice saves the cell, any other way to close the list does not. */
 export function SelectEditor({ value, options, onValueChange, stopEditing }: SelectEditorProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    listRef.current?.focus();
-  }, []);
-
-  const pick = (picked: string) => {
-    onValueChange(picked);
-    stopEditing();
-  };
-
   return (
-    <Command
-      ref={listRef}
-      defaultValue={value ?? undefined}
-      loop
-      className="min-w-40 rounded-xl border bg-popover text-popover-foreground shadow-lg"
+    <Select
+      defaultOpen
+      value={options.find((option) => option.value === value) ?? null}
+      onValueChange={(option) => onValueChange(option?.value)}
+      onOpenChange={(_, { reason }) => stopEditing(reason !== "item-press")}
     >
-      <CommandList>
-        <OptionItems options={options} value={value} onPick={pick} />
-      </CommandList>
-    </Command>
+      <SelectTrigger className="h-full rounded-none border-0 shadow-none ring-0! md:h-full">
+        <SelectValue />
+      </SelectTrigger>
+      {/* With this class the grid knows that the list belongs to the cell. */}
+      <SelectContent className="ag-custom-component-popup">
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

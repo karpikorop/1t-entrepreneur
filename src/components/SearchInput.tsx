@@ -2,8 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
 const SEARCH_DELAY = 300;
 
@@ -51,16 +50,18 @@ export function SearchInput({ label, placeholder, query, onSearch, className }: 
   };
 
   return (
-    <div className={cn("relative min-w-0", className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
+    <InputGroup className={className}>
+      <InputGroupAddon>
+        <Search />
+      </InputGroupAddon>
+      <InputGroupInput
         type="search"
         aria-label={label}
         placeholder={placeholder}
         value={text}
         onChange={(event) => type(event.currentTarget.value)}
-        className="pl-9 [&::-webkit-search-cancel-button]:opacity-40"
+        className="[&::-webkit-search-cancel-button]:opacity-40"
       />
-    </div>
+    </InputGroup>
   );
 }

@@ -208,11 +208,6 @@
   }
 }
 
-/* An open window turns off clicks on the rest of the page. Notifications stand above it and keep theirs. */
-[data-sonner-toast] {
-  pointer-events: auto;
-}
-
 .ag-cell-normal-height > .ag-cell-wrapper,
 .ag-cell-wrapper > .ag-cell-value {
   height: 100%;

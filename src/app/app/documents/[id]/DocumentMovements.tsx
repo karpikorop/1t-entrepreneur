@@ -7,7 +7,7 @@ import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
-import { Segmented } from "@/components/Segmented";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TruncatedText } from "@/components/TruncatedText";
 import { formatDate } from "@/lib/dates";
 import { documentHref } from "@/lib/document-sections";
@@ -138,20 +138,14 @@ export function DocumentMovements({ movements, back }: DocumentMovementsProps) {
   return (
     <div className="flex flex-col gap-3 pt-3">
       <div className="md:px-5">
-        <Segmented
-          size="sm"
-          value={active}
-          onChange={setPicked}
-          options={available.map((register) => ({
-            value: register,
-            label: (
-              <>
-                {t(register)}
-                <span className="text-xs text-muted-foreground tabular-nums">{movements[register].length}</span>
-              </>
-            ),
-          }))}
-        />
+        <ToggleGroup size="sm" value={[active]} onValueChange={([register]) => register && setPicked(register)}>
+          {available.map((register) => (
+            <ToggleGroupItem key={register} value={register}>
+              {t(register)}
+              <span className="text-xs text-muted-foreground tabular-nums">{movements[register].length}</span>
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
 
       <div className="md:border-t">

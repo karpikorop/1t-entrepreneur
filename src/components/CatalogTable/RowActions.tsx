@@ -46,17 +46,15 @@ export function RowMenu({ actions }: { actions: RowAction[] }) {
     /* The block around the menu reacts to a tap too. */
     <div className="-my-1.5 -mr-1.5" onClick={(event) => event.stopPropagation()}>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={t("moreActions")}>
-            <Ellipsis />
-          </Button>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />} aria-label={t("moreActions")}>
+          <Ellipsis />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           {actions.map((action) => (
             <DropdownMenuItem
               key={action.label}
               variant={action.destructive ? "destructive" : "default"}
-              onSelect={action.onClick}
+              onClick={action.onClick}
             >
               {action.icon}
               {action.label}

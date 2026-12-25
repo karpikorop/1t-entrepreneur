@@ -31,10 +31,11 @@ export function DocumentTitle({ type, saved, hasHelp = false }: DocumentTitlePro
           {saved ? td("title", { type: name, number: saved.number }) : tf("newTitle", { type: name })}
           {hasHelp && (
             <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon-xs" aria-label={t("helpLabel")} className="ml-1.5 align-middle">
-                  <CircleHelp />
-                </Button>
+              <PopoverTrigger
+                render={<Button variant="ghost" size="icon-xs" className="ml-1.5 align-middle" />}
+                aria-label={t("helpLabel")}
+              >
+                <CircleHelp />
               </PopoverTrigger>
               <PopoverContent className="w-80 text-sm font-normal tracking-normal text-pretty">
                 {t(`help.${type}`)}

@@ -5,15 +5,12 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fromCalendarDay, parseTypedDate, toCalendarDay } from "@/lib/calendar-days";
 import { formatCalendarDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { type ControlProps, Field, type FieldProps } from "./Field";
-import { InputButton } from "./InputButton";
-
-const sideButtonClass =
-  "absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground";
 
 interface DateInputProps extends Partial<ControlProps> {
   /** "YYYY-MM-DD". */
@@ -48,8 +45,8 @@ export function DateInput({ value, onChange, clearable = false, className, ...co
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <div className={cn("relative", className)}>
-        <Input
+      <InputGroup className={className}>
+        <InputGroupInput
           {...control}
           inputMode="numeric"
           placeholder={tp("date")}
@@ -57,12 +54,13 @@ export function DateInput({ value, onChange, clearable = false, className, ...co
           onChange={(event) => setTyped(event.currentTarget.value)}
           onBlur={commit}
           onKeyDown={(event) => event.key === "Enter" && commit()}
-          className="pr-9"
         />
-        <PopoverTrigger aria-label={t("openCalendar")} className={sideButtonClass}>
-          <CalendarDays className="size-4" />
-        </PopoverTrigger>
-      </div>
+        <InputGroupAddon align="inline-end">
+          <PopoverTrigger render={<InputGroupButton size="icon-xs" />} aria-label={t("openCalendar")}>
+            <CalendarDays />
+          </PopoverTrigger>
+        </InputGroupAddon>
+      </InputGroup>
       <PopoverContent align="end" className="w-auto p-0">
         <Calendar
           mode="single"
@@ -108,23 +106,27 @@ export function DateTimeField({ value, onChange, placeholder, ...field }: DateTi
     <Field {...field}>
       {(control) => (
         <Popover open={open} onOpenChange={setOpen}>
-          <div className="relative">
-            <PopoverTrigger asChild>
-              <InputButton
-                {...control}
-                text={date && `${formatCalendarDate(date)} ${time.slice(0, 5)}`}
-                placeholder={placeholder}
-                className="pr-9"
-              />
+          <InputGroup>
+            <PopoverTrigger
+              {...control}
+              data-slot="input-group-control"
+              className={cn(
+                "h-full min-w-0 flex-1 truncate px-3 text-left outline-none",
+                !date && "text-muted-foreground",
+              )}
+            >
+              {date ? `${formatCalendarDate(date)} ${time.slice(0, 5)}` : placeholder}
             </PopoverTrigger>
-            {value ? (
-              <button type="button" aria-label={t("clear")} onClick={() => onChange(null)} className={sideButtonClass}>
-                <X className="size-4" />
-              </button>
-            ) : (
-              <CalendarDays className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            )}
-          </div>
+            <InputGroupAddon align="inline-end">
+              {value ? (
+                <InputGroupButton size="icon-xs" aria-label={t("clear")} onClick={() => onChange(null)}>
+                  <X />
+                </InputGroupButton>
+              ) : (
+                <CalendarDays className="pointer-events-none" />
+              )}
+            </InputGroupAddon>
+          </InputGroup>
           <PopoverContent className="w-auto p-0">
             <Calendar
               mode="single"

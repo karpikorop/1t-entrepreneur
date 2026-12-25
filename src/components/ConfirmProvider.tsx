@@ -11,7 +11,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useFocusReturn } from "@/lib/use-focus-return";
 
 export interface ConfirmRequest {
   title: string;
@@ -38,7 +37,6 @@ export function useConfirm(): AskToConfirm {
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const { rememberFocus, returnFocus } = useFocusReturn();
   /** Stays after the window closes, so its text does not disappear during the closing animation. */
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
 
@@ -47,18 +45,23 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   };
 
+  const confirm = () => {
+    setOpen(false);
+    request?.onConfirm();
+  };
+
   return (
     <ConfirmContext value={ask}>
       {children}
       <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent onOpenAutoFocus={rememberFocus} onCloseAutoFocus={returnFocus}>
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{request?.title}</AlertDialogTitle>
             <AlertDialogDescription>{request?.text}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{request?.cancelLabel}</AlertDialogCancel>
-            <AlertDialogAction variant={request?.destructive ? "destructive" : "default"} onClick={request?.onConfirm}>
+            <AlertDialogAction variant={request?.destructive ? "destructive" : "default"} onClick={confirm}>
               {request?.confirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>

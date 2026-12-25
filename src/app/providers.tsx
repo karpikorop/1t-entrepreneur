@@ -15,7 +15,7 @@ export function Providers({ children }: ProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
       <LucideProvider strokeWidth={1.75}>
-        <TooltipProvider delayDuration={300}>
+        <TooltipProvider delay={300}>
           <ConfirmProvider>{children}</ConfirmProvider>
         </TooltipProvider>
         <Toaster />

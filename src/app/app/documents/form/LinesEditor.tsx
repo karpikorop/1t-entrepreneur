@@ -135,7 +135,7 @@ export function LinesEditor({ form: { control, setValue }, value, fixed, searchP
                 ) : (
                   <ProductPicker
                     label={t("product")}
-                    productName={line.productName}
+                    value={line.productId ? { id: line.productId, name: line.productName } : null}
                     search={searchProducts}
                     onPick={(product) => pick(index, product)}
                   />

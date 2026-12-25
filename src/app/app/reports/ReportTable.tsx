@@ -159,15 +159,16 @@ export function ReportTable({
     })),
   ];
 
-  const selectionState = selection && { none: false, some: "indeterminate" as const, all: true }[selection.state];
+  const selectAll = selection && {
+    checked: selection.state === "all",
+    indeterminate: selection.state === "some",
+  };
 
   if (selection) {
     columns.unshift({
       key: SELECTION_KEY,
       title: t("pick.selectRow"),
-      header: (
-        <Checkbox aria-label={t("pick.selectAll")} checked={selectionState} onCheckedChange={selection.toggleAll} />
-      ),
+      header: <Checkbox aria-label={t("pick.selectAll")} {...selectAll} onCheckedChange={selection.toggleAll} />,
       width: 46,
       align: "center",
       pinned: "left",
@@ -205,12 +206,8 @@ export function ReportTable({
               onChange={onSort}
             />
           )}
-          {selection && (
-            <LabeledCheckbox
-              label={t("pick.selectAll")}
-              checked={selectionState ?? false}
-              onChange={selection.toggleAll}
-            />
+          {selection && selectAll && (
+            <LabeledCheckbox label={t("pick.selectAll")} {...selectAll} onChange={selection.toggleAll} />
           )}
         </div>
       )}

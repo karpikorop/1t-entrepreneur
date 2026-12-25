@@ -259,11 +259,6 @@ export default function AgGrid({
             column.options && {
               cellEditor: SelectEditor,
               cellEditorParams: { options: column.options },
-              cellEditorPopup: true,
-              cellEditorPopupPosition: "under",
-              /** The list handles Enter itself. The grid would close it before the choice is made. */
-              suppressKeyboardEvent: (params) =>
-                (params.editing && params.event.key === "Enter") || isNativeCellKey(params, false),
             }),
         };
       }),

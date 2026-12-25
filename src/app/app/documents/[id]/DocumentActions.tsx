@@ -129,16 +129,16 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
           )}
           {createLinks.length > 0 && (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant={posted ? "default" : "outline"} className="max-md:flex-1">
-                  {t("createFrom")}
-                  <ChevronDown className="-mr-1 opacity-60" />
-                </Button>
+              <DropdownMenuTrigger
+                render={<Button variant={posted ? "default" : "outline"} className="max-md:flex-1" />}
+              >
+                {t("createFrom")}
+                <ChevronDown className="-mr-1 opacity-60" />
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {createLinks.map((link) => (
-                  <DropdownMenuItem key={link.href} asChild>
-                    <Link href={link.href}>{link.label}</Link>
+                  <DropdownMenuItem key={link.href} render={<Link href={link.href} />}>
+                    {link.label}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -154,23 +154,21 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
             </Hint>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label={t("more")} disabled={disabled}>
-                {running === "unpost" || running === "delete" ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : (
-                  <Ellipsis />
-                )}
-              </Button>
+            <DropdownMenuTrigger
+              render={<Button variant="outline" size="icon" />}
+              aria-label={t("more")}
+              disabled={disabled}
+            >
+              {running === "unpost" || running === "delete" ? <LoaderCircle className="animate-spin" /> : <Ellipsis />}
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               {posted && (
-                <DropdownMenuItem onSelect={() => void run("unpost")}>
+                <DropdownMenuItem onClick={() => void run("unpost")}>
                   <Undo2 />
                   {t("unpost")}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem variant="destructive" onSelect={confirmDelete}>
+              <DropdownMenuItem variant="destructive" onClick={confirmDelete}>
                 <Trash2 />
                 {t("delete")}
               </DropdownMenuItem>

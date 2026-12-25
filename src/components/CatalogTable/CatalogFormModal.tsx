@@ -73,7 +73,7 @@ export function CatalogFormModal({
                 key={field.accessor}
                 {...shared}
                 emptyValue=""
-                placeholder={t("choose")}
+                placeholder={field.required ? t("choose") : undefined}
                 clearable={!field.required}
                 options={
                   field.options?.filter((option) => !option.hidden || option.value === initialValues[field.accessor]) ??

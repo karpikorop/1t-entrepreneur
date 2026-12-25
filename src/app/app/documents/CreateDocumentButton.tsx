@@ -40,20 +40,20 @@ export function CreateDocumentButton({ types, back }: CreateDocumentButtonProps)
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button>
-          <Plus />
-          {t("create")}
-          <ChevronDown className="-mr-1 opacity-60" />
-        </Button>
+      <DropdownMenuTrigger render={<Button />}>
+        <Plus />
+        {t("create")}
+        <ChevronDown className="-mr-1 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         {types.map((type) => (
-          <DropdownMenuItem key={type} asChild className="[&_svg]:size-3.5 [&_svg]:text-current">
-            <Link href={newDocumentHref(type, { back })}>
-              <DocumentTypeIcon type={type} />
-              {td(type)}
-            </Link>
+          <DropdownMenuItem
+            key={type}
+            render={<Link href={newDocumentHref(type, { back })} />}
+            className="[&_svg]:size-3.5 [&_svg]:text-current"
+          >
+            <DocumentTypeIcon type={type} />
+            {td(type)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useFocusReturn } from "@/lib/use-focus-return";
 import { cn } from "@/lib/utils";
 
 interface FormDialogProps {
@@ -17,16 +16,9 @@ interface FormDialogProps {
 
 /** A window with a title and its content. The content scrolls, the title stays in place. */
 export function FormDialog({ open, onClose, title, size = "md", children }: FormDialogProps) {
-  const { rememberFocus, returnFocus } = useFocusReturn();
-
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        onOpenAutoFocus={rememberFocus}
-        onCloseAutoFocus={returnFocus}
-        className={cn(size === "lg" && "sm:max-w-2xl")}
-      >
+      <DialogContent className={cn(size === "lg" && "sm:max-w-2xl")}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -44,9 +36,7 @@ export function FormDialogFooter({ saving }: { saving: boolean }) {
 
   return (
     <DialogFooter>
-      <DialogClose asChild>
-        <Button variant="outline">{t("cancel")}</Button>
-      </DialogClose>
+      <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
       <Button type="submit" loading={saving}>
         {t("save")}
       </Button>

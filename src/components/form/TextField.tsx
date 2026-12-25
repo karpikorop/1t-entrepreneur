@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ComponentProps, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Field, type FieldProps } from "./Field";
@@ -59,25 +60,25 @@ export function PasswordField({ value, onChange, ...props }: PasswordFieldProps 
   return (
     <Field {...field}>
       {(fieldControl) => (
-        <div className="relative">
-          <Input
+        <InputGroup>
+          <InputGroupInput
             {...control}
             {...fieldControl}
             type={visible ? "text" : "password"}
             value={value}
             onChange={(event) => onChange(event.currentTarget.value)}
-            className="pr-10"
           />
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={t(visible ? "hidePassword" : "showPassword")}
-            onClick={() => setVisible(!visible)}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground"
-          >
-            {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
-        </div>
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-xs"
+              tabIndex={-1}
+              aria-label={t(visible ? "hidePassword" : "showPassword")}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
       )}
     </Field>
   );

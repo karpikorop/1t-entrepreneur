@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -142,7 +143,7 @@ function UserMenu({ title, userName, compact }: UserMenuProps) {
       <DropdownMenuTrigger
         aria-label={t("frame.account")}
         className={cn(
-          "flex min-w-0 items-center gap-2.5 rounded-xl text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-foreground/5",
+          "flex min-w-0 items-center gap-2.5 rounded-xl text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:bg-foreground/5",
           compact ? "p-1" : "w-full p-1.5 pr-2",
         )}
       >
@@ -158,17 +159,19 @@ function UserMenu({ title, userName, compact }: UserMenuProps) {
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={compact ? "end" : "start"} className="min-w-56">
-        <DropdownMenuLabel className="space-y-0.5">
-          <span className="block text-sm text-foreground">{userName}</span>
-          <span className="block font-normal">{title}</span>
-        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="space-y-0.5">
+            <span className="block text-sm text-foreground">{userName}</span>
+            <span className="block font-normal">{title}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+        <DropdownMenuItem onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Moon className="dark:hidden" />
           <Sun className="hidden dark:block" />
           {t("frame.toggleTheme")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void signOut()}>
+        <DropdownMenuItem onClick={() => void signOut()}>
           <LogOut />
           {t("auth.signOut")}
         </DropdownMenuItem>
@@ -187,7 +190,7 @@ function MobileMenu({ title, sections }: { title: string; sections: NavSection[]
         <Menu />
         {t("menu")}
       </SheetTrigger>
-      <SheetContent aria-describedby={undefined} onOpenAutoFocus={(event) => event.preventDefault()}>
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
         </SheetHeader>

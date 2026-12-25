@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { type Control, type FieldPath, type FieldValues, useController } from "react-hook-form";
 import { Switch } from "@/components/ui/switch";
-import { SelectField, type SelectFieldProps } from "./Combobox";
+import { SelectField, type SelectFieldProps } from "./SelectField";
 import {
   PasswordField,
   type PasswordFieldProps,

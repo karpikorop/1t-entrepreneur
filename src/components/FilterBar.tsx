@@ -3,8 +3,8 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
-import { Combobox, type ComboboxProps } from "@/components/form/Combobox";
 import { Field } from "@/components/form/Field";
+import { SelectInput, type SelectInputProps } from "@/components/form/SelectField";
 import { FormDialog } from "@/components/FormDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -83,7 +83,7 @@ interface FilterFieldProps {
 /** A filter with its name: above the control in the window of a phone, inside the control in a row. */
 export function FilterField({ label, className, children }: FilterFieldProps) {
   return (
-    <Field label={label} labelClassName="md:hidden" className={cn("md:max-w-72", className)}>
+    <Field label={label} labelClassName="md:hidden" className={cn("md:w-auto md:max-w-72", className)}>
       {({ id }) =>
         children({
           id,
@@ -96,16 +96,16 @@ export function FilterField({ label, className, children }: FilterFieldProps) {
 }
 
 type FilterSelectProps = Pick<
-  ComboboxProps,
+  SelectInputProps,
   "options" | "value" | "onChange" | "placeholder" | "searchable" | "clearable" | "limit"
 > &
   Pick<FilterFieldProps, "label" | "className">;
 
 /** A filter with one choice. */
-export function FilterSelect({ label, className, ...combobox }: FilterSelectProps) {
+export function FilterSelect({ label, className, ...input }: FilterSelectProps) {
   return (
     <FilterField label={label} className={cn("md:min-w-44", className)}>
-      {(control) => <Combobox {...combobox} {...control} />}
+      {(control) => <SelectInput {...input} {...control} />}
     </FilterField>
   );
 }

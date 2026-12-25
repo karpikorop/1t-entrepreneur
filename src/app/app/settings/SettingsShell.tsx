@@ -3,19 +3,11 @@
 import { Building2, Calculator, FileText, Lock, Sun, User, Users, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Dialog as DialogPrimitive } from "radix-ui";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { Chip } from "@/components/Chip";
 import { getNavItemClass } from "@/components/nav-item";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogOverlay,
-  DialogTitle,
-  InDialogContext,
-  keepOpenForToasts,
-} from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   findSettingsSection,
   settingsGroups,
@@ -137,45 +129,35 @@ export function SettingsModal({ isOwner, standalone = false, children }: Setting
     standalone ? window.location.assign(settingsPath(key)) : router.replace(settingsPath(key));
 
   return (
-    /* Not in a portal, so the server renders the section inside the window too. */
     <Dialog open onOpenChange={(next) => !next && close()}>
-      <DialogOverlay className="z-40" />
-      <DialogPrimitive.Content
+      <DialogContent
         ref={windowRef}
-        aria-describedby={undefined}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          windowRef.current?.focus();
-        }}
-        onInteractOutside={keepOpenForToasts}
-        className="fixed inset-0 z-40 flex overflow-hidden bg-popover text-popover-foreground outline-none md:inset-auto md:top-1/2 md:left-1/2 md:h-[min(42rem,calc(100dvh-6rem))] md:w-[min(62rem,calc(100vw-4rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:animate-in md:rounded-2xl md:border md:shadow-2xl md:duration-200 md:fade-in-0 md:zoom-in-97 print:hidden"
+        initialFocus={windowRef}
+        showCloseButton={false}
+        className="max-h-none flex-row overflow-hidden max-md:inset-0 max-md:max-w-none max-md:translate-none max-md:rounded-none max-md:border-0 md:h-[min(42rem,calc(100dvh-6rem))] md:w-[min(62rem,calc(100vw-4rem))] md:max-w-none"
       >
-        <InDialogContext value={true}>
-          <OpenSectionContext value={open}>
-            <SettingsSidebar isOwner={isOwner} active={active} />
+        <OpenSectionContext value={open}>
+          <SettingsSidebar isOwner={isOwner} active={active} />
 
-            <div className="flex min-w-0 flex-1 flex-col">
-              <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 md:px-8 md:pt-6 md:pb-4">
-                <DialogTitle className="text-xl font-semibold tracking-tight">
-                  <span className="md:hidden">{t("title")}</span>
-                  <span className="max-md:hidden">{t(`nav.${active}`)}</span>
-                </DialogTitle>
-                <DialogClose asChild>
-                  <Button variant="ghost" size="icon" aria-label={t("close")} className="-mr-2">
-                    <X />
-                  </Button>
-                </DialogClose>
-              </header>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 md:px-8 md:pt-6 md:pb-4">
+              <DialogTitle className="text-xl font-semibold tracking-tight">
+                <span className="md:hidden">{t("title")}</span>
+                <span className="max-md:hidden">{t(`nav.${active}`)}</span>
+              </DialogTitle>
+              <DialogClose render={<Button variant="ghost" size="icon" className="-mr-2" />} aria-label={t("close")}>
+                <X />
+              </DialogClose>
+            </header>
 
-              <SettingsTabs isOwner={isOwner} active={active} />
+            <SettingsTabs isOwner={isOwner} active={active} />
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-8 md:pt-1 md:pb-8">
-                {children}
-              </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-8 md:pt-1 md:pb-8">
+              {children}
             </div>
-          </OpenSectionContext>
-        </InDialogContext>
-      </DialogPrimitive.Content>
+          </div>
+        </OpenSectionContext>
+      </DialogContent>
     </Dialog>
   );
 }

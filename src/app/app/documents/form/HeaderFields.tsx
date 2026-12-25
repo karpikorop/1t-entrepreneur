@@ -3,11 +3,11 @@
 import { useTranslations } from "next-intl";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { useConfirm } from "@/components/ConfirmProvider";
-import { SelectField } from "@/components/form/Combobox";
 import { DateField, DateTimeField } from "@/components/form/DateField";
 import { Field } from "@/components/form/Field";
 import { FormSelectField, FormTextField } from "@/components/form/FormFields";
-import { Segmented } from "@/components/Segmented";
+import { SelectField } from "@/components/form/SelectField";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays } from "@/lib/dates";
 import { type DocumentFormValues, type FormDocumentType, type FormField, formConfig } from "@/lib/document-form";
 import { toDecimalText } from "@/lib/numbers";
@@ -199,16 +199,15 @@ export function HeaderFields({ type, form, options, hasBase }: HeaderFieldsProps
           render={({ field: { value, onChange } }) => (
             <Field label={t(`sign.${sign}.label`)}>
               {({ id }) => (
-                <Segmented
+                <ToggleGroup
                   id={id}
-                  fullWidth
-                  value={value ? "negative" : "positive"}
-                  onChange={(chosen) => onChange(chosen === "negative")}
-                  options={[
-                    { value: "positive", label: t(`sign.${sign}.positive`) },
-                    { value: "negative", label: t(`sign.${sign}.negative`) },
-                  ]}
-                />
+                  className="w-full *:flex-1"
+                  value={[value ? "negative" : "positive"]}
+                  onValueChange={([chosen]) => chosen && onChange(chosen === "negative")}
+                >
+                  <ToggleGroupItem value="positive">{t(`sign.${sign}.positive`)}</ToggleGroupItem>
+                  <ToggleGroupItem value="negative">{t(`sign.${sign}.negative`)}</ToggleGroupItem>
+                </ToggleGroup>
               )}
             </Field>
           )}

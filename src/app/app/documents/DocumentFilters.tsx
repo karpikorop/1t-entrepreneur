@@ -5,7 +5,7 @@ import { FilterBar, FilterSelect } from "@/components/FilterBar";
 import { PeriodPicker, QuickPeriods } from "@/components/PeriodFilter";
 import { SearchInput } from "@/components/SearchInput";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
-import { Segmented } from "@/components/Segmented";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { DocumentSection } from "@/lib/document-sections";
 import { buildOptions } from "@/lib/options";
 import type { DocumentFilter, FilterOption } from "@/server/document-list";
@@ -53,17 +53,16 @@ export function DocumentFilters({
       }
       extra={
         <>
-          <Segmented
+          <ToggleGroup
             size="sm"
             className="max-md:w-full max-md:*:flex-1"
-            value={filter.status ?? "all"}
-            onChange={(value) => onChange({ status: value === "all" ? null : value })}
-            options={[
-              { value: "all", label: t("statusAll") },
-              { value: "posted", label: t("statusPosted") },
-              { value: "draft", label: t("statusDraft") },
-            ]}
-          />
+            value={[filter.status ?? "all"]}
+            onValueChange={([value]) => value && onChange({ status: value === "all" ? null : value })}
+          >
+            <ToggleGroupItem value="all">{t("statusAll")}</ToggleGroupItem>
+            <ToggleGroupItem value="posted">{t("statusPosted")}</ToggleGroupItem>
+            <ToggleGroupItem value="draft">{t("statusDraft")}</ToggleGroupItem>
+          </ToggleGroup>
           <LabeledCheckbox
             label={t("showDeleted")}
             checked={filter.showDeleted}

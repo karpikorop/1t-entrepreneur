@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Combobox } from "@/components/form/Combobox";
+import { SelectInput } from "@/components/form/SelectField";
 import { Button } from "@/components/ui/button";
 import type { Option } from "@/lib/options";
 import type { TableSort } from "@/lib/table-params";
@@ -21,7 +21,7 @@ export function SortPicker({ columns, sort, clearable, onChange }: SortPickerPro
 
   return (
     <div className="flex gap-2">
-      <Combobox
+      <SelectInput
         aria-label={t("label")}
         before={<span className="shrink-0 text-muted-foreground">{t("label")}</span>}
         className="flex-1"
