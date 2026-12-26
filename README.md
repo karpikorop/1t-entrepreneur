@@ -9,7 +9,7 @@ The user interface and printed forms are in Ukrainian only. All UI text lives in
 - Next.js (App Router, Cache Components), React, TypeScript
 - PostgreSQL + Drizzle ORM (`postgres` driver)
 - Better Auth with the admin and organization plugins (one organization = one tenant)
-- Tailwind CSS 4, shadcn/ui components on Radix, AG Grid Community, Lucide icons
+- Tailwind CSS 4, shadcn/ui components on Base UI, AG Grid Community, Lucide icons
 - Zod, next-intl, decimal.js
 - Vitest, ESLint, Prettier
 - Node.js 24, pnpm, Docker (Cloud Run)
