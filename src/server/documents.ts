@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/db";
 import { counterparties, debtMovements, documentLines, documents, documentTypes, type DocumentType } from "@/db/schema";
@@ -295,13 +295,4 @@ function linesLeftToReturn(lines: PostingLine[], returned: Map<string, Decimal>)
   }
 
   return result;
-}
-
-/** Documents in date order, for journals and checks. */
-export function listDocuments(tx: Tx, filter: { types?: DocumentType[] } = {}) {
-  return tx
-    .select()
-    .from(documents)
-    .where(filter.types ? inArray(documents.type, filter.types) : undefined)
-    .orderBy(asc(documents.date), asc(documents.seq));
 }
