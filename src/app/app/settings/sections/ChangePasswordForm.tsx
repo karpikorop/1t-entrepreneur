@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Group, PasswordInput, SimpleGrid, Stack, Title } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
+import { FormPasswordField } from "@/components/form/FormFields";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
 import { passwordField, requiredText } from "@/lib/validation";
@@ -17,49 +18,47 @@ export function ChangePasswordForm() {
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
   const tp = useTranslations("placeholder");
-  const form = useForm<ChangePasswordValues>({
-    initialValues: { currentPassword: "", newPassword: "" },
-    validate: translatedResolver(changePasswordSchema, tv),
+  const { control, handleSubmit, reset, setError, formState } = useForm<ChangePasswordValues>({
+    defaultValues: { currentPassword: "", newPassword: "" },
+    resolver: translatedResolver(changePasswordSchema, tv),
   });
 
-  const submit = form.onSubmit(async (values) => {
+  const submit = handleSubmit(async (values) => {
     const { error } = await authClient.changePassword({ ...values, revokeOtherSessions: true });
     if (error) {
       if (error.code === "INVALID_PASSWORD") {
-        form.setFieldError("currentPassword", t("wrongPassword"));
+        setError("currentPassword", { message: t("wrongPassword") });
       } else {
-        notifications.show({ color: "red", message: ta("unknownError") });
+        toast.error(ta("unknownError"));
       }
       return;
     }
-    notifications.show({ color: "green", message: t("passwordSaved") });
-    form.reset();
+    toast.success(t("passwordSaved"));
+    reset();
   });
 
   return (
-    <form onSubmit={submit}>
-      <Stack>
-        <Title order={4}>{t("passwordSection")}</Title>
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          <PasswordInput
-            label={t("currentPassword")}
-            placeholder={tp("currentPassword")}
-            autoComplete="current-password"
-            {...form.getInputProps("currentPassword")}
-          />
-          <PasswordInput
-            label={t("newPassword")}
-            placeholder={tp("newPassword")}
-            autoComplete="new-password"
-            {...form.getInputProps("newPassword")}
-          />
-        </SimpleGrid>
-        <Group justify="flex-end">
-          <Button type="submit" loading={form.submitting}>
-            {t("changePassword")}
-          </Button>
-        </Group>
-      </Stack>
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <h3 className="text-base font-semibold tracking-tight">{t("passwordSection")}</h3>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormPasswordField
+          control={control}
+          name="currentPassword"
+          label={t("currentPassword")}
+          placeholder={tp("currentPassword")}
+          autoComplete="current-password"
+        />
+        <FormPasswordField
+          control={control}
+          name="newPassword"
+          label={t("newPassword")}
+          placeholder={tp("newPassword")}
+          autoComplete="new-password"
+        />
+      </div>
+      <Button type="submit" loading={formState.isSubmitting} className="sm:self-end">
+        {t("changePassword")}
+      </Button>
     </form>
   );
 }

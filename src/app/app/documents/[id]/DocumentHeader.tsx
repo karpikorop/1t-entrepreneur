@@ -1,12 +1,15 @@
 "use client";
 
-import { Alert, Anchor, Badge, Divider, Group, Paper, Progress, SimpleGrid, Stack, Text, Title } from "@mantine/core";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Amount } from "@/components/Amount";
-import { DocumentStatusBadge } from "@/components/DocumentStatusBadge";
+import { DocumentTitle } from "@/components/DocumentTitle";
+import { Panel } from "@/components/Panel";
+import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
+import { Notice } from "@/components/Notice";
+import { Badge } from "@/components/ui/badge";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
 import type { DocumentType } from "@/db/schema";
 import { daysBetween, formatCalendarDate, formatDateTime } from "@/lib/dates";
 import { documentHref, documentSections } from "@/lib/document-sections";
@@ -55,31 +58,19 @@ interface DocumentHeaderProps {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <Text size="xs" c="dimmed" mb={4}>
-        {label}
-      </Text>
-      <Text size="sm" fw={500} component="div">
-        {children}
-      </Text>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium break-words">{children}</dd>
     </div>
   );
 }
 
 function Stat({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <Text size="xs" c="dimmed" mb={4}>
-        {label}
-      </Text>
-      <Text fz="xl" fw={500} lh={1.3} component="div">
-        {children}
-      </Text>
-      {note && (
-        <Text size="xs" c="dimmed" mt={4} component="div">
-          {note}
-        </Text>
-      )}
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-xl leading-tight font-semibold tracking-tight">{children}</dd>
+      {note && <dd className="mt-1 text-xs text-muted-foreground">{note}</dd>}
     </div>
   );
 }
@@ -91,13 +82,9 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
   const { document, base, payment, profit } = view;
 
   const counterpartyLink = document.counterpartyId && (
-    <Anchor
-      component={Link}
-      href={`${documentSections.all.href}?counterparty=${document.counterpartyId}&period=all`}
-      inherit
-    >
+    <TextLink href={`${documentSections.all.href}?counterparty=${document.counterpartyId}&period=all`}>
       {document.counterpartyName}
-    </Anchor>
+    </TextLink>
   );
 
   const fieldValue: Record<Field, ReactNode> = {
@@ -113,9 +100,9 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
     externalNumber: document.externalNumber,
     cashAccount: document.cashAccountName,
     base: base && (
-      <Anchor component={Link} href={documentHref(base.id, back)} inherit>
+      <TextLink href={documentHref(base.id, back)}>
         {td(`types.${base.type}`)} № {base.number}
-      </Anchor>
+      </TextLink>
     ),
   };
   const fields = fieldsByType[document.type].filter((field) => fieldValue[field]);
@@ -139,74 +126,44 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
   ].filter(Boolean);
 
   return (
-    <Stack gap="md">
+    <div className="flex flex-col gap-5">
       <DocumentActions
         view={view}
         back={back}
-        title={
-          <Group gap="sm">
-            <Title order={2}>{t("title", { type: td(`types.${document.type}`), number: document.number })}</Title>
-            <DocumentStatusBadge type={document.type} status={document.status} />
-          </Group>
-        }
+        title={<DocumentTitle type={document.type} saved={document} />}
         meta={
-          <Group gap={6} c="dimmed" fz="sm">
+          <p className="flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted-foreground">
             {meta.map((item, index) => (
-              <Text key={item} span inherit style={{ whiteSpace: "nowrap" }}>
+              <span key={item} className="whitespace-nowrap">
                 {index > 0 && "· "}
                 {item}
-              </Text>
+              </span>
             ))}
-          </Group>
+          </p>
         }
       />
 
-      {document.status === "deleted" && <Alert color="yellow">{t("deletedNotice")}</Alert>}
+      {document.status === "deleted" && <Notice tone="amber">{t("deletedNotice")}</Notice>}
 
       {view.negativeCash && (
-        <Alert color="yellow">
+        <Notice tone="amber">
           {t("negativeCash", { account: document.cashAccountName ?? "", amount: formatMoney(view.negativeCash) })}
-        </Alert>
+        </Notice>
       )}
 
-      <Paper>
-        {(fields.length > 0 || document.comment) && (
-          <>
-            <Stack gap="md" px="lg" py="md">
-              {fields.length > 0 && (
-                <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="lg" verticalSpacing="md">
-                  {fields.map((field) => (
-                    <Field key={field} label={t(`fields.${field}`)}>
-                      {fieldValue[field]}
-                    </Field>
-                  ))}
-                </SimpleGrid>
-              )}
-              {document.comment && (
-                <div>
-                  <Text size="xs" c="dimmed" mb={4}>
-                    {t("fields.comment")}
-                  </Text>
-                  <Text size="sm">{document.comment}</Text>
-                </div>
-              )}
-            </Stack>
-            <Divider color="gray.2" />
-          </>
-        )}
-
-        <Stack gap="md" px="lg" py="md">
-          <Group gap="xl" align="flex-start">
+      <Panel className="rounded-xl border">
+        <div className="flex flex-col gap-4 p-4 md:p-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-12">
             {document.type === "opening_debt" ? (
               <Stat
                 label={t("summary.total")}
                 note={t(toDecimal(document.total).isNegative() ? "debtSign.negative" : "debtSign.positive")}
               >
-                <Amount value={document.total} signed fw={600} />
+                <Amount value={document.total} signed />
               </Stat>
             ) : (
               <Stat label={t("summary.total")}>
-                <Amount value={document.total} fw={600} />
+                <Amount value={document.total} />
               </Stat>
             )}
             {payment && (
@@ -226,19 +183,16 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
                 )}
                 <Stat
                   label={t("summary.unpaid")}
-                  note={
-                    overdueDays > 0 && (
-                      <Badge color="red" variant="light">
-                        {t("summary.overdue", { days: overdueDays })}
-                      </Badge>
-                    )
-                  }
+                  note={overdueDays > 0 && <Badge variant="red">{t("summary.overdue", { days: overdueDays })}</Badge>}
                 >
-                  <Amount value={payment.unpaid} c={toDecimal(payment.unpaid).gt(0) ? "red" : undefined} />
+                  <Amount
+                    value={payment.unpaid}
+                    className={toDecimal(payment.unpaid).gt(0) ? "text-tone-red" : undefined}
+                  />
                 </Stat>
                 {toDecimal(payment.overpaid).gt(0) && (
                   <Stat label={t(document.type === "sale" ? "summary.weOwe" : "summary.owedToUs")}>
-                    <Amount value={payment.overpaid} c="orange" />
+                    <Amount value={payment.overpaid} className="text-tone-amber" />
                   </Stat>
                 )}
               </>
@@ -248,18 +202,35 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
                 <Amount value={profit.profit} signed />
               </Stat>
             )}
-          </Group>
+          </dl>
 
           {paidPercent !== null && (
-            <Stack gap={6}>
-              <Progress value={Math.min(paidPercent, 100)} color="green" size="sm" />
-              <Text size="xs" c="dimmed">
+            <Progress
+              value={paidPercent}
+              className="flex-nowrap items-center **:data-[slot=progress-indicator]:bg-tone-green"
+            >
+              <ProgressLabel className="order-last shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
                 {t("summary.paidShare", { percent: paidPercent })}
-              </Text>
-            </Stack>
+              </ProgressLabel>
+            </Progress>
           )}
-        </Stack>
-      </Paper>
-    </Stack>
+        </div>
+
+        {(fields.length > 0 || document.comment) && (
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t p-4 md:grid-cols-3 md:p-5">
+            {fields.map((field) => (
+              <Field key={field} label={t(`fields.${field}`)}>
+                {fieldValue[field]}
+              </Field>
+            ))}
+            {document.comment && (
+              <div className="col-span-full">
+                <Field label={t("fields.comment")}>{document.comment}</Field>
+              </div>
+            )}
+          </dl>
+        )}
+      </Panel>
+    </div>
   );
 }

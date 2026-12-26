@@ -1,88 +1,97 @@
 "use client";
 
-import { Button, Checkbox, Group, ScrollArea, Stack, TextInput } from "@mantine/core";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
-import { type ColumnKind, rangeValue, readList, readRange } from "@/lib/table-params";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { ColumnKind } from "@/lib/table-params";
+import { type FilterDraft, getFilterValue, readFilterDraft } from "./filter-draft";
 
-interface ColumnFilterProps {
+interface ColumnFilterInputsProps {
   kind: ColumnKind;
+  options?: { value: string; label: string }[];
+  draft: FilterDraft;
+  onChange: (draft: FilterDraft) => void;
+}
+
+/** The inputs of one column filter, without a form around them. */
+export function ColumnFilterInputs({ kind, options = [], draft, onChange }: ColumnFilterInputsProps) {
+  const t = useTranslations("catalogs.filter");
+  const { text, range, selected } = draft;
+
+  if (kind === "text") {
+    return (
+      <Input
+        placeholder={t("text")}
+        aria-label={t("text")}
+        value={text}
+        onChange={(event) => onChange({ ...draft, text: event.currentTarget.value })}
+      />
+    );
+  }
+
+  if (kind === "number") {
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        {(["from", "to"] as const).map((side) => (
+          <Input
+            key={side}
+            placeholder={t(side)}
+            aria-label={t(side)}
+            inputMode="decimal"
+            value={range[side]}
+            onChange={(event) => onChange({ ...draft, range: { ...range, [side]: event.currentTarget.value } })}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex max-h-60 flex-col overflow-y-auto">
+      {options.map(({ value, label }) => (
+        <LabeledCheckbox
+          key={value}
+          label={label}
+          checked={selected.includes(value)}
+          onChange={(checked) =>
+            onChange({ ...draft, selected: checked ? [...selected, value] : selected.filter((item) => item !== value) })
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+interface ColumnFilterProps extends Pick<ColumnFilterInputsProps, "kind" | "options"> {
   /** The filter of this column in the URL. */
   value: string | undefined;
-  options?: { value: string; label: string }[];
   /** `null` removes the filter. */
   onApply: (value: string | null) => void;
 }
 
-/** The content of a column filter popover. The filter works after "Apply" or Enter. */
-export function ColumnFilter({ kind, value = "", options = [], onApply }: ColumnFilterProps) {
+/** The form of one column filter. The filter works after "Apply" or Enter. */
+export function ColumnFilter({ kind, options, value, onApply }: ColumnFilterProps) {
   const t = useTranslations("catalogs.filter");
-  const [text, setText] = useState(value);
-  const [range, setRange] = useState(() => readRange(value));
-  const [selected, setSelected] = useState(() => readList(value));
+  const [draft, setDraft] = useState(() => readFilterDraft(value));
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
-
-    if (kind === "text") onApply(text.trim() || null);
-    if (kind === "number") onApply(rangeValue(range.from, range.to));
-    if (kind === "select" || kind === "boolean") onApply(selected.join(",") || null);
+    onApply(getFilterValue(kind, draft));
   };
 
   return (
-    <form onSubmit={apply}>
-      <Stack gap="xs" w={220}>
-        {kind === "text" && (
-          <TextInput
-            size="xs"
-            placeholder={t("text")}
-            data-autofocus
-            value={text}
-            onChange={(event) => setText(event.currentTarget.value)}
-          />
-        )}
-
-        {kind === "number" && (
-          <Group gap="xs" grow>
-            <TextInput
-              size="xs"
-              placeholder={t("from")}
-              inputMode="decimal"
-              data-autofocus
-              value={range.from}
-              onChange={(event) => setRange({ ...range, from: event.currentTarget.value })}
-            />
-            <TextInput
-              size="xs"
-              placeholder={t("to")}
-              inputMode="decimal"
-              value={range.to}
-              onChange={(event) => setRange({ ...range, to: event.currentTarget.value })}
-            />
-          </Group>
-        )}
-
-        {(kind === "select" || kind === "boolean") && (
-          <ScrollArea.Autosize mah={240}>
-            <Checkbox.Group value={selected} onChange={setSelected}>
-              <Stack gap={6}>
-                {options.map((option) => (
-                  <Checkbox key={option.value} size="xs" value={option.value} label={option.label} />
-                ))}
-              </Stack>
-            </Checkbox.Group>
-          </ScrollArea.Autosize>
-        )}
-
-        <Group justify="space-between">
-          <Button size="compact-xs" variant="subtle" color="gray" onClick={() => onApply(null)}>
-            {t("reset")}
-          </Button>
-          <Button size="compact-xs" type="submit">
-            {t("apply")}
-          </Button>
-        </Group>
-      </Stack>
+    <form onSubmit={apply} className="flex flex-col gap-3">
+      <ColumnFilterInputs kind={kind} options={options} draft={draft} onChange={setDraft} />
+      <div className="flex justify-between gap-2">
+        <Button size="xs" variant="ghost" onClick={() => onApply(null)}>
+          {t("reset")}
+        </Button>
+        <Button size="xs" type="submit">
+          {t("apply")}
+        </Button>
+      </div>
     </form>
   );
 }

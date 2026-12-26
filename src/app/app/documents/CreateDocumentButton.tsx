@@ -1,10 +1,17 @@
 "use client";
 
-import { Button, Menu } from "@mantine/core";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { DocumentTypeIcon } from "@/components/DocumentTypeIcon";
 import { LinkButton } from "@/components/LinkButton";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { FormDocumentType } from "@/lib/document-form";
 import { newDocumentHref } from "@/lib/document-sections";
 
@@ -18,28 +25,38 @@ export function CreateDocumentButton({ types, back }: CreateDocumentButtonProps)
   const t = useTranslations("documentForm");
   const td = useTranslations("documents.types");
 
-  if (types.length === 0) return null;
+  if (types.length === 0) {
+    return null;
+  }
 
   if (types.length === 1) {
     return (
-      <LinkButton href={newDocumentHref(types[0], { back })} leftSection={<Plus size={16} />}>
+      <LinkButton href={newDocumentHref(types[0], { back })}>
+        <Plus />
         {t("create")}
       </LinkButton>
     );
   }
 
   return (
-    <Menu position="bottom-end">
-      <Menu.Target>
-        <Button leftSection={<Plus size={16} />}>{t("create")}</Button>
-      </Menu.Target>
-      <Menu.Dropdown>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button />}>
+        <Plus />
+        {t("create")}
+        <ChevronDown className="-mr-1 opacity-60" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
         {types.map((type) => (
-          <Menu.Item key={type} component={Link} href={newDocumentHref(type, { back })}>
+          <DropdownMenuItem
+            key={type}
+            render={<Link href={newDocumentHref(type, { back })} />}
+            className="[&_svg]:size-3.5 [&_svg]:text-current"
+          >
+            <DocumentTypeIcon type={type} />
             {td(type)}
-          </Menu.Item>
+          </DropdownMenuItem>
         ))}
-      </Menu.Dropdown>
-    </Menu>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

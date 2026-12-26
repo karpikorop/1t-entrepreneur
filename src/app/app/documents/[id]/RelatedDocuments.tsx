@@ -1,10 +1,11 @@
 "use client";
 
-import { Anchor, Stack, Table, Text } from "@mantine/core";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/Amount";
 import { DocumentStatusBadge } from "@/components/DocumentStatusBadge";
+import { DocumentTypeIcon } from "@/components/DocumentTypeIcon";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { formatDateTime } from "@/lib/dates";
 import { documentHref } from "@/lib/document-sections";
@@ -27,44 +28,41 @@ export function RelatedDocuments({ base, dependents, back }: RelatedDocumentsPro
   ].filter((group) => group.rows.length > 0);
 
   if (groups.length === 0) {
-    return (
-      <Text size="sm" c="dimmed" p="xs">
-        {t("empty")}
-      </Text>
-    );
+    return <p className="py-4 text-sm text-muted-foreground md:px-5">{t("empty")}</p>;
   }
 
   return (
-    <Stack gap="sm">
+    <div className="flex flex-col gap-3 pt-3 md:p-3">
       {groups.map((group) => (
         <div key={group.key}>
-          <Text size="xs" fw={500} c="dimmed" px="xs" pt={4} pb={4}>
-            {group.label}
-          </Text>
-          <Table highlightOnHover withRowBorders={false} verticalSpacing="xs" horizontalSpacing="xs">
-            <Table.Tbody>
-              {group.rows.map((row) => (
-                <Table.Tr key={row.id}>
-                  <Table.Td>
-                    <Anchor component={Link} href={documentHref(row.id, back)} size="sm" fw={500}>
+          <h3 className="pb-1 text-xs font-medium text-muted-foreground md:px-2">{group.label}</h3>
+          <ul className="flex flex-col">
+            {group.rows.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={documentHref(row.id, back)}
+                  className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 md:mx-0 md:py-2"
+                >
+                  <DocumentTypeIcon type={row.type} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-center md:gap-3">
+                    <span className="truncate font-medium md:flex-1">
                       {td(`types.${row.type}`)} № {row.number}
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td w={160} c="dimmed">
-                    {row.date ? formatDateTime(row.date, timeZone) : td("noDate")}
-                  </Table.Td>
-                  <Table.Td w={130} ta="right">
-                    <Amount value={row.total} />
-                  </Table.Td>
-                  <Table.Td w={130}>
+                    </span>
+                    <span className="text-[0.8125rem] text-muted-foreground">
+                      {row.date ? formatDateTime(row.date, timeZone) : td("noDate")}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1 md:flex-row-reverse md:items-center md:gap-4">
+                    <Amount value={row.total} className="min-w-24 text-right font-medium" />
                     <DocumentStatusBadge type={row.type} status={row.status} />
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 max-md:hidden" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
-    </Stack>
+    </div>
   );
 }

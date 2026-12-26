@@ -1,9 +1,9 @@
-import { Center, Loader } from "@mantine/core";
+import { Spinner } from "@/components/ui/spinner";
 
 export function PageLoader() {
   return (
-    <Center h="100vh">
-      <Loader />
-    </Center>
+    <div className="flex min-h-dvh items-center justify-center">
+      <Spinner />
+    </div>
   );
 }

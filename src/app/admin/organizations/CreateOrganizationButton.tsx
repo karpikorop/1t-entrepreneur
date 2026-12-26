@@ -1,10 +1,13 @@
 "use client";
 
-import { Button, Divider, Group, Modal, PasswordInput, Stack, TextInput } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { useDisclosure } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { FormPasswordField, FormTextField } from "@/components/form/FormFields";
+import { Button } from "@/components/ui/button";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { translatedResolver } from "@/lib/form";
 import { createOrganizationAction } from "../actions";
 import { type CreateOrganizationInput, createOrganizationSchema } from "../schemas";
@@ -14,66 +17,65 @@ export function CreateOrganizationButton() {
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
   const tp = useTranslations("placeholder");
-  const [opened, { open, close }] = useDisclosure();
-  const form = useForm<CreateOrganizationInput>({
-    initialValues: { organizationName: "", ownerName: "", email: "", password: "" },
-    validate: translatedResolver(createOrganizationSchema, tv),
+  const [open, setOpen] = useState(false);
+  const { control, handleSubmit, reset, setError, formState } = useForm<CreateOrganizationInput>({
+    defaultValues: { organizationName: "", ownerName: "", email: "", password: "" },
+    resolver: translatedResolver(createOrganizationSchema, tv),
   });
 
-  const closeModal = () => {
-    close();
-    form.reset();
+  const close = () => {
+    setOpen(false);
+    reset();
   };
 
-  const submit = form.onSubmit(async (values) => {
+  const submit = handleSubmit(async (values) => {
     try {
       const result = await createOrganizationAction(values);
       if (!result.ok) {
-        if (result.error === "emailTaken") form.setFieldError("email", t("organizations.emailTaken"));
+        if (result.error === "emailTaken") {
+          setError("email", { message: t("organizations.emailTaken") });
+        }
         return;
       }
-      notifications.show({ color: "green", message: t("organizations.created") });
-      closeModal();
+      toast.success(t("organizations.created"));
+      close();
     } catch {
-      notifications.show({ color: "red", message: ta("unknownError") });
+      toast.error(ta("unknownError"));
     }
   });
 
   return (
     <>
-      <Button onClick={open}>{t("organizations.create")}</Button>
-      <Modal opened={opened} onClose={closeModal} title={t("organizations.create")}>
-        <form onSubmit={submit}>
-          <Stack>
-            <TextInput
-              label={t("organizations.name")}
-              placeholder={tp("organizationName")}
-              {...form.getInputProps("organizationName")}
-            />
-            <Divider label={t("organizations.ownerSection")} labelPosition="left" />
-            <TextInput
-              label={t("organizations.ownerName")}
-              placeholder={tp("personName")}
-              {...form.getInputProps("ownerName")}
-            />
-            <TextInput label={ta("email")} placeholder={tp("email")} type="email" {...form.getInputProps("email")} />
-            <PasswordInput
-              label={ta("password")}
-              placeholder={tp("newPassword")}
-              autoComplete="new-password"
-              {...form.getInputProps("password")}
-            />
-            <Group justify="flex-end">
-              <Button variant="default" onClick={closeModal}>
-                {t("cancel")}
-              </Button>
-              <Button type="submit" loading={form.submitting}>
-                {t("save")}
-              </Button>
-            </Group>
-          </Stack>
+      <Button onClick={() => setOpen(true)}>
+        <Plus />
+        {t("organizations.create")}
+      </Button>
+      <FormDialog open={open} onClose={close} title={t("organizations.create")}>
+        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+          <FormTextField
+            control={control}
+            name="organizationName"
+            label={t("organizations.name")}
+            placeholder={tp("organizationName")}
+          />
+          <p className="mt-1 border-t pt-4 text-sm font-semibold">{t("organizations.ownerSection")}</p>
+          <FormTextField
+            control={control}
+            name="ownerName"
+            label={t("organizations.ownerName")}
+            placeholder={tp("personName")}
+          />
+          <FormTextField control={control} name="email" label={ta("email")} placeholder={tp("email")} type="email" />
+          <FormPasswordField
+            control={control}
+            name="password"
+            label={ta("password")}
+            placeholder={tp("newPassword")}
+            autoComplete="new-password"
+          />
+          <FormDialogFooter saving={formState.isSubmitting} />
         </form>
-      </Modal>
+      </FormDialog>
     </>
   );
 }

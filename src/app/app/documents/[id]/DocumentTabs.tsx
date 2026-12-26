@@ -1,8 +1,10 @@
 "use client";
 
-import { Badge, Paper, Tabs } from "@mantine/core";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Panel } from "@/components/Panel";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface DocumentTabsProps {
   relatedCount: number;
@@ -15,33 +17,18 @@ export function DocumentTabs({ relatedCount, related, movements }: DocumentTabsP
   const t = useTranslations("document.tabs");
 
   return (
-    <Paper style={{ overflow: "hidden" }}>
-      <Tabs defaultValue="related" keepMounted={false}>
-        <Tabs.List px="md">
-          <Tabs.Tab
-            value="related"
-            py="md"
-            rightSection={
-              relatedCount > 0 && (
-                <Badge size="sm" variant="light" color="gray" circle>
-                  {relatedCount}
-                </Badge>
-              )
-            }
-          >
+    <Panel>
+      <Tabs defaultValue="related">
+        <TabsList variant="line" className="md:px-5">
+          <TabsTrigger value="related">
             {t("related")}
-          </Tabs.Tab>
-          {movements && (
-            <Tabs.Tab value="movements" py="md">
-              {t("movements")}
-            </Tabs.Tab>
-          )}
-        </Tabs.List>
-        <Tabs.Panel value="related" p="sm">
-          {related}
-        </Tabs.Panel>
-        {movements && <Tabs.Panel value="movements">{movements}</Tabs.Panel>}
+            {relatedCount > 0 && <Badge>{relatedCount}</Badge>}
+          </TabsTrigger>
+          {movements && <TabsTrigger value="movements">{t("movements")}</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="related">{related}</TabsContent>
+        {movements && <TabsContent value="movements">{movements}</TabsContent>}
       </Tabs>
-    </Paper>
+    </Panel>
   );
 }

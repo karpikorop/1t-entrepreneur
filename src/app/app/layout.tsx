@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Banknote,
   Boxes,
+  ChartNoAxesColumn,
   Contact,
   Files,
   History,
@@ -90,6 +91,17 @@ async function CabinetFrame({ children, modal }: { children: ReactNode; modal: R
         ]}
         footerItems={[
           { href: settingsPath("profile"), activeBelow: SETTINGS_PATH, label: t("nav.settings"), icon: <Settings /> },
+        ]}
+        tabs={[
+          { href: "/app", label: t("nav.home"), icon: <House />, exact: true },
+          { href: all.href, label: t("nav.documents"), icon: <Files /> },
+          { href: "/app/catalogs/products", activeBelow: "/app/catalogs", label: tc("products"), icon: <Package /> },
+          {
+            href: reportPaths.stock,
+            activeBelow: "/app/reports",
+            label: t("nav.reports"),
+            icon: <ChartNoAxesColumn />,
+          },
         ]}
         defaultCollapsed={isSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value)}
         headerActions={session.impersonatedBy ? <ImpersonationButton userName={user.name} /> : null}

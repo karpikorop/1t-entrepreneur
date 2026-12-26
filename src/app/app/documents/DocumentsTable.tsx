@@ -1,20 +1,21 @@
 "use client";
 
-import { Anchor, Button, Stack, Text, Tooltip } from "@mantine/core";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/Amount";
-import { DataTable } from "@/components/DataTable";
 import { DocumentStatusBadge } from "@/components/DocumentStatusBadge";
-import { DocumentTypeBadge } from "@/components/DocumentTypeBadge";
+import { DocumentTypeLabel } from "@/components/DocumentTypeLabel";
+import { DataGrid } from "@/components/grid/DataGrid";
+import type { GridColumn } from "@/components/grid/types";
+import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
+import { TruncatedText } from "@/components/TruncatedText";
+import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/dates";
-import { toDecimal } from "@/lib/money";
 import { type DocumentSection, documentHref } from "@/lib/document-sections";
 import { PAGE_SIZE } from "@/lib/list-params";
+import { toDecimal } from "@/lib/money";
 import type { DocumentListRow } from "@/server/document-list";
-import classes from "./DocumentsTable.module.css";
 
 interface DocumentsTableProps {
   section: DocumentSection;
@@ -30,111 +31,127 @@ interface DocumentsTableProps {
 }
 
 /** Cash adjustments have no counterparty, so they show their cash account. */
-const counterpartyText = (row: DocumentListRow): string | null =>
+const getCounterpartyText = (row: DocumentListRow): string | null =>
   row.type === "cash_adjustment" ? row.cashAccountName : row.counterpartyName;
 
-const warehouseText = (row: DocumentListRow): string | null =>
+const getWarehouseText = (row: DocumentListRow): string | null =>
   row.type === "transfer" ? `${row.warehouseName} → ${row.targetWarehouseName}` : row.warehouseName;
 
-export function DocumentsTable({ section, rows, total, page, fetching, listHref, ...handlers }: DocumentsTableProps) {
+const renderText = (text: string | null) => text && <TruncatedText text={text} />;
+
+export function DocumentsTable({
+  section,
+  rows,
+  total,
+  page,
+  fetching,
+  listHref,
+  onPageChange,
+  onShowAllTime,
+}: DocumentsTableProps) {
   const t = useTranslations("documentList");
   const td = useTranslations("documents");
   const timeZone = useTimeZone();
   const router = useRouter();
-  const hrefOf = (row: DocumentListRow) => documentHref(row.id, listHref);
+  const buildHref = (row: DocumentListRow) => documentHref(row.id, listHref);
+
+  const columns: GridColumn<DocumentListRow>[] = [
+    {
+      key: "date",
+      title: t("columns.date"),
+      width: 162,
+      card: "subtitle",
+      render: (row) => (row.date ? formatDateTime(row.date, timeZone) : td("noDate")),
+    },
+    {
+      key: "number",
+      title: t("columns.number"),
+      width: 100,
+      card: "subtitle",
+      render: (row) => <TextLink href={buildHref(row)}>{row.number}</TextLink>,
+    },
+    {
+      key: "type",
+      title: t("columns.type"),
+      width: 170,
+      card: "title",
+      render: (row) => <DocumentTypeLabel type={row.type} />,
+    },
+  ];
+
+  if (section.counterpartyRole) {
+    columns.push({
+      key: "counterpartyName",
+      title: t("columns.counterparty"),
+      card: "text",
+      minWidth: 180,
+      grow: true,
+      render: (row) => renderText(getCounterpartyText(row)),
+    });
+  }
+  if (section.hasWarehouse) {
+    columns.push({
+      key: "warehouseName",
+      title: t("columns.warehouse"),
+      card: "text",
+      width: 170,
+      grow: !section.counterpartyRole,
+      render: (row) => renderText(getWarehouseText(row)),
+    });
+  }
+
+  columns.push(
+    {
+      key: "total",
+      title: t("columns.total"),
+      width: 120,
+      align: "right",
+      card: "aside",
+      render: (row) => !toDecimal(row.total).isZero() && <Amount value={row.total} className="font-medium" />,
+    },
+    {
+      key: "status",
+      title: t("columns.status"),
+      width: 130,
+      card: "subtitle",
+      render: (row) => <DocumentStatusBadge type={row.type} status={row.status} />,
+    },
+    {
+      key: "comment",
+      title: t("columns.comment"),
+      width: 200,
+      render: (row) =>
+        row.comment && <TruncatedText text={row.comment} hint={row.comment} className="text-muted-foreground" />,
+    },
+  );
 
   return (
-    <DataTable
-      withColumnBorders
-      storeColumnsKey={`documents-${section.key}`}
-      records={rows}
+    <DataGrid
+      fill
+      storageKey={`documents-${section.key}`}
+      listKey={listHref}
+      rows={rows}
+      columns={columns}
+      rowTone={(row) => (row.status === "posted" ? undefined : row.status)}
       fetching={fetching}
-      minHeight={rows.length ? undefined : 220}
-      emptyState={
-        <Stack align="center" gap="xs">
-          <Text c="dimmed">{handlers.onShowAllTime ? t("empty") : t("emptyAllTime")}</Text>
-          {handlers.onShowAllTime && (
-            <Button variant="light" size="xs" onClick={handlers.onShowAllTime} style={{ pointerEvents: "all" }}>
+      onRowClick={(row) => router.push(buildHref(row))}
+      empty={
+        <>
+          {t(onShowAllTime ? "empty" : "emptyAllTime")}
+          {onShowAllTime && (
+            <Button variant="outline" size="sm" onClick={onShowAllTime}>
               {t("allTime")}
             </Button>
           )}
-        </Stack>
+        </>
       }
-      onRowClick={({ record }) => router.push(hrefOf(record))}
-      rowClassName={(row) =>
-        row.status === "deleted" ? classes.deleted : row.status === "draft" ? classes.draft : undefined
-      }
-      page={page}
-      totalRecords={total}
-      recordsPerPage={PAGE_SIZE}
-      onPageChange={handlers.onPageChange}
-      paginationText={({ from, to, totalRecords }) => t("pagination", { from, to, total: totalRecords })}
-      columns={[
-        {
-          accessor: "date",
-          title: t("columns.date"),
-          noWrap: true,
-          render: (row) =>
-            row.date ? (
-              formatDateTime(row.date, timeZone)
-            ) : (
-              <Text component="span" inherit c="dimmed">
-                {td("noDate")}
-              </Text>
-            ),
-        },
-        {
-          accessor: "number",
-          title: t("columns.number"),
-          render: (row) => (
-            <Anchor component={Link} href={hrefOf(row)} inherit onClick={(event) => event.stopPropagation()}>
-              {row.number}
-            </Anchor>
-          ),
-        },
-        {
-          accessor: "type",
-          title: t("columns.type"),
-          noWrap: true,
-          render: (row) => <DocumentTypeBadge type={row.type} />,
-        },
-        {
-          accessor: "counterpartyName",
-          title: t("columns.counterparty"),
-          hidden: !section.counterpartyRole,
-          render: counterpartyText,
-        },
-        {
-          accessor: "warehouseName",
-          title: t("columns.warehouse"),
-          noWrap: true,
-          hidden: !section.hasWarehouse,
-          render: warehouseText,
-        },
-        {
-          accessor: "total",
-          title: t("columns.total"),
-          textAlign: "right",
-          noWrap: true,
-          render: (row) => !toDecimal(row.total).isZero() && <Amount value={row.total} />,
-        },
-        {
-          accessor: "status",
-          title: t("columns.status"),
-          noWrap: true,
-          render: (row) => <DocumentStatusBadge type={row.type} status={row.status} />,
-        },
-        {
-          accessor: "comment",
-          title: t("columns.comment"),
-          render: (row) =>
-            row.comment && (
-              <Tooltip label={row.comment} multiline maw={360}>
-                <span className={classes.comment}>{row.comment}</span>
-              </Tooltip>
-            ),
-        },
-      ]}
+      paging={{
+        page,
+        pageSize: PAGE_SIZE,
+        total,
+        text: (range) => t("pagination", range),
+        onChange: onPageChange,
+      }}
     />
   );
 }

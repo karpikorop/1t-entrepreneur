@@ -1,4 +1,3 @@
-import { Divider, Stack } from "@mantine/core";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { DEFAULT_TIME_ZONE, formatDateTime } from "@/lib/dates";
@@ -22,14 +21,9 @@ export async function SecuritySection({ session }: SectionProps) {
   }));
 
   return (
-    <Stack gap="lg">
+    <div className="flex flex-col gap-6 *:not-last:border-b *:not-last:pb-6">
       <ChangePasswordForm />
-      {rows.length > 0 && (
-        <>
-          <Divider />
-          <SessionsList sessions={rows} />
-        </>
-      )}
-    </Stack>
+      {rows.length > 0 && <SessionsList sessions={rows} />}
+    </div>
   );
 }

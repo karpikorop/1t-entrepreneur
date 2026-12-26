@@ -1,5 +1,5 @@
-import { Group, Stack, Text, Title } from "@mantine/core";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/PageHeader";
 import { withOrganization } from "@/db";
 import { localDate } from "@/lib/dates";
 import { formConfig, isFormDocumentType } from "@/lib/document-form";
@@ -44,17 +44,13 @@ export async function DocumentList({ sectionKey, searchParams }: DocumentListPro
   );
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Group gap="sm" align="baseline">
-          <Title order={2}>{t(`sections.${section.key}`)}</Title>
-          <Text c="dimmed">{tl("count", { count: total })}</Text>
-        </Group>
+    <div className="page-fill">
+      <PageHeader title={t(`sections.${section.key}`)} note={tl("count", { count: total })}>
         <CreateDocumentButton
           types={section.types.filter(isFormDocumentType).filter((type) => !formConfig(type).basedOnly)}
           back={documentListHref(section, filter)}
         />
-      </Group>
+      </PageHeader>
       <DocumentListView
         sectionKey={section.key}
         filter={filter}
@@ -64,6 +60,6 @@ export async function DocumentList({ sectionKey, searchParams }: DocumentListPro
         counterparties={role ? counterparties.map(({ id, name }) => ({ id, name })) : []}
         warehouses={section.hasWarehouse ? options.warehouses : []}
       />
-    </Stack>
+    </div>
   );
 }

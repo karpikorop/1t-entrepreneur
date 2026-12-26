@@ -1,103 +1,124 @@
 "use client";
 
-import { Combobox, Group, Loader, Text, TextInput, useCombobox } from "@mantine/core";
-import { useDebouncedCallback } from "@mantine/hooks";
+import type { BaseUIEvent } from "@base-ui/react/types";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useRef, useState, useTransition } from "react";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import { InputGroupAddon } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 import { formatPrice, formatQuantity } from "@/lib/money";
 import type { ProductOption } from "@/server/document-form";
 
 const SEARCH_DELAY = 250;
 
+type Product = Pick<ProductOption, "id" | "name">;
+
 interface ProductPickerProps {
-  /** Name of the chosen product, or empty text. */
-  productName: string;
+  label: string;
+  /** The chosen product. */
+  value: Product | null;
   search: (query: string) => Promise<ProductOption[]>;
   onPick: (product: ProductOption) => void;
 }
 
 /** A text field that searches products on the server while the user types. */
-export function ProductPicker({ productName, search, onPick }: ProductPickerProps) {
+export function ProductPicker({ label, value, search, onPick }: ProductPickerProps) {
   const t = useTranslations("documentForm");
-  const combobox = useCombobox();
-  const [text, setText] = useState(productName);
+  /** What the user types. `null` shows the chosen product. */
+  const [typed, setTyped] = useState<string | null>(null);
   const [options, setOptions] = useState<ProductOption[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [searching, startSearch] = useTransition();
   /** Only the answer to the last search is shown. */
   const lastSearch = useRef(0);
 
-  const load = useDebouncedCallback(async (query: string) => {
+  const load = (query: string) => {
     const current = ++lastSearch.current;
-    const found = await search(query).catch(() => []);
-    if (current !== lastSearch.current) return;
+    if (!query.trim()) {
+      return;
+    }
 
-    setOptions(found);
-    setLoading(false);
-  }, SEARCH_DELAY);
+    startSearch(async () => {
+      await new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY));
+      if (current !== lastSearch.current) {
+        return;
+      }
 
-  /** The first product is selected once the new list is on the page, so Enter picks it. */
-  useEffect(() => {
-    combobox.selectFirstOption();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options]);
+      const found = await search(query).catch(() => []);
+      if (current === lastSearch.current) {
+        startSearch(() => setOptions(found));
+      }
+    });
+  };
 
-  const onType = (value: string) => {
-    setText(value);
-    combobox.openDropdown();
-
-    if (value.trim()) {
-      setLoading(true);
-      load(value);
-    } else {
-      lastSearch.current++;
-      setOptions([]);
-      setLoading(false);
+  /** During a search the list still has the old products, so Enter must not choose one of them. */
+  const waitForAnswer = (event: BaseUIEvent<KeyboardEvent>) => {
+    if (event.key === "Enter" && searching) {
+      event.preventDefault();
+      event.preventBaseUIHandler();
     }
   };
 
   return (
-    <Combobox
-      store={combobox}
-      withinPortal
-      onOptionSubmit={(productId) => {
-        const product = options.find((option) => option.id === productId);
-        if (!product) return;
-
-        onPick(product);
-        setText(product.name);
-        combobox.closeDropdown();
+    <Combobox<Product>
+      items={options}
+      filter={null}
+      value={value}
+      itemToStringLabel={(product) => product.name}
+      isItemEqualToValue={(product, chosen) => product.id === chosen.id}
+      inputValue={typed ?? value?.name ?? ""}
+      onInputValueChange={(text, { reason }) => {
+        if (reason === "input-change") {
+          setTyped(text);
+          load(text);
+        } else if (reason !== "input-clear" && reason !== "none") {
+          setTyped(null);
+        }
       }}
+      onValueChange={(chosen) => {
+        const product = options.find((option) => option.id === chosen?.id);
+        if (product) {
+          onPick(product);
+        }
+      }}
+      openOnInputClick={false}
+      autoHighlight
     >
-      <Combobox.Target>
-        <TextInput
-          placeholder={t("productPlaceholder")}
-          value={text}
-          rightSection={loading ? <Loader size={14} /> : null}
-          onChange={(event) => onType(event.currentTarget.value)}
-          onBlur={() => {
-            combobox.closeDropdown();
-            setText(productName);
-          }}
-        />
-      </Combobox.Target>
-
-      <Combobox.Dropdown hidden={!text.trim()}>
-        <Combobox.Options mah={320} style={{ overflowY: "auto" }}>
-          {options.map((option) => (
-            <Combobox.Option key={option.id} value={option.id}>
-              <Group justify="space-between" wrap="nowrap" gap="md">
-                <Text size="sm">{option.name}</Text>
-                <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                  {option.free !== null && t("free", { quantity: formatQuantity(option.free), unit: option.unitName })}
-                  {option.free !== null && option.price !== null && " · "}
-                  {option.price !== null && formatPrice(option.price)}
-                </Text>
-              </Group>
-            </Combobox.Option>
-          ))}
-          {options.length === 0 && <Combobox.Empty>{loading ? t("searching") : t("nothingFound")}</Combobox.Empty>}
-        </Combobox.Options>
-      </Combobox.Dropdown>
+      <ComboboxInput
+        aria-label={label}
+        placeholder={t("productPlaceholder")}
+        showTrigger={false}
+        onKeyDown={waitForAnswer}
+        onBlur={() => setTyped(null)}
+        className="w-full"
+      >
+        {searching && (
+          <InputGroupAddon align="inline-end">
+            <Spinner className="size-4" />
+          </InputGroupAddon>
+        )}
+      </ComboboxInput>
+      <ComboboxContent>
+        <ComboboxEmpty>{t(searching ? "searching" : "nothingFound")}</ComboboxEmpty>
+        <ComboboxList>
+          {(option: ProductOption) => (
+            <ComboboxItem key={option.id} value={option} className="items-baseline justify-between gap-4">
+              <span className="min-w-0">{option.name}</span>
+              <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                {option.free !== null && t("free", { quantity: formatQuantity(option.free), unit: option.unitName })}
+                {option.free !== null && option.price !== null && " · "}
+                {option.price !== null && formatPrice(option.price)}
+              </span>
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
     </Combobox>
   );
 }

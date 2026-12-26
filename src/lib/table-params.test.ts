@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { rangeValue, readList, readRange, readTableState, sortValue } from "./table-params";
+import { buildCatalogHref, rangeValue, readCatalogFilter, readList, readRange } from "./table-params";
 
-describe("table state in the URL", () => {
-  it("reads the sort and the filters, and skips empty and foreign parameters", () => {
-    expect(readTableState({ sort: "-name", "f.name": " вал ", "f.comment": "", q: "x", page: "2" })).toEqual({
+describe("catalog filter in the URL", () => {
+  it("reads what it wrote, and skips empty and foreign parameters", () => {
+    const filter = {
+      query: "вал",
+      showArchived: true,
+      page: 3,
       sort: { accessor: "name", desc: true },
-      filters: { name: "вал" },
-    });
-    expect(readTableState({})).toEqual({ sort: null, filters: {} });
+      filters: { creditDays: "10..", kind: "person,organization" },
+    };
+    const href = buildCatalogHref("/list?tab=units", filter);
+    const params = Object.fromEntries(new URLSearchParams(href.split("?")[1]));
 
-    expect(sortValue({ accessor: "name", desc: false })).toBe("name");
-    expect(sortValue({ accessor: "name", desc: true })).toBe("-name");
+    expect(params).toMatchObject({ tab: "units", sort: "-name", page: "3" });
+    expect(readCatalogFilter(params)).toEqual(filter);
+
+    const empty = { query: null, showArchived: false, page: 1, sort: null, filters: {} };
+    expect(readCatalogFilter({ "f.name": " ", archived: "0", other: "x" })).toEqual(empty);
+    expect(buildCatalogHref("/list", empty)).toBe("/list");
   });
 
   it("writes and reads a number range, and drops text that is not a number", () => {

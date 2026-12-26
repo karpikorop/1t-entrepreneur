@@ -88,8 +88,6 @@ export const returnTypeOf: Partial<Record<DocumentType, FormDocumentType>> = {
 };
 
 export interface FormLine {
-  /** Identifies the row on the page. */
-  key: string;
   productId: string | null;
   productName: string;
   unitName: string;

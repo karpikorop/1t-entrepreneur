@@ -1,13 +1,11 @@
 "use client";
 
-import { MantineProvider } from "@mantine/core";
-import { DatesProvider } from "@mantine/dates";
-import { ModalsProvider } from "@mantine/modals";
-import { Notifications } from "@mantine/notifications";
-import "dayjs/locale/uk";
 import { LucideProvider } from "lucide-react";
+import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
-import { theme } from "@/theme";
+import { ConfirmProvider } from "@/components/ConfirmProvider";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -15,15 +13,13 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <MantineProvider theme={theme}>
-      <LucideProvider size={18} strokeWidth={1.75}>
-        <DatesProvider settings={{ locale: "uk", firstDayOfWeek: 1 }}>
-          <ModalsProvider>
-            <Notifications />
-            {children}
-          </ModalsProvider>
-        </DatesProvider>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+      <LucideProvider strokeWidth={1.75}>
+        <TooltipProvider delay={300}>
+          <ConfirmProvider>{children}</ConfirmProvider>
+        </TooltipProvider>
+        <Toaster />
       </LucideProvider>
-    </MantineProvider>
+    </ThemeProvider>
   );
 }

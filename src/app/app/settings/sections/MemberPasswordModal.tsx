@@ -1,12 +1,13 @@
 "use client";
 
-import { Button, Group, Modal, PasswordInput, Stack } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { FormPasswordField } from "@/components/form/FormFields";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { translatedResolver } from "@/lib/form";
-import type { MemberRow } from "@/server/members";
 import { passwordField } from "@/lib/validation";
+import type { MemberRow } from "@/server/members";
 import { setMemberPasswordAction } from "../actions";
 import { useSettingsAction } from "../useSettingsAction";
 
@@ -23,17 +24,17 @@ export function MemberPasswordModal({ member, onClose }: MemberPasswordModalProp
   const tv = useTranslations("validation");
   const tp = useTranslations("placeholder");
   const run = useSettingsAction();
-  const form = useForm<PasswordValues>({
-    initialValues: { password: "" },
-    validate: translatedResolver(passwordSchema, tv),
+  const { control, handleSubmit, reset, formState } = useForm<PasswordValues>({
+    defaultValues: { password: "" },
+    resolver: translatedResolver(passwordSchema, tv),
   });
 
   const close = () => {
-    form.reset();
+    reset();
     onClose();
   };
 
-  const submit = form.onSubmit(async ({ password }) => {
+  const submit = handleSubmit(async ({ password }) => {
     if (!member) {
       return;
     }
@@ -47,26 +48,22 @@ export function MemberPasswordModal({ member, onClose }: MemberPasswordModalProp
   });
 
   return (
-    <Modal opened={member !== null} onClose={close} title={t("users.newPasswordTitle", { name: member?.name ?? "" })}>
-      <form onSubmit={submit}>
-        <Stack>
-          <PasswordInput
-            label={t("users.password")}
-            description={t("users.newPasswordHint")}
-            placeholder={tp("newPassword")}
-            autoComplete="new-password"
-            {...form.getInputProps("password")}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={close}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" loading={form.submitting}>
-              {t("save")}
-            </Button>
-          </Group>
-        </Stack>
+    <FormDialog
+      open={member !== null}
+      onClose={close}
+      title={t("users.newPasswordTitle", { name: member?.name ?? "" })}
+    >
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <FormPasswordField
+          control={control}
+          name="password"
+          label={t("users.password")}
+          description={t("users.newPasswordHint")}
+          placeholder={tp("newPassword")}
+          autoComplete="new-password"
+        />
+        <FormDialogFooter saving={formState.isSubmitting} />
       </form>
-    </Modal>
+    </FormDialog>
   );
 }

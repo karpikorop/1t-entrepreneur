@@ -1,12 +1,15 @@
 "use client";
 
-import { Checkbox, Group, MultiSelect, SegmentedControl, Select, Stack } from "@mantine/core";
 import { useTranslations } from "next-intl";
+import { FilterBar, FilterSelect } from "@/components/FilterBar";
 import { PeriodPicker, QuickPeriods } from "@/components/PeriodFilter";
 import { SearchInput } from "@/components/SearchInput";
-import type { DocumentType } from "@/db/schema";
-import { type DocumentSection, typeGroup, typeGroups } from "@/lib/document-sections";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { DocumentSection } from "@/lib/document-sections";
+import { buildOptions } from "@/lib/options";
 import type { DocumentFilter, FilterOption } from "@/server/document-list";
+import { TypesFilter } from "./TypesFilter";
 
 interface DocumentFiltersProps {
   section: DocumentSection;
@@ -17,8 +20,6 @@ interface DocumentFiltersProps {
   onChange: (patch: Partial<DocumentFilter>) => void;
 }
 
-type StatusChoice = "all" | "posted" | "draft";
-
 export function DocumentFilters({
   section,
   filter,
@@ -28,87 +29,79 @@ export function DocumentFilters({
   onChange,
 }: DocumentFiltersProps) {
   const t = useTranslations("documentList");
-  const tt = useTranslations("documents");
 
-  const toOptions = (items: FilterOption[]) => items.map((item) => ({ value: item.id, label: item.name }));
-  const typeOptions = typeGroups.map((group) => ({
-    group: tt(`groups.${group}`),
-    items: section.types
-      .filter((type) => typeGroup[type] === group)
-      .map((type) => ({ value: type, label: tt(`types.${type}`) })),
-  }));
   const allTypesChosen = filter.types.length === section.types.length;
   const role = section.counterpartyRole;
+  const activeCount = [
+    section.key === "all" && !allTypesChosen,
+    filter.counterpartyId,
+    filter.warehouseId,
+    filter.status,
+    filter.showDeleted,
+  ].filter(Boolean).length;
 
   return (
-    <Stack gap="sm">
-      <Group align="flex-end" gap="sm">
-        <PeriodPicker value={filter.period} onChange={(period) => onChange({ period })} />
-        {section.key === "all" && (
-          <MultiSelect
-            label={t("types")}
-            placeholder={allTypesChosen ? t("allTypes") : undefined}
-            data={typeOptions}
-            value={allTypesChosen ? [] : filter.types}
-            onChange={(types) => onChange({ types: types.length > 0 ? (types as DocumentType[]) : [...section.types] })}
-            clearable
-            maxDropdownHeight={360}
-            miw={220}
-            w={{ base: "100%", xs: "auto" }}
-            maw={420}
-          />
-        )}
-        {role && (
-          <Select
-            label={t(`counterparty.${role}`)}
-            placeholder={t(`allCounterparties.${role}`)}
-            data={toOptions(counterparties)}
-            value={filter.counterpartyId}
-            onChange={(counterpartyId) => onChange({ counterpartyId })}
-            searchable
-            clearable
-            miw={220}
-            w={{ base: "100%", xs: "auto" }}
-          />
-        )}
-        {section.hasWarehouse && (
-          <Select
-            label={t("warehouse")}
-            placeholder={t("allWarehouses")}
-            data={toOptions(warehouses)}
-            value={filter.warehouseId}
-            onChange={(warehouseId) => onChange({ warehouseId })}
-            clearable
-            miw={180}
-            w={{ base: "100%", xs: "auto" }}
-          />
-        )}
+    <FilterBar
+      activeCount={activeCount}
+      search={
         <SearchInput
           label={t("search")}
           placeholder={t("searchPlaceholder")}
           query={filter.query}
           onSearch={(query) => onChange({ query })}
         />
-      </Group>
-      <Group gap="md">
-        <SegmentedControl
-          size="xs"
-          value={filter.status ?? "all"}
-          onChange={(value) => onChange({ status: value === "all" ? null : (value as Exclude<StatusChoice, "all">) })}
-          data={[
-            { value: "all", label: t("statusAll") },
-            { value: "posted", label: t("statusPosted") },
-            { value: "draft", label: t("statusDraft") },
-          ]}
+      }
+      extra={
+        <>
+          <ToggleGroup
+            size="sm"
+            className="max-md:w-full max-md:*:flex-1"
+            value={[filter.status ?? "all"]}
+            onValueChange={([value]) => value && onChange({ status: value === "all" ? null : value })}
+          >
+            <ToggleGroupItem value="all">{t("statusAll")}</ToggleGroupItem>
+            <ToggleGroupItem value="posted">{t("statusPosted")}</ToggleGroupItem>
+            <ToggleGroupItem value="draft">{t("statusDraft")}</ToggleGroupItem>
+          </ToggleGroup>
+          <LabeledCheckbox
+            label={t("showDeleted")}
+            checked={filter.showDeleted}
+            onChange={(showDeleted) => onChange({ showDeleted })}
+          />
+        </>
+      }
+      quick={<QuickPeriods value={filter.period} today={today} onChange={(period) => onChange({ period })} />}
+    >
+      <PeriodPicker value={filter.period} onChange={(period) => onChange({ period })} />
+      {section.key === "all" && (
+        <TypesFilter
+          types={section.types}
+          value={allTypesChosen ? [] : filter.types}
+          onChange={(types) => onChange({ types: types.length > 0 ? types : [...section.types] })}
         />
-        <Checkbox
-          size="sm"
-          label={t("showDeleted")}
-          checked={filter.showDeleted}
-          onChange={(event) => onChange({ showDeleted: event.currentTarget.checked })}
+      )}
+      {role && (
+        <FilterSelect
+          label={t(`counterparty.${role}`)}
+          placeholder={t(`allCounterparties.${role}`)}
+          options={buildOptions(counterparties)}
+          value={filter.counterpartyId}
+          onChange={(counterpartyId) => onChange({ counterpartyId })}
+          searchable
+          clearable
+          limit={100}
         />
-        <QuickPeriods value={filter.period} today={today} onChange={(period) => onChange({ period })} />
-      </Group>
-    </Stack>
+      )}
+      {section.hasWarehouse && (
+        <FilterSelect
+          label={t("warehouse")}
+          placeholder={t("allWarehouses")}
+          options={buildOptions(warehouses)}
+          value={filter.warehouseId}
+          onChange={(warehouseId) => onChange({ warehouseId })}
+          clearable
+        />
+      )}
+    </FilterBar>
   );
 }

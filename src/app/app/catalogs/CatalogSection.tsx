@@ -1,22 +1,27 @@
 "use client";
 
-import { ActionIcon, Checkbox, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { modals } from "@mantine/modals";
-import { notifications } from "@mantine/notifications";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CatalogFormModal } from "@/components/CatalogTable/CatalogFormModal";
-import { type CatalogColumn, type CatalogField, CatalogTable } from "@/components/CatalogTable/CatalogTable";
-import { SearchInput } from "@/components/SearchInput";
-import type { TableState } from "@/lib/table-params";
-import { useListNavigation } from "@/lib/use-list-navigation";
+import { CatalogTable } from "@/components/CatalogTable/CatalogTable";
+import type { CatalogColumn, CatalogField } from "@/components/CatalogTable/types";
+import { useConfirm } from "@/components/ConfirmProvider";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import type { CatalogFilter } from "@/lib/table-params";
 import type { CatalogKey, CatalogRecord } from "@/server/catalogs";
-import { archiveCatalogAction, type CatalogActionResult, deleteCatalogAction, saveCatalogAction } from "./actions";
+import { archiveCatalogAction, deleteCatalogAction, saveCatalogAction } from "./actions";
 import { catalogSchemas, type CatalogValues } from "./schemas";
+import { useCatalogAction } from "./use-catalog-action";
 
 interface CatalogSectionProps {
+  title: string;
+  /** What stands between the title and the table, for example tabs. */
+  tabs?: ReactNode;
   catalog: CatalogKey;
+  /** The URL of the page without the choices of the user. */
+  path: string;
   /** The table columns and the form inputs. The first field is the name of the record. */
   fields: CatalogField[];
   /** The values that a new record starts with. */
@@ -26,31 +31,29 @@ interface CatalogSectionProps {
   searchPlaceholder: string;
   rows: CatalogRecord[];
   total: number;
-  page: number;
-  pageSize: number;
-  state: TableState;
-  query: string | null;
-  showArchived: boolean;
+  filter: CatalogFilter;
 }
 
-/** A catalog page: search, the create button, the table, and the form to create or change a record. */
+const defaultSort = { accessor: "name", desc: false };
+
+/** A catalog page: the title, the create button, search, the table, and the form to create or change a record. */
 export function CatalogSection({
+  title,
+  tabs,
   catalog,
+  path,
   fields,
   defaults,
   hasArchive,
   searchPlaceholder,
   rows,
   total,
-  page,
-  pageSize,
-  state,
-  query,
-  showArchived,
+  filter,
 }: CatalogSectionProps) {
   const t = useTranslations("catalogs");
-  const [form, setForm] = useState<{ record?: CatalogRecord } | null>(null);
-  const { pending, setParams } = useListNavigation();
+  const [form, setForm] = useState<{ catalog: CatalogKey; record?: CatalogRecord } | null>(null);
+  const run = useCatalogAction();
+  const confirm = useConfirm();
 
   const columns: CatalogColumn<CatalogRecord>[] = fields
     .filter((field) => field.inTable !== false)
@@ -68,77 +71,49 @@ export function CatalogSection({
     ]),
   );
 
-  /** Shows the outcome of an action. Returns `true` when the action is done. */
-  const run = async (action: Promise<CatalogActionResult>, done: string): Promise<boolean> => {
-    try {
-      const result = await action;
-      notifications.show(
-        result.ok
-          ? { color: "green", message: done }
-          : { color: "red", message: result.error ? t(`errors.${result.error}`) : t("saveFailed") },
-      );
-      return result.ok;
-    } catch {
-      notifications.show({ color: "red", message: t("saveFailed") });
-      return false;
-    }
-  };
-
   const confirmDelete = (row: CatalogRecord) =>
-    modals.openConfirmModal({
+    confirm({
       title: t("deleteTitle"),
-      children: (
-        <Text size="sm">{t(hasArchive ? "archiveText" : "deleteText", { name: row.values[fields[0].accessor] })}</Text>
-      ),
-      labels: { confirm: t("actions.delete"), cancel: t("cancel") },
-      confirmProps: { color: "red" },
+      text: t(hasArchive ? "archiveText" : "deleteText", { name: row.values[fields[0].accessor] }),
+      confirmLabel: t("actions.delete"),
+      cancelLabel: t("cancel"),
+      destructive: true,
       onConfirm: () =>
-        run(
+        void run(
           hasArchive ? archiveCatalogAction(catalog, row.id, true) : deleteCatalogAction(catalog, row.id),
           t("deleted"),
         ),
     });
 
   return (
-    <Stack>
-      <Group align="flex-end">
-        <SearchInput
-          label={t("search")}
-          placeholder={searchPlaceholder}
-          query={query}
-          onSearch={(next) => setParams({ q: next })}
-        />
-        {hasArchive && (
-          <Checkbox
-            label={t("showArchived")}
-            checked={showArchived}
-            onChange={(event) => setParams({ archived: event.currentTarget.checked ? "1" : null })}
-            mb={8}
-          />
-        )}
-        <Tooltip label={t("create")}>
-          <ActionIcon size="lg" ml="auto" aria-label={t("create")} onClick={() => setForm({})}>
-            <Plus size={18} />
-          </ActionIcon>
-        </Tooltip>
-      </Group>
+    <div className="page-fill">
+      <PageHeader title={title} note={total}>
+        <Button onClick={() => setForm({ catalog })}>
+          <Plus />
+          {t("create")}
+        </Button>
+      </PageHeader>
+
+      {tabs}
 
       <CatalogTable
+        key={catalog}
         storeColumnsKey={`catalog-${catalog}`}
         rows={rows}
         total={total}
-        page={page}
-        pageSize={pageSize}
-        state={state}
+        path={path}
+        filter={filter}
+        defaultSort={defaultSort}
         columns={columns}
-        fetching={pending}
+        searchPlaceholder={searchPlaceholder}
+        hasArchive={hasArchive}
         isArchived={(row) => row.archived}
-        onEdit={(record) => setForm({ record })}
+        onEdit={(record) => setForm({ catalog, record })}
         onDelete={confirmDelete}
-        onRestore={(row) => run(archiveCatalogAction(catalog, row.id, false), t("restored"))}
+        onRestore={(row) => void run(archiveCatalogAction(catalog, row.id, false), t("restored"))}
       />
 
-      {form && (
+      {form?.catalog === catalog && (
         <CatalogFormModal
           title={t(form.record ? "editTitle" : "newTitle")}
           fields={formFields}
@@ -151,6 +126,6 @@ export function CatalogSection({
           onClose={() => setForm(null)}
         />
       )}
-    </Stack>
+    </div>
   );
 }

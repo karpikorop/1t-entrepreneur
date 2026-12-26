@@ -9,7 +9,7 @@ The user interface and printed forms are in Ukrainian only. All UI text lives in
 - Next.js (App Router, Cache Components), React, TypeScript
 - PostgreSQL + Drizzle ORM (`postgres` driver)
 - Better Auth with the admin and organization plugins (one organization = one tenant)
-- Mantine, mantine-datatable, Lucide icons
+- Tailwind CSS 4, shadcn/ui components on Base UI, AG Grid Community, Lucide icons
 - Zod, next-intl, decimal.js
 - Vitest, ESLint, Prettier
 - Node.js 24, pnpm, Docker (Cloud Run)
@@ -59,12 +59,12 @@ Emails (password reset, email change) are not sent yet. Their text and links are
 - `src/app/(public)` — landing page, sign-in, password reset
 - `src/app/admin` — admin area (role `admin`): organizations and users
 - `src/app/app` — client cabinet for the user's organization
-- `src/components` — shared UI: app frame with the sidebar, logo, tables, status pages
+- `src/components` — shared UI: app frame with the sidebar, logo, tables, status pages; `ui` has the shadcn/ui components, `form` the form fields, `grid` the AG Grid table with cards for phones
 - `src/lib/session.ts` — access checks: `requireAdmin()`, `requireOrganization()`
 - `src/lib/auth.ts`, `src/lib/auth-client.ts` — Better Auth on the server and in the browser
 - `src/proxy.ts` — redirects `/admin` and `/app` to `/login` when there is no session cookie
 - `src/db` — Drizzle client and table schema
-- `src/theme.ts` — Mantine theme
+- `src/app/globals.css` — colors, fonts and the AG Grid styles
 - `src/i18n`, `messages/uk.json` — translations
 - `drizzle/` — SQL migrations
 

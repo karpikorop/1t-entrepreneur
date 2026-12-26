@@ -1,9 +1,10 @@
 "use client";
 
-import { Button, Group, Modal, PasswordInput, Stack } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
 import { useTranslations } from "next-intl";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { FormPasswordField } from "@/components/form/FormFields";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { authClient } from "@/lib/auth-client";
 import { translatedResolver } from "@/lib/form";
 import type { UserRow } from "../queries";
@@ -19,47 +20,41 @@ export function SetPasswordModal({ user, onClose }: SetPasswordModalProps) {
   const ta = useTranslations("auth");
   const tv = useTranslations("validation");
   const tp = useTranslations("placeholder");
-  const form = useForm<SetPasswordInput>({
-    initialValues: { newPassword: "" },
-    validate: translatedResolver(setPasswordSchema, tv),
+  const { control, handleSubmit, reset, formState } = useForm<SetPasswordInput>({
+    defaultValues: { newPassword: "" },
+    resolver: translatedResolver(setPasswordSchema, tv),
   });
 
   const close = () => {
-    form.reset();
+    reset();
     onClose();
   };
 
-  const submit = form.onSubmit(async ({ newPassword }) => {
-    if (!user) return;
-    const { error } = await authClient.admin.setUserPassword({ userId: user.id, newPassword });
-    if (error) {
-      notifications.show({ color: "red", message: ta("unknownError") });
+  const submit = handleSubmit(async ({ newPassword }) => {
+    if (!user) {
       return;
     }
-    notifications.show({ color: "green", message: t("users.passwordSaved") });
+    const { error } = await authClient.admin.setUserPassword({ userId: user.id, newPassword });
+    if (error) {
+      toast.error(ta("unknownError"));
+      return;
+    }
+    toast.success(t("users.passwordSaved"));
     close();
   });
 
   return (
-    <Modal opened={user !== null} onClose={close} title={`${t("users.setPassword")}: ${user?.name ?? ""}`}>
-      <form onSubmit={submit}>
-        <Stack>
-          <PasswordInput
-            label={ta("newPassword")}
-            placeholder={tp("newPassword")}
-            autoComplete="new-password"
-            {...form.getInputProps("newPassword")}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={close}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" loading={form.submitting}>
-              {t("save")}
-            </Button>
-          </Group>
-        </Stack>
+    <FormDialog open={user !== null} onClose={close} title={`${t("users.setPassword")}: ${user?.name ?? ""}`}>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <FormPasswordField
+          control={control}
+          name="newPassword"
+          label={ta("newPassword")}
+          placeholder={tp("newPassword")}
+          autoComplete="new-password"
+        />
+        <FormDialogFooter saving={formState.isSubmitting} />
       </form>
-    </Modal>
+    </FormDialog>
   );
 }

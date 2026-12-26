@@ -1,39 +1,7 @@
-/* Rows that are not plain data: balances at the ends of the period and totals. */
-.strong td {
-  font-weight: 600;
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-}
-
-.child td {
-  color: var(--mantine-color-dimmed);
-}
-
 .number {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.text {
-  text-align: left;
-}
-
-.sortButton {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 4px;
-  font-weight: inherit;
-  font-size: inherit;
-  white-space: nowrap;
-}
-
-.number .sortButton {
-  justify-content: flex-end;
-}
-
-.sortIdle {
-  opacity: 0.4;
 }
 
 .sheetChild td:first-child {

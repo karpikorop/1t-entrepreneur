@@ -10,7 +10,7 @@ export default async function NotFound() {
       code="404"
       message={t("notFound")}
       actions={
-        <LinkButton href="/" variant="default">
+        <LinkButton href="/" variant="outline">
           {t("home")}
         </LinkButton>
       }

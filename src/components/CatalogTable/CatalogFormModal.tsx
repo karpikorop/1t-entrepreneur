@@ -1,11 +1,14 @@
 "use client";
 
-import { Box, Button, Checkbox, Group, Modal, Select, SimpleGrid, Stack, TextInput, Tooltip } from "@mantine/core";
-import { useForm } from "@mantine/form";
 import { useTranslations } from "next-intl";
+import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
+import { FormSelectField, FormTextField } from "@/components/form/FormFields";
+import { LabeledCheckbox } from "@/components/LabeledCheckbox";
+import { FormDialog, FormDialogFooter } from "@/components/FormDialog";
 import { translatedResolver } from "@/lib/form";
-import type { CatalogField } from "./CatalogTable";
+import { cn } from "@/lib/utils";
+import type { CatalogField } from "./types";
 
 interface CatalogFormModalProps {
   title: string;
@@ -32,98 +35,84 @@ export function CatalogFormModal({
 }: CatalogFormModalProps) {
   const t = useTranslations("catalogs");
   const tv = useTranslations("validation");
-  const form = useForm<Record<string, string>>({ initialValues, validate: translatedResolver(schema, tv) });
+  const { control, handleSubmit, formState } = useForm<Record<string, string>>({
+    defaultValues: initialValues,
+    resolver: translatedResolver(schema, tv),
+  });
 
-  const submit = form.onSubmit(async (values) => {
-    if (await onSubmit(values)) onClose();
+  const submit = handleSubmit(async (values) => {
+    if (await onSubmit(values)) {
+      onClose();
+    }
   });
 
   const flags = fields.filter((field) => field.kind === "boolean");
   const inputs = fields.filter((field) => field.kind !== "boolean");
   const twoColumns = inputs.length > 4;
 
-  const input = (field: CatalogField, index: number) => {
-    const { accessor } = field;
-    const disabled = isEdit && field.editable === false;
-
-    if (field.kind === "select") {
-      return (
-        <Select
-          label={field.title}
-          placeholder={t("choose")}
-          withAsterisk={field.required}
-          disabled={disabled}
-          data={field.options?.filter((option) => !option.hidden || option.value === initialValues[accessor])}
-          allowDeselect={!field.required}
-          clearable={!field.required}
-          value={form.values[accessor] || null}
-          error={form.errors[accessor]}
-          onChange={(value) => form.setFieldValue(accessor, value ?? "")}
-        />
-      );
-    }
-
-    return (
-      <TextInput
-        label={field.title}
-        placeholder={field.placeholder}
-        withAsterisk={field.required}
-        disabled={disabled}
-        data-autofocus={index === 0 || undefined}
-        inputMode={field.kind === "number" ? "numeric" : undefined}
-        {...form.getInputProps(accessor)}
-      />
-    );
-  };
-
   return (
-    <Modal opened onClose={onClose} title={title} size={twoColumns ? "lg" : "md"}>
-      <form onSubmit={submit}>
-        <Stack>
-          <SimpleGrid cols={{ base: 1, xs: twoColumns ? 2 : 1 }} verticalSpacing="md">
-            {inputs.map((field, index) => {
-              const isLocked = isEdit && field.editable === false;
-              /** The last input of an odd number takes the whole row. */
-              const isWide = twoColumns && index === inputs.length - 1 && inputs.length % 2 === 1;
+    <FormDialog open onClose={onClose} title={title} size={twoColumns ? "lg" : "md"}>
+      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <div className={cn("grid gap-4", twoColumns && "sm:grid-cols-2")}>
+          {inputs.map((field, index) => {
+            const isLocked = isEdit && field.editable === false;
+            /** The last input of an odd number takes the whole row. */
+            const isWide = twoColumns && index === inputs.length - 1 && inputs.length % 2 === 1;
+            const shared = {
+              control,
+              name: field.accessor,
+              label: field.title,
+              required: field.required,
+              disabled: isLocked,
+              description: isLocked ? field.readOnlyHint : undefined,
+              className: cn(isWide && "sm:col-span-2"),
+            };
 
-              return (
-                <Tooltip
-                  key={field.accessor}
-                  label={field.readOnlyHint}
-                  disabled={!isLocked || !field.readOnlyHint}
-                  multiline
-                  maw={320}
-                >
-                  <Box style={isWide ? { gridColumn: "1 / -1" } : undefined}>{input(field, index)}</Box>
-                </Tooltip>
-              );
-            })}
-          </SimpleGrid>
+            return field.kind === "select" ? (
+              <FormSelectField
+                key={field.accessor}
+                {...shared}
+                emptyValue=""
+                placeholder={field.required ? t("choose") : undefined}
+                clearable={!field.required}
+                options={
+                  field.options?.filter((option) => !option.hidden || option.value === initialValues[field.accessor]) ??
+                  []
+                }
+              />
+            ) : (
+              <FormTextField
+                key={field.accessor}
+                {...shared}
+                placeholder={field.placeholder}
+                inputMode={field.kind === "number" ? "numeric" : undefined}
+              />
+            );
+          })}
+        </div>
 
-          {flags.length > 0 && (
-            <Group gap="xl">
-              {flags.map((field) => (
-                <Checkbox
-                  key={field.accessor}
-                  label={field.title}
-                  disabled={isEdit && field.editable === false}
-                  checked={form.values[field.accessor] === "true"}
-                  onChange={(event) => form.setFieldValue(field.accessor, String(event.currentTarget.checked))}
-                />
-              ))}
-            </Group>
-          )}
+        {flags.length > 0 && (
+          <div className="flex flex-wrap gap-x-8 gap-y-1">
+            {flags.map((field) => (
+              <Controller
+                key={field.accessor}
+                control={control}
+                name={field.accessor}
+                render={({ field: { value, onChange } }) => (
+                  <LabeledCheckbox
+                    label={field.title}
+                    disabled={isEdit && field.editable === false}
+                    checked={value === "true"}
+                    onChange={(checked) => onChange(String(checked))}
+                  />
+                )}
+              />
+            ))}
+          </div>
+        )}
 
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" loading={form.submitting}>
-              {t("save")}
-            </Button>
-          </Group>
-        </Stack>
+        <FormDialogFooter saving={formState.isSubmitting} />
       </form>
-    </Modal>
+    </FormDialog>
   );
 }
