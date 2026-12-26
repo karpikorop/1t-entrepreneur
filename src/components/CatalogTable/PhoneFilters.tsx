@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { LabeledCheckbox } from "@/components/LabeledCheckbox";
 import { SortPicker } from "@/components/SortPicker";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import type { Option } from "@/lib/options";
 import type { CatalogFilter, ColumnKind, TableSort } from "@/lib/table-params";
@@ -68,24 +69,26 @@ export function PhoneFilters({
 
       <div>
         <p className="pb-1 text-[0.8125rem] font-medium text-foreground/80">{t("filter.columns")}</p>
-        <div className="divide-y rounded-xl border">
+        <Accordion multiple className="rounded-xl border">
           {filterable.map(({ accessor, title, kind, options }) => (
-            <details key={accessor} className="group px-3.5">
-              <summary className="flex h-11 cursor-pointer list-none items-center justify-between text-sm font-medium">
-                {title}
-                <ListFilter className={accessor in filters ? "size-4 text-brand" : "size-4 text-muted-foreground/60"} />
-              </summary>
-              <div className="pb-3.5">
+            <AccordionItem key={accessor} value={accessor}>
+              <AccordionTrigger className="px-3.5">
+                <span className="flex items-center gap-2">
+                  {title}
+                  {accessor in filters && <ListFilter className="size-4 text-brand" />}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="px-3.5 pt-1">
                 <ColumnFilterInputs
                   kind={kind}
                   options={options}
                   draft={drafts[accessor]}
                   onChange={(draft) => setDrafts((current) => ({ ...current, [accessor]: draft }))}
                 />
-              </div>
-            </details>
+              </AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
+        </Accordion>
       </div>
 
       <div className="flex flex-wrap-reverse gap-2 *:flex-1">

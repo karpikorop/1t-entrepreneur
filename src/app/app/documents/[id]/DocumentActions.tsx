@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Ellipsis, LoaderCircle, Pencil, Printer, Trash2, Undo2 } from "lucide-react";
+import { ChevronDown, Ellipsis, Pencil, Printer, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useLayoutEffect, useState } from "react";
@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
 import { Hint } from "@/components/Hint";
 import { isFormDocumentType, paymentTypeOf, refundTypeOf, returnTypeOf } from "@/lib/document-form";
 import { getDocumentPrintForm } from "@/lib/document-print";
@@ -159,7 +160,7 @@ export function DocumentActions({ view, back, title, meta }: DocumentActionsProp
               aria-label={t("more")}
               disabled={disabled}
             >
-              {running === "unpost" || running === "delete" ? <LoaderCircle className="animate-spin" /> : <Ellipsis />}
+              {running === "unpost" || running === "delete" ? <Spinner className="size-4" /> : <Ellipsis />}
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               {posted && (

@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import { Field } from "@/components/form/Field";
 import { SelectInput, type SelectInputProps } from "@/components/form/SelectField";
 import { FormDialog } from "@/components/FormDialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -37,16 +38,12 @@ export function FilterBar({ search, children, extra, quick, renderWindow, active
         <Button variant="outline" onClick={() => setOpen(true)} className={cn("md:hidden", !search && "flex-1")}>
           <SlidersHorizontal />
           {t("filters")}
-          {activeCount > 0 && (
-            <span className="flex size-5 items-center justify-center rounded-full bg-brand text-[0.6875rem] font-semibold text-white">
-              {activeCount}
-            </span>
-          )}
+          {activeCount > 0 && <Badge className="size-5 rounded-full bg-brand p-0 text-white">{activeCount}</Badge>}
         </Button>
       </div>
 
       {(quick || extra) && (
-        <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", quick ? "md:-ml-2.5" : "max-md:hidden")}>
+        <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", !quick && "max-md:hidden")}>
           {quick}
           {extra && <div className="hidden items-center gap-4 md:flex">{extra}</div>}
         </div>

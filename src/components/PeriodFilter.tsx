@@ -3,11 +3,11 @@
 import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Chip } from "@/components/Chip";
 import { FilterField } from "@/components/FilterBar";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatDayRange, fromCalendarDay, toCalendarDay } from "@/lib/calendar-days";
 import { monthOf, yearOf } from "@/lib/dates";
 import { useIsDesktop } from "@/lib/use-is-desktop";
@@ -76,32 +76,34 @@ export function PeriodPicker({ value, onChange }: Omit<PeriodFilterProps, "today
 /** Buttons for common periods, shown next to the period picker. */
 export function QuickPeriods({ value, today, onChange }: PeriodFilterProps) {
   const t = useTranslations("documentList");
-  const options: { label: string; period: Period | null }[] = [
-    { label: t("today"), period: { from: today, to: today } },
-    { label: t("thisMonth"), period: monthOf(today) },
-    { label: t("lastMonth"), period: monthOf(today, 1) },
-    { label: t("year"), period: yearOf(today) },
-    { label: t("allTime"), period: null },
-  ];
-  const isActive = (period: Period | null) =>
-    period === null ? value === null : value?.from === period.from && value.to === period.to;
+  const options = [
+    { key: "today", period: { from: today, to: today } },
+    { key: "thisMonth", period: monthOf(today) },
+    { key: "lastMonth", period: monthOf(today, 1) },
+    { key: "year", period: yearOf(today) },
+    { key: "allTime", period: null },
+  ] as const;
+  const active = options.find(({ period }) =>
+    period === null ? value === null : value?.from === period.from && value.to === period.to,
+  );
 
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      size="sm"
       aria-label={t("quickPeriod")}
-      className="scrollbar-none -mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 py-0.5 md:mx-0 md:gap-0.5 md:px-0"
+      value={active ? [active.key] : []}
+      onValueChange={([key]) => {
+        const chosen = options.find((option) => option.key === key);
+        if (chosen) {
+          onChange(chosen.period);
+        }
+      }}
     >
-      {options.map((option) => (
-        <Chip
-          key={option.label}
-          aria-pressed={isActive(option.period)}
-          onClick={() => onChange(option.period)}
-          className="hover:text-foreground md:h-7.5 md:rounded-md md:border-transparent md:px-2.5 md:hover:bg-accent md:aria-pressed:border-transparent md:aria-pressed:bg-brand-soft md:aria-pressed:text-brand-strong"
-        >
-          {option.label}
-        </Chip>
+      {options.map(({ key }) => (
+        <ToggleGroupItem key={key} value={key}>
+          {t(key)}
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

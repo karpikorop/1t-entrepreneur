@@ -9,6 +9,7 @@ import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { Notice } from "@/components/Notice";
 import { Badge } from "@/components/ui/badge";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
 import type { DocumentType } from "@/db/schema";
 import { daysBetween, formatCalendarDate, formatDateTime } from "@/lib/dates";
 import { documentHref, documentSections } from "@/lib/document-sections";
@@ -204,17 +205,14 @@ export function DocumentHeader({ view, back, today }: DocumentHeaderProps) {
           </dl>
 
           {paidPercent !== null && (
-            <div className="flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full rounded-full bg-tone-green"
-                  style={{ width: `${Math.min(paidPercent, 100)}%` }}
-                />
-              </div>
-              <span className="text-xs text-muted-foreground tabular-nums">
+            <Progress
+              value={paidPercent}
+              className="flex-nowrap items-center **:data-[slot=progress-indicator]:bg-tone-green"
+            >
+              <ProgressLabel className="order-last shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
                 {t("summary.paidShare", { percent: paidPercent })}
-              </span>
-            </div>
+              </ProgressLabel>
+            </Progress>
           )}
         </div>
 

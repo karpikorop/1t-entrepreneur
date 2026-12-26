@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { type Control, type FieldPath, type FieldValues, useController } from "react-hook-form";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { SelectField, type SelectFieldProps } from "./SelectField";
 import {
@@ -101,23 +102,17 @@ export function FormSwitchField<Values extends FieldValues>({
   const id = useId();
 
   return (
-    <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
-      <div className="min-w-0">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
-        {description && (
-          <p id={`${id}-hint`} className="mt-0.5 text-xs text-pretty text-muted-foreground">
-            {description}
-          </p>
-        )}
-      </div>
+    <Field orientation="horizontal" className="gap-4 rounded-xl border p-4">
+      <FieldContent>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        {description && <FieldDescription id={`${id}-hint`}>{description}</FieldDescription>}
+      </FieldContent>
       <Switch
         id={id}
         aria-describedby={description ? `${id}-hint` : undefined}
         checked={Boolean(field.value)}
         onCheckedChange={field.onChange}
       />
-    </div>
+    </Field>
   );
 }

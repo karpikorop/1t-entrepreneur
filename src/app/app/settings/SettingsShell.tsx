@@ -3,11 +3,11 @@
 import { Building2, Calculator, FileText, Lock, Sun, User, Users, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
-import { Chip } from "@/components/Chip";
+import { createContext, type ReactNode, useContext, useRef } from "react";
 import { getNavItemClass } from "@/components/nav-item";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   findSettingsSection,
   settingsGroups,
@@ -84,25 +84,17 @@ function SettingsSidebar({ isOwner, active }: SettingsNavProps) {
 function SettingsTabs({ isOwner, active }: SettingsNavProps) {
   const t = useTranslations("cabinet.settings");
   const open = useOpenSettingsSection();
-  const activeTab = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    void activeTab.current?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [active]);
 
   return (
-    <nav className="scrollbar-none flex shrink-0 gap-1.5 overflow-x-auto border-b px-4 pb-3 md:hidden">
-      {visibleSettingsSections(isOwner).map(({ key }) => (
-        <Chip
-          key={key}
-          ref={key === active ? activeTab : undefined}
-          aria-current={key === active ? "page" : undefined}
-          onClick={() => open(key)}
-        >
-          {t(`nav.${key}`)}
-        </Chip>
-      ))}
-    </nav>
+    <Tabs value={active} onValueChange={open} className="shrink-0 md:hidden">
+      <TabsList variant="line" className="px-4">
+        {visibleSettingsSections(isOwner).map(({ key }) => (
+          <TabsTrigger key={key} value={key}>
+            {t(`nav.${key}`)}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }
 

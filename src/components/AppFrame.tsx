@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { type ReactNode, useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Hint } from "@/components/Hint";
 import { authClient } from "@/lib/auth-client";
@@ -65,14 +67,6 @@ function getInitials(name: string): string {
     .toLocaleUpperCase("uk");
 }
 
-function Avatar({ name }: { name: string }) {
-  return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
-      {getInitials(name)}
-    </span>
-  );
-}
-
 function NavLink({
   item,
   collapsed = false,
@@ -112,7 +106,7 @@ function NavList({ sections, collapsed = false, onNavigate }: NavListProps) {
       {section.label && !collapsed && (
         <p className="px-3 pt-4 pb-1 text-xs font-medium text-muted-foreground/80 md:px-2.5">{section.label}</p>
       )}
-      {index > 0 && collapsed && <div className="mx-2 my-2 h-px bg-border" />}
+      {index > 0 && collapsed && <Separator className="mx-auto my-2 data-[orientation=horizontal]:w-6" />}
       {section.items.map((item) => (
         <NavLink key={item.href} item={item} collapsed={collapsed} onNavigate={onNavigate} />
       ))}
@@ -147,7 +141,9 @@ function UserMenu({ title, userName, compact }: UserMenuProps) {
           compact ? "p-1" : "w-full p-1.5 pr-2",
         )}
       >
-        <Avatar name={userName} />
+        <Avatar>
+          <AvatarFallback>{getInitials(userName)}</AvatarFallback>
+        </Avatar>
         {!compact && (
           <>
             <span className="min-w-0 flex-1 leading-tight">

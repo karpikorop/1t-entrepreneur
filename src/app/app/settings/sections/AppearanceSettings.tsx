@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
+import { FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
 const themes = [
@@ -56,25 +58,24 @@ export function AppearanceSettings() {
   };
 
   return (
-    <fieldset>
-      <legend className="text-sm font-medium">{t("label")}</legend>
-      <p className="mt-0.5 text-xs text-muted-foreground">{t("hint")}</p>
-      <div className="mt-4 grid max-w-xl grid-cols-3 gap-3">
+    <FieldSet>
+      <FieldLegend variant="label" className="mb-0.5">
+        {t("label")}
+      </FieldLegend>
+      <FieldDescription>{t("hint")}</FieldDescription>
+      <RadioGroup value={isInBrowser ? theme : null} onValueChange={setTheme} className="max-w-xl grid-cols-3">
         {themes.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={isInBrowser && theme === value}
-            onClick={() => setTheme(value)}
-            className="group flex flex-col gap-2 rounded-xl text-left text-[0.8125rem] font-medium outline-none"
-          >
-            <span className="relative aspect-3/2 w-full overflow-hidden rounded-xl border transition-shadow group-hover:border-input group-focus-visible:ring-[3px] group-focus-visible:ring-ring/40 group-aria-pressed:border-brand group-aria-pressed:ring-1 group-aria-pressed:ring-brand">
+          <FieldLabel key={value} className="group w-auto cursor-pointer flex-col items-stretch gap-2">
+            <span className="relative aspect-3/2 w-full overflow-hidden rounded-xl border transition-shadow group-hover:border-input group-has-data-checked:border-brand group-has-data-checked:ring-1 group-has-data-checked:ring-brand">
               {renderPreview(value)}
             </span>
-            <span className="px-0.5 text-muted-foreground group-aria-pressed:text-foreground">{t(label)}</span>
-          </button>
+            <span className="flex items-center gap-2">
+              <RadioGroupItem value={value} />
+              {t(label)}
+            </span>
+          </FieldLabel>
         ))}
-      </div>
-    </fieldset>
+      </RadioGroup>
+    </FieldSet>
   );
 }

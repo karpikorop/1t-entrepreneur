@@ -28,7 +28,7 @@ const tabsListVariants = cva(
     variants: {
       variant: {
         default: "bg-muted",
-        line: "scrollbar-none flex w-auto justify-start gap-5 overflow-x-auto border-b bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto",
+        line: "scrollbar-none flex w-auto scroll-px-4 justify-start gap-5 overflow-x-auto border-b bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto",
       },
     },
     defaultVariants: {
