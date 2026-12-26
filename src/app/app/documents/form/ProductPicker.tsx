@@ -77,7 +77,7 @@ export function ProductPicker({ label, value, search, onPick }: ProductPickerPro
         if (reason === "input-change") {
           setTyped(text);
           load(text);
-        } else if (reason !== "input-clear") {
+        } else if (reason !== "input-clear" && reason !== "none") {
           setTyped(null);
         }
       }}

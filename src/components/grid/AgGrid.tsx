@@ -8,6 +8,7 @@ import {
   ColumnApiModule,
   ColumnAutoSizeModule,
   type ColumnResizedEvent,
+  type GridApi,
   type GridStateKey,
   GridStateModule,
   LocaleModule,
@@ -284,7 +285,19 @@ export default function AgGrid({
 
     /** A column that still takes the free width has no width of its own to keep. */
     const fixed = api.getColumnState().filter((column) => !column.flex && column.width);
-    saveWidths(storageKey, Object.fromEntries(fixed.map((column) => [column.colId, column.width ?? 0])));
+    const changed = Object.fromEntries(fixed.map((column) => [column.colId, column.width ?? 0]));
+    saveWidths(storageKey, { ...readWidths(storageKey), ...changed });
+  };
+
+  /** Saved widths can be too small for this screen. Then the main column takes the rest, so no empty strip stays. */
+  const fillFreeWidth = (api: GridApi<GridRowRef>) => {
+    const shown = api.getAllDisplayedColumns();
+    const width = shown.reduce((total, column) => total + column.getActualWidth(), 0);
+    const main = columns.findLast((column) => column.grow);
+
+    if (main && !shown.some((column) => column.getFlex()) && width < (containerRef.current?.clientWidth ?? 0)) {
+      api.applyColumnState({ state: [{ colId: main.key, flex: 1 }] });
+    }
   };
 
   return (
@@ -322,7 +335,10 @@ export default function AgGrid({
               : undefined
           }
           onColumnResized={rememberWidths}
-          onGridReady={() => skipScrollbars(containerRef.current)}
+          onGridReady={({ api }) => {
+            skipScrollbars(containerRef.current);
+            fillFreeWidth(api);
+          }}
           onFirstDataRendered={({ api }) => {
             const place = placeRef.current;
             if (place?.listKey === listKey) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useState } from "react";
+import { createContext, use } from "react";
 import { Hint } from "@/components/Hint";
 import { cn } from "@/lib/utils";
 
@@ -17,20 +17,22 @@ interface TruncatedTextProps {
 /** One line of text. When it does not fit, the pointer shows all of it. */
 export function TruncatedText({ text, hint, className }: TruncatedTextProps) {
   const isWhole = use(WholeTextContext);
-  const [isCut, setIsCut] = useState(false);
 
   if (isWhole) {
     return <span className={className}>{text}</span>;
   }
 
   return (
-    <Hint label={hint ?? text} disabled={!hint && !isCut}>
-      <span
-        className={cn("block truncate", className)}
-        onPointerEnter={({ currentTarget }) => setIsCut(currentTarget.scrollWidth > currentTarget.clientWidth)}
-      >
-        {text}
-      </span>
+    <Hint
+      label={hint ?? text}
+      onOpenChange={(open, { trigger, cancel }) => {
+        const isCut = trigger !== undefined && trigger.scrollWidth > trigger.clientWidth;
+        if (open && !hint && !isCut) {
+          cancel();
+        }
+      }}
+    >
+      <span className={cn("block truncate", className)}>{text}</span>
     </Hint>
   );
 }

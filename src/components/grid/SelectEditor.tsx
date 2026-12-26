@@ -10,13 +10,19 @@ interface SelectEditorProps extends CustomCellEditorProps<GridRowRef, string> {
 }
 
 /** An open list of choices in a cell. A choice saves the cell, any other way to close the list does not. */
-export function SelectEditor({ value, options, onValueChange, stopEditing }: SelectEditorProps) {
+export function SelectEditor({ value, options, onValueChange, stopEditing, api }: SelectEditorProps) {
   return (
     <Select
       defaultOpen
       value={options.find((option) => option.value === value) ?? null}
       onValueChange={(option) => onValueChange(option?.value)}
-      onOpenChange={(_, { reason }) => stopEditing(reason !== "item-press")}
+      onOpenChange={(_, { reason }) => {
+        if (reason === "item-press") {
+          stopEditing();
+        } else {
+          api.stopEditing(true);
+        }
+      }}
     >
       <SelectTrigger className="h-full rounded-none border-0 shadow-none ring-0! md:h-full">
         <SelectValue />

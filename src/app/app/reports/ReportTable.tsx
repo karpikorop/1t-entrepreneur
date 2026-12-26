@@ -33,6 +33,8 @@ interface ReportTableProps {
   fill: boolean;
   /** The browser remembers column widths under this key. */
   storageKey: string;
+  /** Tells the report with one set of filters from the same report with another. */
+  listKey: string;
   onSort: (sort: TableSort | null) => void;
   onToggle: (row: ReportRow) => void;
   onPageChange: (page: number) => void;
@@ -80,6 +82,7 @@ export function ReportTable({
   selection,
   fill,
   storageKey,
+  listKey,
   onSort,
   onToggle,
   onPageChange,
@@ -216,6 +219,7 @@ export function ReportTable({
         fill={fill}
         className={fill ? undefined : "md:overflow-hidden md:rounded-xl md:border"}
         storageKey={storageKey}
+        listKey={listKey}
         rows={lines}
         columns={columns}
         sort={sort}

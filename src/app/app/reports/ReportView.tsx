@@ -109,6 +109,7 @@ export function ReportView({ reportKey, title, params, today, data, print, ...li
         {shownData ? (
           <ReportTable
             storageKey={`report-${reportKey}`}
+            listKey={buildReportHref(reportKey, params)}
             fill={isLong}
             data={shownData}
             rows={pageRows}
