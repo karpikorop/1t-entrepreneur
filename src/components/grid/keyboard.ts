@@ -1,4 +1,4 @@
-import type { SuppressHeaderKeyboardEventParams, SuppressKeyboardEventParams } from "ag-grid-community";
+import type { SuppressKeyboardEventParams } from "ag-grid-community";
 
 const CONTROLS = "a[href], button:not(:disabled), input:not(:disabled, [aria-hidden]), [role=checkbox]";
 
@@ -31,22 +31,6 @@ export function isNativeCellKey({ event, editing }: SuppressKeyboardEventParams,
     return isReadOnly || hasNextControl(cell, event);
   }
   return isInControl(event) && isControlKey(event);
-}
-
-/** The keys of a header that the browser handles itself, without the grid. */
-export function isNativeHeaderKey({ event }: SuppressHeaderKeyboardEventParams, isReadOnly: boolean): boolean {
-  if (event.key === "Tab") {
-    const header = event.target instanceof Element ? event.target.closest(".ag-header") : null;
-    return isReadOnly || hasNextControl(header, event);
-  }
-  return isControlKey(event);
-}
-
-/** Moves the focus that comes into the grid from above to its first link or button. */
-export function focusFirstControl(grid: Element | null): boolean {
-  const control = findControls(grid).at(0);
-  control?.focus();
-  return control !== undefined;
 }
 
 /** Chrome stops the Tab key on every scrollable block, and the scrollbars of the grid are such empty blocks. */

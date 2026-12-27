@@ -4,17 +4,26 @@ import type { Option } from "@/lib/options";
 /** How a row looks when it is not plain data. */
 export type RowTone = "draft" | "deleted" | "strong" | "child";
 
+export type SortDirection = "asc" | "desc";
+
+/** How the grid filters a column: by typed text, by numbers, or by one of the choices. */
+export interface GridFilter {
+  kind: "text" | "number" | "select";
+  options?: Option[];
+}
+
 export interface GridColumn<T> {
   key: string;
   title: string;
   render: (row: T) => ReactNode;
-  /** The content of the header cell. Without it the header shows the title, the order and the filter. */
+  /** The content of the header cell. Without it the grid shows the title, the order and the filter. */
   header?: ReactNode;
   /** The user can order the rows by this column. */
   sortable?: boolean;
-  /** The form of the filter. It gets the function that closes the window around the form. */
-  filter?: (close: () => void) => ReactNode;
-  isFiltered?: boolean;
+  /** The order that a list from the server has without a choice of the user. */
+  defaultSort?: SortDirection;
+  /** The user can filter the rows by this column. Works only for a list from the server. */
+  filter?: GridFilter;
   align?: "left" | "center" | "right";
   width?: number;
   minWidth?: number;

@@ -2,8 +2,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { CatalogActionResult } from "./actions";
 
-/** Runs a change of a record and shows its outcome. The function returns `true` when the change is done. */
-export function useCatalogAction() {
+/** Runs a change of a record, shows its outcome and loads the list again. Returns `true` when the change is done. */
+export function useCatalogAction(reload: () => Promise<void>) {
   const t = useTranslations("catalogs");
 
   return async (action: Promise<CatalogActionResult>, done: string): Promise<boolean> => {
@@ -11,6 +11,7 @@ export function useCatalogAction() {
       const { ok, error } = await action;
       if (ok) {
         toast.success(done);
+        void reload();
       } else {
         toast.error(error ? t(`errors.${error}`) : t("saveFailed"));
       }

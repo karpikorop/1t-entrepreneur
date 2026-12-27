@@ -21,13 +21,14 @@ export interface ProductFormState {
 interface ProductFormModalProps extends ProductFormState {
   units: { id: string; name: string; isDefault: boolean }[];
   categories: { id: string; name: string }[];
+  onSaved: () => void;
   onClose: () => void;
 }
 
 /** A price as the user types it: "12.5000" → "12.5". */
 const priceText = (price: string | undefined): string => (price ? toDecimal(price).toString() : "");
 
-export function ProductFormModal({ mode, product, units, categories, onClose }: ProductFormModalProps) {
+export function ProductFormModal({ mode, product, units, categories, onSaved, onClose }: ProductFormModalProps) {
   const t = useTranslations("catalogs");
   const tv = useTranslations("validation");
   const tp = useTranslations("placeholder");
@@ -72,6 +73,7 @@ export function ProductFormModal({ mode, product, units, categories, onClose }: 
       }
 
       toast.success(t(isEdit ? "products.saved" : "products.created"));
+      onSaved();
       onClose();
     } catch {
       toast.error(t("saveFailed"));

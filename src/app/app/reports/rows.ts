@@ -1,5 +1,5 @@
 import { getReportValue, type ReportData, type ReportRow } from "@/lib/report";
-import type { TableSort } from "@/lib/table-params";
+import type { TableSort } from "@/lib/table-query";
 
 /** The rows whose label has the search text. */
 export function filterRows(rows: ReportRow[], search: string): ReportRow[] {

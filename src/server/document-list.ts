@@ -10,7 +10,7 @@ import {
   type DocumentType,
 } from "@/db/schema";
 import { dayRange } from "@/lib/dates";
-import { PAGE_SIZE } from "@/lib/list-params";
+import type { RowsPage, RowsRequest } from "@/lib/table-query";
 import { containing } from "./search";
 
 export interface DocumentFilter {
@@ -25,14 +25,13 @@ export interface DocumentFilter {
   /** Adds deleted documents to the chosen status. */
   showDeleted: boolean;
   query: string | null;
-  page: number;
 }
 
 export interface DocumentListRow {
   id: string;
   type: DocumentType;
   number: string;
-  date: Date | null;
+  date: string | null;
   status: DocumentStatus;
   total: string;
   comment: string | null;
@@ -71,12 +70,13 @@ function filterCondition(filter: DocumentFilter, timeZone: string) {
   );
 }
 
-/** One page of documents, newest first, with names instead of ids. Drafts without a date come first. */
+/** Documents, newest first, with names instead of ids. Drafts without a date come first. */
 export async function searchDocuments(
   tx: Tx,
   filter: DocumentFilter,
+  { startRow, endRow }: RowsRequest,
   timeZone: string,
-): Promise<{ rows: DocumentListRow[]; total: number }> {
+): Promise<RowsPage<DocumentListRow>> {
   const where = filterCondition(filter, timeZone);
 
   const rows = await tx
@@ -100,11 +100,11 @@ export async function searchDocuments(
     .leftJoin(cashAccounts, eq(cashAccounts.id, documents.cashAccountId))
     .where(where)
     .orderBy(desc(documents.date), desc(documents.seq))
-    .limit(PAGE_SIZE)
-    .offset((filter.page - 1) * PAGE_SIZE);
+    .limit(endRow - startRow)
+    .offset(startRow);
 
   const [{ total }] = await tx.select({ total: count() }).from(documents).where(where);
-  return { rows, total };
+  return { rows: rows.map((row) => ({ ...row, date: row.date?.toISOString() ?? null })), total };
 }
 
 export interface FilterOption {

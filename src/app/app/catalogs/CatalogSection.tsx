@@ -6,10 +6,10 @@ import { type ReactNode, useState } from "react";
 import { CatalogFormModal } from "@/components/CatalogTable/CatalogFormModal";
 import { CatalogTable } from "@/components/CatalogTable/CatalogTable";
 import type { CatalogColumn, CatalogField } from "@/components/CatalogTable/types";
+import { useCatalogList } from "@/components/CatalogTable/use-catalog-list";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import type { CatalogFilter } from "@/lib/table-params";
 import type { CatalogKey, CatalogRecord } from "@/server/catalogs";
 import { archiveCatalogAction, deleteCatalogAction, saveCatalogAction } from "./actions";
 import { catalogSchemas, type CatalogValues } from "./schemas";
@@ -20,8 +20,6 @@ interface CatalogSectionProps {
   /** What stands between the title and the table, for example tabs. */
   tabs?: ReactNode;
   catalog: CatalogKey;
-  /** The URL of the page without the choices of the user. */
-  path: string;
   /** The table columns and the form inputs. The first field is the name of the record. */
   fields: CatalogField[];
   /** The values that a new record starts with. */
@@ -29,30 +27,24 @@ interface CatalogSectionProps {
   /** `true`: delete moves a record to the archive. `false`: delete removes it. */
   hasArchive: boolean;
   searchPlaceholder: string;
-  rows: CatalogRecord[];
-  total: number;
-  filter: CatalogFilter;
 }
 
-const defaultSort = { accessor: "name", desc: false };
+const defaultSort = { accessor: "name", direction: "asc" } as const;
 
 /** A catalog page: the title, the create button, search, the table, and the form to create or change a record. */
 export function CatalogSection({
   title,
   tabs,
   catalog,
-  path,
   fields,
   defaults,
   hasArchive,
   searchPlaceholder,
-  rows,
-  total,
-  filter,
 }: CatalogSectionProps) {
   const t = useTranslations("catalogs");
   const [form, setForm] = useState<{ catalog: CatalogKey; record?: CatalogRecord } | null>(null);
-  const run = useCatalogAction();
+  const list = useCatalogList<CatalogRecord>(catalog);
+  const run = useCatalogAction(list.reload);
   const confirm = useConfirm();
 
   const columns: CatalogColumn<CatalogRecord>[] = fields
@@ -87,7 +79,7 @@ export function CatalogSection({
 
   return (
     <div className="page-fill">
-      <PageHeader title={title} note={total}>
+      <PageHeader title={title} note={list.total}>
         <Button onClick={() => setForm({ catalog })}>
           <Plus />
           {t("create")}
@@ -99,10 +91,7 @@ export function CatalogSection({
       <CatalogTable
         key={catalog}
         storeColumnsKey={`catalog-${catalog}`}
-        rows={rows}
-        total={total}
-        path={path}
-        filter={filter}
+        list={list}
         defaultSort={defaultSort}
         columns={columns}
         searchPlaceholder={searchPlaceholder}

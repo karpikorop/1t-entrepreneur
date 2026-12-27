@@ -2,18 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import type { CatalogField } from "@/components/CatalogTable/types";
-import type { CatalogFilter } from "@/lib/table-params";
-import type { CatalogRecord } from "@/server/catalogs";
 import { CatalogSection } from "../CatalogSection";
 
 interface CounterpartiesTableProps {
-  rows: CatalogRecord[];
-  total: number;
   priceCategories: { id: string; name: string; hidden: boolean }[];
-  filter: CatalogFilter;
 }
 
-export function CounterpartiesTable({ priceCategories, ...list }: CounterpartiesTableProps) {
+export function CounterpartiesTable({ priceCategories }: CounterpartiesTableProps) {
   const t = useTranslations("catalogs.counterparties");
   const tp = useTranslations("placeholder");
 
@@ -93,12 +88,10 @@ export function CounterpartiesTable({ priceCategories, ...list }: Counterparties
     <CatalogSection
       title={t("title")}
       catalog="counterparties"
-      path="/app/catalogs/counterparties"
       fields={fields}
       defaults={{ kind: "organization", isCustomer: "true", isSupplier: "true" }}
       hasArchive
       searchPlaceholder={t("searchPlaceholder")}
-      {...list}
     />
   );
 }

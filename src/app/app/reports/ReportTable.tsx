@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { PAGE_SIZE } from "@/lib/list-params";
 import { formatReportValue, type ReportColumn, type ReportData, type ReportRow } from "@/lib/report";
-import type { TableSort } from "@/lib/table-params";
+import type { TableSort } from "@/lib/table-query";
 import { cn } from "@/lib/utils";
 import type { OpenedRows } from "./useOpenedRows";
 import type { RowSelection } from "./useRowSelection";
@@ -51,14 +51,6 @@ const LABEL_KEY = "label";
 const SELECTION_KEY = "selection";
 
 const toFixedLine = (row: ReportRow): TableLine => ({ id: `fixed-${row.id}`, kind: "fixed", row });
-
-/** The next sort after a click on a column: ascending, then descending, then none. */
-function getNextSort(current: TableSort | null, accessor: string): TableSort | null {
-  if (current?.accessor !== accessor) {
-    return { accessor, desc: false };
-  }
-  return current.desc ? null : { accessor, desc: true };
-}
 
 /** Wide enough for the longest value and for the title with its sort arrow. */
 function getColumnWidth(column: ReportColumn, rows: ReportRow[]): number {
@@ -223,7 +215,7 @@ export function ReportTable({
         rows={lines}
         columns={columns}
         sort={sort}
-        onSort={(key) => onSort(getNextSort(sort, key))}
+        onSort={onSort}
         pinnedTop={data.before.map(toFixedLine)}
         pinnedBottom={pinnedBottom}
         rowTone={({ kind }) => (kind === "main" ? undefined : kind === "child" ? "child" : "strong")}

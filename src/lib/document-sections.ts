@@ -75,6 +75,8 @@ export const documentSections: Record<SectionKey, DocumentSection> = {
   },
 };
 
+export const isSectionKey = (value: string): value is SectionKey => Object.hasOwn(documentSections, value);
+
 function sectionOfPath(href: string): DocumentSection | undefined {
   const path = href.split("?")[0];
   return Object.values(documentSections).find((section) => section.href === path);
