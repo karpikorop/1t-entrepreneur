@@ -15,13 +15,12 @@ describe("parseDocumentFilter", () => {
       status: null,
       showDeleted: false,
       query: null,
-      page: 1,
     };
 
     expect(parseDocumentFilter({}, documentSections.all, today)).toEqual(defaults);
     expect(
       parseDocumentFilter(
-        { page: "abc", types: "xxx", from: "2026-02-30", to: "2026-03-01", status: "bad", counterparty: "1", q: " " },
+        { types: "xxx", from: "2026-02-30", to: "2026-03-01", status: "bad", counterparty: "1", q: " " },
         documentSections.all,
         today,
       ),
@@ -38,7 +37,6 @@ describe("parseDocumentFilter", () => {
       status: "draft",
       deleted: "1",
       q: " 52 ",
-      page: ["3", "4"],
     };
 
     expect(parseDocumentFilter(params, documentSections.all, today)).toEqual({
@@ -49,7 +47,6 @@ describe("parseDocumentFilter", () => {
       status: "draft",
       showDeleted: true,
       query: "52",
-      page: 3,
     });
 
     const stock = parseDocumentFilter(params, documentSections.stock, today);
@@ -66,13 +63,13 @@ describe("parseDocumentFilter", () => {
 
   it("builds a URL that reads back to the same filter", () => {
     const filter = parseDocumentFilter(
-      { types: "sale", period: "all", counterparty, q: "%", page: "2" },
+      { types: "sale", period: "all", counterparty, q: "%" },
       documentSections.all,
       today,
     );
     const href = documentListHref(documentSections.all, filter);
 
-    expect(href).toBe(`/app/documents?types=sale&period=all&counterparty=${counterparty}&q=%25&page=2`);
+    expect(href).toBe(`/app/documents?types=sale&period=all&counterparty=${counterparty}&q=%25`);
     const params = Object.fromEntries(new URL(href, "http://localhost").searchParams);
     expect(parseDocumentFilter(params, documentSections.all, today)).toEqual(filter);
   });

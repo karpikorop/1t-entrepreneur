@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CatalogTable } from "@/components/CatalogTable/CatalogTable";
 import type { CatalogColumn } from "@/components/CatalogTable/types";
+import { useCatalogList } from "@/components/CatalogTable/use-catalog-list";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { useTimeZone } from "@/components/TimeZoneProvider";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/dates";
 import { buildOptions } from "@/lib/options";
 import { priceAccessor, priceCategoryOf } from "@/lib/product-list";
-import type { CatalogFilter } from "@/lib/table-params";
 import type { ProductRow } from "@/server/catalogs";
 import { useCatalogAction } from "../use-catalog-action";
 import { changeProductAction } from "./actions";
@@ -20,14 +20,11 @@ import { ProductFormModal, type ProductFormState } from "./ProductFormModal";
 import type { ProductChange } from "./schemas";
 
 interface ProductsTableProps {
-  rows: ProductRow[];
-  total: number;
   categories: { id: string; name: string }[];
   units: { id: string; name: string; isDefault: boolean }[];
-  filter: CatalogFilter;
 }
 
-const defaultSort = { accessor: "createdAt", desc: true };
+const defaultSort = { accessor: "createdAt", direction: "desc" } as const;
 
 /** The change of a product that a new cell value means. */
 function cellChange(accessor: string, value: string): ProductChange {
@@ -42,10 +39,11 @@ function cellChange(accessor: string, value: string): ProductChange {
   throw new Error(`Column "${accessor}" is not editable`);
 }
 
-export function ProductsTable({ rows, total, categories, units, filter }: ProductsTableProps) {
+export function ProductsTable({ categories, units }: ProductsTableProps) {
   const t = useTranslations("catalogs");
   const [form, setForm] = useState<ProductFormState | null>(null);
-  const run = useCatalogAction();
+  const list = useCatalogList<ProductRow>("products");
+  const run = useCatalogAction(list.reload);
   const timeZone = useTimeZone();
   const confirm = useConfirm();
 
@@ -75,14 +73,14 @@ export function ProductsTable({ rows, total, categories, units, filter }: Produc
       title: t("products.createdAt"),
       kind: "date",
       width: 160,
-      value: (row) => formatDateTime(row.createdAt, timeZone),
+      value: (row) => formatDateTime(new Date(row.createdAt), timeZone),
     },
     {
       accessor: "updatedAt",
       title: t("products.updatedAt"),
       kind: "date",
       width: 160,
-      value: (row) => formatDateTime(row.updatedAt, timeZone),
+      value: (row) => formatDateTime(new Date(row.updatedAt), timeZone),
     },
   ];
 
@@ -104,7 +102,7 @@ export function ProductsTable({ rows, total, categories, units, filter }: Produc
 
   return (
     <div className="page-fill">
-      <PageHeader title={t("products.title")} note={total}>
+      <PageHeader title={t("products.title")} note={list.total}>
         <Button onClick={() => setForm({ mode: "create" })}>
           <Plus />
           {t("products.create")}
@@ -113,15 +111,18 @@ export function ProductsTable({ rows, total, categories, units, filter }: Produc
 
       <CatalogTable
         storeColumnsKey="catalog-products"
-        rows={rows}
-        total={total}
-        path="/app/catalogs/products"
-        filter={filter}
+        list={list}
         defaultSort={defaultSort}
         columns={columns}
         searchPlaceholder={t("products.searchPlaceholder")}
         hasArchive
-        onCellSave={async (row, accessor, value) => (await changeProductAction(row.id, cellChange(accessor, value))).ok}
+        onCellSave={async (row, accessor, value) => {
+          const { ok } = await changeProductAction(row.id, cellChange(accessor, value));
+          if (ok) {
+            await list.reload();
+          }
+          return ok;
+        }}
         isArchived={(row) => row.archived}
         onCopy={(product) => setForm({ mode: "copy", product })}
         onEdit={(product) => setForm({ mode: "edit", product })}
@@ -129,7 +130,15 @@ export function ProductsTable({ rows, total, categories, units, filter }: Produc
         onRestore={(row) => void setArchived(row, false)}
       />
 
-      {form && <ProductFormModal {...form} units={units} categories={categories} onClose={() => setForm(null)} />}
+      {form && (
+        <ProductFormModal
+          {...form}
+          units={units}
+          categories={categories}
+          onSaved={() => void list.reload()}
+          onClose={() => setForm(null)}
+        />
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { DocumentType } from "@/db/schema";
 import { isCalendarDate, monthOf } from "@/lib/dates";
 import type { DocumentSection } from "@/lib/document-sections";
-import { pageParam, paramValue, type SearchParams } from "@/lib/list-params";
+import { paramValue, type SearchParams } from "@/lib/list-params";
 import type { DocumentFilter } from "@/server/document-list";
 
 const ALL_TIME = "all";
@@ -45,7 +45,6 @@ export function parseDocumentFilter(params: SearchParams, section: DocumentSecti
     status: parsed(statusValue, value("status")),
     showDeleted: value("deleted") === "1",
     query: value("q") ?? null,
-    page: pageParam(params),
   };
 }
 
@@ -65,8 +64,13 @@ export function documentListHref(section: DocumentSection, filter: DocumentFilte
   if (filter.status) params.set("status", filter.status);
   if (filter.showDeleted) params.set("deleted", "1");
   if (filter.query) params.set("q", filter.query);
-  if (filter.page > 1) params.set("page", String(filter.page));
 
   const query = params.toString();
   return query ? `${section.href}?${query}` : section.href;
+}
+
+/** The URL of the rows of a list. It has the same filters as the URL of the list. */
+export function documentRowsHref(section: DocumentSection, filter: DocumentFilter): string {
+  const [, query = ""] = documentListHref(section, filter).split("?");
+  return `/app/documents/rows?section=${section.key}&${query}`;
 }

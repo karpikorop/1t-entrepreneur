@@ -26,7 +26,7 @@ export function CellValue({ column, value, failed, hint }: CellValueProps) {
     return (
       <Hint label={failed.error}>
         <span className="flex h-7 max-w-full min-w-10 items-center rounded-sm bg-tone-red-soft px-1.5 text-tone-red ring-1 ring-destructive/50">
-          <span className="truncate">{text}</span>
+          <span className="overflow-hidden whitespace-nowrap">{text}</span>
           <span className="sr-only">{failed.error}</span>
         </span>
       </Hint>

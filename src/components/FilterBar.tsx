@@ -19,13 +19,11 @@ interface FilterBarProps {
   extra?: ReactNode;
   /** A row that is always in view, for example buttons for common periods. */
   quick?: ReactNode;
-  /** The content of the window on phones, when it is not the same filters as in the row. */
-  renderWindow?: (close: () => void) => ReactNode;
   /** How many filters are on. The button on a phone shows it. */
   activeCount: number;
 }
 
-export function FilterBar({ search, children, extra, quick, renderWindow, activeCount }: FilterBarProps) {
+export function FilterBar({ search, children, extra, quick, activeCount }: FilterBarProps) {
   const t = useTranslations("frame");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -50,15 +48,13 @@ export function FilterBar({ search, children, extra, quick, renderWindow, active
       )}
 
       <FormDialog open={open} onClose={close} title={t("filters")}>
-        {renderWindow?.(close) ?? (
-          <div className="flex flex-col gap-4">
-            {children}
-            {extra}
-            <Button size="lg" onClick={close}>
-              {t("showResults")}
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-col gap-4">
+          {children}
+          {extra}
+          <Button size="lg" onClick={close}>
+            {t("showResults")}
+          </Button>
+        </div>
       </FormDialog>
     </div>
   );

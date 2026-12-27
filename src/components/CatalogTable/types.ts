@@ -1,6 +1,6 @@
 import type { BadgeVariant } from "@/components/ui/badge";
 import type { Option } from "@/lib/options";
-import type { ColumnKind } from "@/lib/table-params";
+import type { ColumnKind } from "@/lib/table-query";
 
 /** A choice with a color shows as a badge. A hidden choice names the value of a record, but a form does not offer it. */
 export interface CatalogOption extends Option {

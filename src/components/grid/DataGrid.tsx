@@ -1,20 +1,22 @@
 "use client";
 
+import type { GridState } from "ag-grid-community";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { ScreenOnlyContext } from "@/components/print/ScreenOnly";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { TableSort } from "@/lib/table-params";
+import { Button } from "@/components/ui/button";
+import type { RowsRequest, TableSort } from "@/lib/table-query";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { usePrinting } from "@/lib/use-printing";
 import { cn } from "@/lib/utils";
-import type { GridPlace, GridRowRef } from "./AgGrid";
-import { ColumnHeader } from "./ColumnHeader";
+import type { GridRowRef } from "./AgGrid";
 import { GridCards } from "./GridCards";
 import { GridFooter } from "./GridFooter";
 import { GridPrintTable } from "./GridPrintTable";
-import type { GridColumn, GridPaging, RowTone } from "./types";
+import type { GridColumn, GridPaging, RowTone, SortDirection } from "./types";
+import type { ServerRows } from "./use-server-rows";
 
 function GridSkeleton() {
   return (
@@ -29,7 +31,7 @@ function GridSkeleton() {
 /** The grid library is large and works only in the browser, so phones never load it. */
 const AgGrid = dynamic(() => import("./AgGrid"), { ssr: false, loading: GridSkeleton });
 
-function getDirection(sort: TableSort | null, key: string): "asc" | "desc" | null {
+function getDirection(sort: TableSort | null, key: string): SortDirection | null {
   if (sort?.accessor !== key) {
     return null;
   }
@@ -37,13 +39,16 @@ function getDirection(sort: TableSort | null, key: string): "asc" | "desc" | nul
 }
 
 interface DataGridProps<T> {
-  rows: T[];
+  /** All rows of the table. A long list has `server` instead. */
+  rows?: T[];
+  /** A list that the server filters, sorts and sends in parts. It needs `fill`. */
+  server?: ServerRows<T>;
   columns: GridColumn<T>[];
   rowTone?: (row: T) => RowTone | undefined;
-  /** The order of the rows. The page sorts them, the grid only shows the order. */
+  /** The order of `rows`. The page sorts them, the grid only shows the order. */
   sort?: TableSort | null;
-  /** A click on the title of a sortable column. */
-  onSort?: (key: string) => void;
+  /** The user chose another order of `rows`. */
+  onSort?: (sort: TableSort | null) => void;
   /** Rows that stay above and below the others when the table scrolls. */
   pinnedTop?: T[];
   pinnedBottom?: T[];
@@ -68,7 +73,8 @@ interface DataGridProps<T> {
 
 /** A table: a grid on wide screens and a list of cards on phones. */
 export function DataGrid<T extends { id: string }>({
-  rows,
+  rows: allRows = [],
+  server,
   columns,
   rowTone,
   sort = null,
@@ -76,21 +82,22 @@ export function DataGrid<T extends { id: string }>({
   pinnedTop = [],
   pinnedBottom = [],
   empty,
-  fetching = false,
+  fetching = server?.isStale ?? false,
   onRowClick,
   onCardClick = onRowClick,
   onCellEdit,
   paging,
   fill = false,
   storageKey,
-  listKey = "",
+  listKey = server?.href ?? "",
   className,
 }: DataGridProps<T>) {
+  const rows = server?.rows ?? allRows;
   const t = useTranslations("frame");
   const isDesktop = useIsDesktop();
   const isScreenOnly = use(ScreenOnlyContext);
   const isPrinting = usePrinting() && !isScreenOnly;
-  const placeRef = useRef<GridPlace | null>(null);
+  const [closedGrid, setClosedGrid] = useState<{ listKey: string; state: GridState } | null>(null);
   const [gridVersion, setGridVersion] = useState(0);
 
   /** A hidden page loses its grid but keeps its state. The new key builds the next grid from the current props. */
@@ -109,34 +116,17 @@ export function DataGrid<T extends { id: string }>({
     },
     [byId, byKey],
   );
-  const renderHeader = useCallback(
-    (key: string) => {
-      const column = byKey.get(key);
-      if (!column) {
-        return null;
-      }
-      return (
-        column.header ?? (
-          <ColumnHeader
-            title={column.title}
-            sort={getDirection(sort, key)}
-            onSort={column.sortable && onSort ? () => onSort(key) : undefined}
-            isFiltered={column.isFiltered}
-            filter={column.filter}
-          />
-        )
-      );
-    },
-    [byKey, sort, onSort],
-  );
+  const renderHeader = useCallback((key: string) => byKey.get(key)?.header, [byKey]);
 
-  const toRef = (row: T): GridRowRef => ({
-    id: row.id,
-    tone: rowTone?.(row),
-    values: Object.fromEntries(columns.flatMap(({ key, edit }) => (edit ? [[key, edit.value(row)]] : []))),
-  });
+  const toRef = (row: T): GridRowRef => ({ id: row.id, tone: rowTone?.(row) });
 
-  const isEmpty = rows.length === 0;
+  const loadRefs = async (request: RowsRequest) => {
+    const page = await server?.loadRows(request);
+    return page ? { rows: page.rows.map(toRef), total: page.total } : null;
+  };
+
+  const isWaiting = server?.total === null;
+  const isEmpty = server ? server.total === 0 : rows.length === 0;
   const emptyState = isEmpty && (
     <div className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center text-sm text-muted-foreground">
       {empty ?? t("noRecords")}
@@ -152,6 +142,18 @@ export function DataGrid<T extends { id: string }>({
         className,
       )}
     >
+      {server?.isFailed && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-xl bg-tone-red-soft px-4 py-2 text-sm text-tone-red md:rounded-none md:px-(--page-padding) print:hidden"
+        >
+          {t("loadFailed")}
+          <Button variant="outline" size="xs" onClick={() => void server.reload()}>
+            {t("tryAgain")}
+          </Button>
+        </div>
+      )}
+
       {isDesktop !== true && (
         <div className={cn("flex flex-col gap-2 transition-opacity md:hidden print:hidden", fetching && "opacity-50")}>
           <GridCards
@@ -160,7 +162,13 @@ export function DataGrid<T extends { id: string }>({
             rowTone={rowTone}
             onCardClick={onCardClick}
           />
+          {isWaiting && !server?.isFailed && <GridSkeleton />}
           {emptyState}
+          {server && rows.length < (server.total ?? 0) && (
+            <Button variant="outline" size="lg" onClick={server.showMore}>
+              {t("showMore")}
+            </Button>
+          )}
         </div>
       )}
 
@@ -174,7 +182,8 @@ export function DataGrid<T extends { id: string }>({
           <div className={cn("h-full transition-opacity", fetching && "opacity-60")}>
             <AgGrid
               key={gridVersion}
-              placeRef={placeRef}
+              initialState={closedGrid?.listKey === listKey ? closedGrid.state : undefined}
+              onClose={(state) => setClosedGrid({ listKey, state })}
               listKey={listKey}
               columns={columns.map((column) => ({
                 key: column.key,
@@ -186,14 +195,24 @@ export function DataGrid<T extends { id: string }>({
                 pinned: column.pinned,
                 resizable: column.resizable ?? true,
                 editable: column.edit !== undefined,
+                hasHeader: column.header !== undefined,
+                sortable: column.sortable ?? false,
+                defaultSort: column.defaultSort,
                 sort: getDirection(sort, column.key),
+                filter: column.filter,
                 options: column.edit?.options,
               }))}
-              rows={rows.map(toRef)}
+              rows={allRows.map(toRef)}
+              server={server && { loadRows: loadRefs, total: server.total, gridRef: server.gridRef }}
               pinnedTop={pinnedTop.map(toRef)}
               pinnedBottom={pinnedBottom.map(toRef)}
               renderCell={renderCell}
               renderHeader={renderHeader}
+              onSort={onSort}
+              getEditorText={(rowId, key) => {
+                const row = byId.get(rowId);
+                return row === undefined ? "" : (byKey.get(key)?.edit?.value(row) ?? "");
+              }}
               onEdit={(rowId, key, text) => {
                 const row = byId.get(rowId);
                 if (row !== undefined) {

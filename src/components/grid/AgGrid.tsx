@@ -1,5 +1,6 @@
 "use client";
 
+import { AG_GRID_LOCALE_UA } from "@ag-grid-community/locale";
 import {
   type CellEditingStoppedEvent,
   CellStyleModule,
@@ -8,51 +9,68 @@ import {
   ColumnApiModule,
   ColumnAutoSizeModule,
   type ColumnResizedEvent,
+  EventApiModule,
   type GridApi,
-  type GridStateKey,
+  type GridState,
   GridStateModule,
+  InfiniteRowModelModule,
   LocaleModule,
   ModuleRegistry,
+  NumberFilterModule,
   PinnedRowModule,
   RowStyleModule,
+  ScrollApiModule,
   CustomEditorModule,
   TextEditorModule,
+  TextFilterModule,
   themeQuartz,
 } from "ag-grid-community";
 import { AgGridReact, type CustomCellRendererProps, type CustomHeaderProps } from "ag-grid-react";
-import { useTranslations } from "next-intl";
 import {
   createContext,
   type CSSProperties,
   type ReactNode,
   type RefObject,
   use,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { isDecimal, toDecimalText } from "@/lib/numbers";
 import type { Option } from "@/lib/options";
+import type { RowsPage, RowsRequest, TableSort } from "@/lib/table-query";
 import { cn } from "@/lib/utils";
 import { isOnControl } from "./is-on-control";
-import { focusFirstControl, isNativeCellKey, isNativeHeaderKey, skipScrollbars } from "./keyboard";
+import { isNativeCellKey, skipScrollbars } from "./keyboard";
+import { createRowLoader } from "./row-loader";
 import { SelectEditor } from "./SelectEditor";
-import type { RowTone } from "./types";
+import type { GridFilter, RowTone, SortDirection } from "./types";
 import { useDoubleClickEdit } from "./use-double-click-edit";
+import type { ServerGridHandle } from "./use-server-rows";
 
 ModuleRegistry.registerModules([
   CellStyleModule,
   ClientSideRowModelModule,
   ColumnApiModule,
   ColumnAutoSizeModule,
+  EventApiModule,
   GridStateModule,
+  InfiniteRowModelModule,
   LocaleModule,
+  NumberFilterModule,
   PinnedRowModule,
   RowStyleModule,
+  ScrollApiModule,
   CustomEditorModule,
   TextEditorModule,
+  TextFilterModule,
 ]);
 
 const CELL_PADDING = 14;
+
+const ROW_HEIGHT = 44;
 
 const MIN_WIDTH = 60;
 
@@ -77,7 +95,7 @@ const gridTheme = themeQuartz.withParams({
   wrapperBorderRadius: 0,
   cellHorizontalPadding: CELL_PADDING,
   headerHeight: 38,
-  rowHeight: 44,
+  rowHeight: ROW_HEIGHT,
   pinnedRowBackgroundColor: "var(--muted)",
   pinnedRowBorder: true,
   autoHeightMinBodyHeight: 0,
@@ -89,8 +107,6 @@ const gridTheme = themeQuartz.withParams({
 export interface GridRowRef {
   id: string;
   tone?: RowTone;
-  /** The values that the editors start with, by column key. */
-  values: Record<string, string>;
 }
 
 export interface GridColumnSpec {
@@ -103,24 +119,34 @@ export interface GridColumnSpec {
   pinned?: "left" | "right";
   resizable: boolean;
   editable: boolean;
-  sort: "asc" | "desc" | null;
+  hasHeader: boolean;
+  sortable: boolean;
+  defaultSort?: SortDirection;
+  /** The order of rows that the page sorts itself. */
+  sort?: SortDirection | null;
+  filter?: GridFilter;
   options?: Option[];
 }
 
-/** Where the user scrolled to, and in which list. */
-export interface GridPlace {
-  listKey: string;
-  top: number;
-  left: number;
+/** A list that the server sorts and filters. The grid loads its rows in parts when they come into view. */
+export interface GridServer {
+  loadRows: (request: RowsRequest) => Promise<RowsPage<GridRowRef> | null>;
+  total: number | null;
+  gridRef: RefObject<ServerGridHandle | null>;
 }
 
 export interface AgGridProps {
   columns: GridColumnSpec[];
+  /** All rows of the table, when it does not have a server. */
   rows: GridRowRef[];
+  server?: GridServer;
   pinnedTop: GridRowRef[];
   pinnedBottom: GridRowRef[];
   renderCell: (rowId: string, key: string) => ReactNode;
   renderHeader: (key: string) => ReactNode;
+  onSort?: (sort: TableSort | null) => void;
+  /** The text that the editor of a cell starts with. */
+  getEditorText: (rowId: string, key: string) => string;
   /** The user left the editor of a cell. The text is `null` when Escape closed it. */
   onEdit: (rowId: string, key: string, text: string | null) => void;
   onRowClick?: (rowId: string) => void;
@@ -128,9 +154,12 @@ export interface AgGridProps {
   fill: boolean;
   /** The browser remembers column widths under this key. */
   storageKey?: string;
+  /** Another key means another list: its rows load from the start. */
   listKey: string;
-  /** Lives longer than the grid, so a new grid with the same list starts at the same place. */
-  placeRef: RefObject<GridPlace | null>;
+  /** The scroll, the order and the filters that the grid starts with. */
+  initialState?: GridState;
+  /** The grid is going away. The next grid can start with this state. */
+  onClose: (state: GridState) => void;
 }
 
 type Renderers = Pick<AgGridProps, "renderCell" | "renderHeader">;
@@ -154,7 +183,7 @@ function CellContent({ data, column, colDef }: CustomCellRendererProps<GridRowRe
 
   return (
     <div className={cn("flex h-full w-full min-w-0 items-center leading-normal", alignClass[getAlign(colDef)])}>
-      {data && column && renderCell(data.id, column.getColId())}
+      {data && column ? renderCell(data.id, column.getColId()) : <Skeleton className="h-3 w-3/5" />}
     </div>
   );
 }
@@ -200,28 +229,81 @@ const rowClassRules = Object.fromEntries(
   rowTones.map((tone) => [`grid-row-${tone}`, ({ data }: { data?: GridRowRef }) => data?.tone === tone]),
 );
 
-/** The grid resets every part of its state that a new state does not have, except for these. */
-const keptState: GridStateKey[] = ["columnOrder", "columnPinning", "columnSizing", "columnVisibility", "sort"];
+const PART_SIZE = 100;
+
+/** After a save the grid loads all kept parts again, so it keeps only the last few. */
+const KEPT_PARTS = 5;
+
+const filterButtons = { buttons: ["reset", "apply"], closeOnApply: true };
+
+function buildFilter({ kind, options = [] }: GridFilter): ColDef<GridRowRef> {
+  switch (kind) {
+    case "text":
+      return {
+        filter: "agTextColumnFilter",
+        filterParams: { ...filterButtons, filterOptions: ["contains", "blank", "notBlank"], maxNumConditions: 1 },
+      };
+    case "number":
+      return {
+        filter: "agNumberColumnFilter",
+        filterParams: {
+          ...filterButtons,
+          filterOptions: ["inRange", "greaterThanOrEqual", "lessThanOrEqual", "equals", "blank", "notBlank"],
+          allowedCharPattern: "[\\d., ]",
+          numberParser: (text: string | null) => {
+            const value = toDecimalText(text ?? "");
+            return isDecimal(value) ? Number(value) : null;
+          },
+          maxNumConditions: 1,
+        },
+      };
+    case "select":
+      return {
+        filter: "agTextColumnFilter",
+        filterParams: {
+          ...filterButtons,
+          filterOptions: [
+            "empty",
+            ...options.map(({ value, label }) => ({
+              displayKey: value,
+              displayName: label,
+              numberOfInputs: 0,
+              /* The grid drops an option without this check, but only the server filters. */
+              predicate: () => true,
+            })),
+          ],
+          defaultJoinOperator: "OR",
+          maxNumConditions: Math.max(1, options.length),
+        },
+      };
+  }
+}
 
 export default function AgGrid({
   columns,
   rows,
+  server,
   pinnedTop,
   pinnedBottom,
   renderCell,
   renderHeader,
+  onSort,
+  getEditorText,
   onEdit,
   onRowClick,
   fill,
   storageKey,
   listKey,
-  placeRef,
+  initialState,
+  onClose,
 }: AgGridProps) {
-  const t = useTranslations("frame");
+  const isServer = server !== undefined;
   const [widths] = useState(() => readWidths(storageKey));
   const hasEditors = columns.some((column) => column.editable);
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<AgGridReact<GridRowRef>>(null);
+  /** The grid keeps the scroll in its own state only when it has all rows. */
+  const scrollRef = useRef(initialState?.scroll);
   const { rememberEditedCell, countClick } = useDoubleClickEdit();
 
   const edgePadding = fill ? EDGE_PADDING.page : EDGE_PADDING.block;
@@ -249,11 +331,15 @@ export default function AgGrid({
           minWidth: (column.minWidth ?? Math.min(MIN_WIDTH, column.width ?? MIN_WIDTH)) + extra,
           initialPinned: column.pinned,
           resizable: column.resizable,
-          sort: column.sort,
+          sortable: column.sortable,
+          ...(isServer ? { initialSort: column.defaultSort } : { sort: column.sort }),
+          ...(column.filter && buildFilter(column.filter)),
+          ...(column.hasHeader && { headerComponent: HeaderContent }),
+          headerClass: column.align === "right" ? "ag-right-aligned-header" : undefined,
           suppressKeyboardEvent: (params) => isNativeCellKey(params, !hasEditors),
           ...(column.editable && {
             editable: true,
-            valueGetter: ({ data }) => data?.values[column.key] ?? "",
+            valueGetter: ({ data, context }) => (data ? context.getEditorText(data.id, column.key) : ""),
             cellEditor: "agTextCellEditor",
           }),
           ...(column.editable &&
@@ -263,17 +349,37 @@ export default function AgGrid({
             }),
         };
       }),
-    [shownColumns, widths, hasEditors, edgePadding],
+    [shownColumns, widths, hasEditors, edgePadding, isServer],
   );
 
   const defaultColDef = useMemo(
     (): ColDef<GridRowRef> => ({
-      headerComponent: HeaderContent,
       cellRenderer: CellContent,
       comparator: () => 0,
-      suppressHeaderKeyboardEvent: (params) => isNativeHeaderKey(params, !hasEditors),
+      /* From the headers of a read-only grid the Tab key goes to the links and buttons in the rows. */
+      suppressHeaderKeyboardEvent: ({ event }) => !hasEditors && event.key === "Tab",
     }),
     [hasEditors],
+  );
+
+  /** Another list gets a new loader, and with it the grid loads everything from the start. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const loader = useMemo(() => createRowLoader(), [listKey]);
+
+  /** The grid always calls the newest functions from here. */
+  const context = useMemo(() => ({ getEditorText, loadRows: server?.loadRows }), [getEditorText, server?.loadRows]);
+
+  useImperativeHandle(
+    server?.gridRef,
+    () => ({
+      reload: async () => {
+        if (gridRef.current?.api) {
+          await loader.reload(gridRef.current.api);
+        }
+      },
+      resetFilters: () => gridRef.current?.api.setFilterModel(null),
+    }),
+    [loader],
   );
 
   const renderers = useMemo(() => ({ renderCell, renderHeader }), [renderCell, renderHeader]);
@@ -314,12 +420,22 @@ export default function AgGrid({
           themeCssLayer="ag-grid"
           themeStyleContainer={document.body}
           popupParent={document.body}
-          /* The buttons in the headers have their own names, so the grid adds no text about sorting. */
-          localeText={{ ariaInputEditor: t("cellEditor"), ariaSortableColumn: "" }}
+          localeText={AG_GRID_LOCALE_UA}
           domLayout={fill ? "normal" : "autoHeight"}
+          initialState={initialState}
+          context={context}
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
-          rowData={rows}
+          {...(server
+            ? {
+                rowModelType: "infinite",
+                datasource: loader.datasource,
+                cacheBlockSize: PART_SIZE,
+                maxBlocksInCache: KEPT_PARTS,
+                /* The scrollbar keeps its size while a new order loads. */
+                infiniteInitialRowCount: server.total || PART_SIZE,
+              }
+            : { rowData: rows })}
           pinnedTopRowData={pinnedTop}
           pinnedBottomRowData={pinnedBottom}
           getRowId={({ data }) => data.id}
@@ -334,20 +450,26 @@ export default function AgGrid({
                 }
               : undefined
           }
+          onSortChanged={({ api, source }) => {
+            if (source === "uiColumnSorted") {
+              const column = api.getColumnState().find((item) => item.sort);
+              onSort?.(column ? { accessor: column.colId, desc: column.sort === "desc" } : null);
+            }
+          }}
           onColumnResized={rememberWidths}
           onGridReady={({ api }) => {
             skipScrollbars(containerRef.current);
             fillFreeWidth(api);
           }}
           onFirstDataRendered={({ api }) => {
-            const place = placeRef.current;
-            if (place?.listKey === listKey) {
-              api.setState({ scroll: { top: place.top, left: place.left } }, keptState);
+            if (server && initialState?.scroll) {
+              api.ensureIndexVisible(Math.round(initialState.scroll.top / ROW_HEIGHT), "top");
             }
           }}
-          onGridPreDestroyed={({ state }) => {
-            placeRef.current = { listKey, top: 0, left: 0, ...state.scroll };
+          onBodyScrollEnd={({ top, left }) => {
+            scrollRef.current = { top, left };
           }}
+          onGridPreDestroyed={({ state }) => onClose({ ...state, scroll: scrollRef.current })}
           readOnlyEdit
           suppressClickEdit
           onCellClicked={hasEditors ? countClick : undefined}
@@ -360,10 +482,15 @@ export default function AgGrid({
           ensureDomOrder
           /* The Tab key finds only the links and buttons that are drawn. */
           suppressColumnVirtualisation
-          /* Rows of a read-only grid are not stops of the Tab key: only the links and buttons in them are. */
-          tabIndex={hasEditors ? 0 : -1}
-          focusGridInnerElement={(params) => !params.fromBottom && focusFirstControl(containerRef.current)}
           suppressCellFocus={!hasEditors}
+          processRowPostCreate={
+            hasEditors
+              ? undefined
+              : ({ eRow }) => {
+                  /* In a read-only row the Tab key stops only on its links and buttons. */
+                  eRow.tabIndex = -1;
+                }
+          }
           enableCellTextSelection={!hasEditors}
           suppressNoRowsOverlay
           suppressMovableColumns

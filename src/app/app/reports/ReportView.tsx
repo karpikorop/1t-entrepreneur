@@ -13,7 +13,7 @@ import {
   type ReportKey,
   type ReportParams,
 } from "@/lib/report";
-import type { TableSort } from "@/lib/table-params";
+import type { TableSort } from "@/lib/table-query";
 import { useListNavigation } from "@/lib/use-list-navigation";
 import { usePrinting } from "@/lib/use-printing";
 import type { FilterOption } from "@/server/document-list";

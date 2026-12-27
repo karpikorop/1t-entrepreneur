@@ -16,7 +16,7 @@ import {
 } from "@/db/schema";
 import { toPrice } from "@/lib/money";
 import { priceCategoryOf } from "@/lib/product-list";
-import type { TableState } from "@/lib/table-params";
+import type { RowsPage, RowsRequest } from "@/lib/table-query";
 import { decimalText, optionalText, requiredText } from "@/lib/validation";
 import { type ListColumn, type ListColumns, listOrder, listWhere } from "./list-query";
 import { containing } from "./search";
@@ -278,11 +278,16 @@ export interface ProductRow {
   unitName: string;
   comment: string | null;
   archived: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
   /** Price on the date by price category id. */
   prices: Record<string, string>;
 }
+
+const archivedColumn = (archivedAt: AnyColumn): ListColumn => ({
+  kind: "boolean",
+  value: sql`(${archivedAt} is not null)`,
+});
 
 /** The database side of the product table columns. A price column means the price of its category on the date. */
 const productColumns =
@@ -293,6 +298,7 @@ const productColumns =
     if (accessor === "createdAt") return { kind: "date", value: products.createdAt };
     if (accessor === "updatedAt") return { kind: "date", value: products.updatedAt };
     if (accessor === "unitId") return { kind: "select", value: products.unitId, sortBy: units.name };
+    if (accessor === "archived") return archivedColumn(products.archivedAt);
 
     const priceCategoryId = priceCategoryOf(accessor);
     if (!id.safeParse(priceCategoryId).success) return undefined;
@@ -310,25 +316,28 @@ const productColumns =
     };
   };
 
-export interface ProductListFilter {
+/** What a catalog table shows: the choices above it, and the rows that it needs. */
+export interface CatalogListFilter {
   query: string | null;
   showArchived: boolean;
-  page: number;
-  pageSize: number;
-  /** Prices are shown, sorted and filtered as of this date. */
-  date: string;
-  table: TableState;
+  request: RowsRequest;
 }
 
-/** One page of products with the price of every category on the date. Without a sort the last created go first. */
-export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{ rows: ProductRow[]; total: number }> {
+export interface ProductListFilter extends CatalogListFilter {
+  /** Prices are shown, sorted and filtered as of this date. */
+  date: string;
+}
+
+/** Products with the price of every category on the date. Without a sort the last created go first. */
+export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<RowsPage<ProductRow>> {
+  const { startRow, endRow } = filter.request;
   const columns = productColumns(filter.date);
   const where = and(
     filter.showArchived ? undefined : isNull(products.archivedAt),
     filter.query ? ilike(products.name, containing(filter.query)) : undefined,
-    listWhere(filter.table, columns),
+    listWhere(filter.request, columns),
   );
-  const order = listOrder(filter.table, columns);
+  const order = listOrder(filter.request, columns);
 
   const rows = await tx
     .select({
@@ -346,8 +355,8 @@ export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{
     .innerJoin(units, eq(units.id, products.unitId))
     .where(where)
     .orderBy(...(order.length > 0 ? order : [desc(products.createdAt)]), asc(products.name), asc(products.id))
-    .limit(filter.pageSize)
-    .offset((filter.page - 1) * filter.pageSize);
+    .limit(endRow - startRow)
+    .offset(startRow);
   const [{ total }] = await tx.select({ total: count() }).from(products).where(where);
 
   const prices = new Map<string, Record<string, string>>();
@@ -376,8 +385,10 @@ export async function listProducts(tx: Tx, filter: ProductListFilter): Promise<{
   }
 
   return {
-    rows: rows.map(({ archivedAt, ...row }) => ({
+    rows: rows.map(({ archivedAt, createdAt, updatedAt, ...row }) => ({
       ...row,
+      createdAt: createdAt.toISOString(),
+      updatedAt: updatedAt.toISOString(),
       archived: archivedAt !== null,
       prices: prices.get(row.id) ?? {},
     })),
@@ -395,14 +406,6 @@ export interface CatalogRecord {
   id: string;
   archived: boolean;
   values: Record<string, string>;
-}
-
-export interface CatalogListFilter {
-  query: string | null;
-  showArchived: boolean;
-  page: number;
-  pageSize: number;
-  table: TableState;
 }
 
 interface CatalogPage {
@@ -617,28 +620,33 @@ function toRecord({ id, archivedAt, ...fields }: Record<string, unknown>): Catal
   };
 }
 
-/** One page of a catalog, searched, filtered and sorted as the table asks. */
+export const isCatalogKey = (value: string): value is CatalogKey => Object.hasOwn(catalogSources, value);
+
+/** The rows of a catalog, searched, filtered and sorted as the table asks. */
 export async function listCatalog(
   tx: Tx,
   catalog: CatalogKey,
-  filter: CatalogListFilter,
-): Promise<{ rows: CatalogRecord[]; total: number }> {
+  { query, showArchived, request }: CatalogListFilter,
+): Promise<RowsPage<CatalogRecord>> {
   const source = catalogSources[catalog];
-  const columns: ListColumns = (accessor) =>
-    Object.hasOwn(source.columns, accessor) ? source.columns[accessor] : undefined;
-  const { query } = filter;
+  const columns: ListColumns = (accessor) => {
+    if (accessor === "archived" && source.archivedAt) {
+      return archivedColumn(source.archivedAt);
+    }
+    return Object.hasOwn(source.columns, accessor) ? source.columns[accessor] : undefined;
+  };
 
   const where = and(
-    source.archivedAt && !filter.showArchived ? isNull(source.archivedAt) : undefined,
+    source.archivedAt && !showArchived ? isNull(source.archivedAt) : undefined,
     query ? or(...source.search.map((column) => ilike(column, containing(query)))) : undefined,
-    listWhere(filter.table, columns),
+    listWhere(request, columns),
   );
 
   const rows = await source.rows(tx, {
     where,
-    order: [...listOrder(filter.table, columns), asc(source.search[0]), asc(source.table.id)],
-    limit: filter.pageSize,
-    offset: (filter.page - 1) * filter.pageSize,
+    order: [...listOrder(request, columns), asc(source.search[0]), asc(source.table.id)],
+    limit: request.endRow - request.startRow,
+    offset: request.startRow,
   });
   const [{ total }] = await tx.select({ total: count() }).from(source.table).where(where);
 

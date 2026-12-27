@@ -4,27 +4,21 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { CatalogField } from "@/components/CatalogTable/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { CatalogFilter } from "@/lib/table-params";
-import type { CatalogRecord } from "@/server/catalogs";
 import { CatalogSection } from "../CatalogSection";
 import { type OtherCatalog, otherCatalogs, TAB_PARAM } from "./tabs";
 
 interface OtherCatalogsProps {
-  /** The open catalog: the rows belong to it. */
+  /** The open catalog. */
   tab: OtherCatalog;
-  rows: CatalogRecord[];
-  total: number;
   currencies: { id: string; shortName: string }[];
   /** A new cash desk and a new price category start with this currency. */
   baseCurrencyId: string;
-  filter: CatalogFilter;
 }
 
-export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: OtherCatalogsProps) {
+export function OtherCatalogs({ tab, currencies, baseCurrencyId }: OtherCatalogsProps) {
   const t = useTranslations("catalogs.other");
   const router = useRouter();
   const pathname = usePathname();
-  const buildPath = (item: string) => `${pathname}?${TAB_PARAM}=${item}`;
 
   const name: CatalogField = { accessor: "name", title: t("name"), kind: "text", required: true };
 
@@ -66,7 +60,7 @@ export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: Othe
     <CatalogSection
       title={t("title")}
       tabs={
-        <Tabs value={tab} onValueChange={(next) => router.push(buildPath(next))}>
+        <Tabs value={tab} onValueChange={(next) => router.push(`${pathname}?${TAB_PARAM}=${next}`)}>
           <TabsList variant="line" className="max-md:-mx-4 max-md:px-4">
             {otherCatalogs.map((item) => (
               <TabsTrigger key={item} value={item}>
@@ -77,12 +71,10 @@ export function OtherCatalogs({ tab, currencies, baseCurrencyId, ...list }: Othe
         </Tabs>
       }
       catalog={tab}
-      path={buildPath(tab)}
       fields={fields[tab]}
       defaults={defaults[tab]}
       hasArchive={tab !== "units" && tab !== "currencies"}
       searchPlaceholder={t("searchPlaceholder")}
-      {...list}
     />
   );
 }

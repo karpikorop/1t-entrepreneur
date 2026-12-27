@@ -32,7 +32,7 @@ export function TruncatedText({ text, hint, className }: TruncatedTextProps) {
         }
       }}
     >
-      <span className={cn("block truncate", className)}>{text}</span>
+      <span className={cn("block overflow-hidden whitespace-nowrap", className)}>{text}</span>
     </Hint>
   );
 }

@@ -7,25 +7,21 @@ import { DocumentStatusBadge } from "@/components/DocumentStatusBadge";
 import { DocumentTypeLabel } from "@/components/DocumentTypeLabel";
 import { DataGrid } from "@/components/grid/DataGrid";
 import type { GridColumn } from "@/components/grid/types";
+import type { ServerRows } from "@/components/grid/use-server-rows";
 import { TextLink } from "@/components/TextLink";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { TruncatedText } from "@/components/TruncatedText";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/dates";
 import { type DocumentSection, documentHref } from "@/lib/document-sections";
-import { PAGE_SIZE } from "@/lib/list-params";
 import { toDecimal } from "@/lib/money";
 import type { DocumentListRow } from "@/server/document-list";
 
 interface DocumentsTableProps {
   section: DocumentSection;
-  rows: DocumentListRow[];
-  total: number;
-  page: number;
-  fetching: boolean;
+  list: ServerRows<DocumentListRow>;
   /** URL of this list with its filters, so the document can lead back to it. */
   listHref: string;
-  onPageChange: (page: number) => void;
   /** Shown in the empty state when a period is chosen. */
   onShowAllTime?: () => void;
 }
@@ -39,16 +35,7 @@ const getWarehouseText = (row: DocumentListRow): string | null =>
 
 const renderText = (text: string | null) => text && <TruncatedText text={text} />;
 
-export function DocumentsTable({
-  section,
-  rows,
-  total,
-  page,
-  fetching,
-  listHref,
-  onPageChange,
-  onShowAllTime,
-}: DocumentsTableProps) {
+export function DocumentsTable({ section, list, listHref, onShowAllTime }: DocumentsTableProps) {
   const t = useTranslations("documentList");
   const td = useTranslations("documents");
   const timeZone = useTimeZone();
@@ -61,7 +48,7 @@ export function DocumentsTable({
       title: t("columns.date"),
       width: 162,
       card: "subtitle",
-      render: (row) => (row.date ? formatDateTime(row.date, timeZone) : td("noDate")),
+      render: (row) => (row.date ? formatDateTime(new Date(row.date), timeZone) : td("noDate")),
     },
     {
       key: "number",
@@ -119,7 +106,8 @@ export function DocumentsTable({
     {
       key: "comment",
       title: t("columns.comment"),
-      width: 200,
+      minWidth: 200,
+      grow: true,
       render: (row) =>
         row.comment && <TruncatedText text={row.comment} hint={row.comment} className="text-muted-foreground" />,
     },
@@ -129,11 +117,9 @@ export function DocumentsTable({
     <DataGrid
       fill
       storageKey={`documents-${section.key}`}
-      listKey={listHref}
-      rows={rows}
+      server={list}
       columns={columns}
       rowTone={(row) => (row.status === "posted" ? undefined : row.status)}
-      fetching={fetching}
       onRowClick={(row) => router.push(buildHref(row))}
       empty={
         <>
@@ -145,13 +131,6 @@ export function DocumentsTable({
           )}
         </>
       }
-      paging={{
-        page,
-        pageSize: PAGE_SIZE,
-        total,
-        text: (range) => t("pagination", range),
-        onChange: onPageChange,
-      }}
     />
   );
 }

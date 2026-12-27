@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { SelectInput } from "@/components/form/SelectField";
 import { Button } from "@/components/ui/button";
 import type { Option } from "@/lib/options";
-import type { TableSort } from "@/lib/table-params";
+import type { TableSort } from "@/lib/table-query";
 
 interface SortPickerProps {
   columns: Option[];
